@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { criarSolicitacaoReserva } from '../../services/reservas'
 import { getClienteId } from '../../services/sessao'
 import './BookingRequest.css'
@@ -119,9 +120,16 @@ function BookingRequest() {
               status <strong>pendente</strong>. Um especialista da C3T entra em contato com as
               opções de roteiro.
             </p>
-            <button type="button" className="btn btn--primary" onClick={() => setProtocolo(null)}>
-              Fazer nova solicitação
-            </button>
+            <div className="booking__done-actions">
+              <button type="button" className="btn btn--primary" onClick={() => setProtocolo(null)}>
+                Fazer nova solicitação
+              </button>
+              {getClienteId() && (
+                <Link to="/area" className="btn btn--outline">
+                  Ver minhas solicitações
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       </section>

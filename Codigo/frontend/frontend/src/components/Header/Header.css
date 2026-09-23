@@ -60,6 +60,35 @@
   border-bottom-color: rgba(255, 255, 255, 0.55);
 }
 
+.site-header__auth {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  white-space: nowrap;
+}
+
+.site-header__ghost {
+  font-size: 14.5px;
+  color: rgba(255, 255, 255, 0.86);
+  padding-bottom: 2px;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.site-header__ghost:hover {
+  color: var(--color-white);
+  border-bottom-color: rgba(255, 255, 255, 0.55);
+}
+
+button.site-header__ghost {
+  background: none;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .site-header__cta {
   font-size: 14px;
   font-weight: 600;
@@ -90,7 +119,7 @@
 
 @media (max-width: 900px) {
   .site-header__links,
-  .site-header__cta {
+  .site-header__auth {
     display: none;
   }
   .site-header__toggle {
@@ -117,5 +146,13 @@
     border-radius: var(--radius-sm);
     padding: 12px !important;
     font-weight: 600;
+  }
+  .site-header__mobile button.site-header__mobile-cta {
+    width: 100%;
+    color: var(--color-white);
+    background: none;
+    font-size: 15px;
+    font-family: inherit;
+    cursor: pointer;
   }
 }

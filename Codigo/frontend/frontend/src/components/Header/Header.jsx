@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { NAV_LINKS } from '../../data/navigation'
+import { aoMudarSessao, encerrarSessao, estaAutenticado, getClienteNome } from '../../services/sessao'
 import './Header.css'
 
 /** Links com "to" sao rotas do React Router; os demais sao ancoras da home. */
@@ -23,6 +24,9 @@ function NavLink({ link, onClick }) {
 function Header() {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [autenticado, setAutenticado] = useState(estaAutenticado())
+  const [nome, setNome] = useState(getClienteNome())
+  const navigate = useNavigate()
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -30,6 +34,23 @@ function Header() {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+
+  useEffect(
+    () =>
+      aoMudarSessao(() => {
+        setAutenticado(estaAutenticado())
+        setNome(getClienteNome())
+      }),
+    [],
+  )
+
+  const sair = () => {
+    encerrarSessao()
+    setMenuOpen(false)
+    navigate('/')
+  }
+
+  const primeiroNome = nome ? nome.split(' ')[0] : ''
 
   return (
     <header className={`site-header${scrolled ? ' is-scrolled' : ''}${menuOpen ? ' is-open' : ''}`}>
@@ -44,9 +65,27 @@ function Header() {
           ))}
         </nav>
 
-        <a href="/#contato" className="site-header__cta">
-          Fale com um especialista
-        </a>
+        <div className="site-header__auth">
+          {autenticado ? (
+            <>
+              <Link to="/area" className="site-header__ghost">
+                Olá, {primeiroNome}
+              </Link>
+              <button type="button" className="site-header__ghost" onClick={sair}>
+                Sair
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className="site-header__ghost">
+                Entrar
+              </Link>
+              <Link to="/cadastro" className="site-header__cta">
+                Criar conta
+              </Link>
+            </>
+          )}
+        </div>
 
         <button
           type="button"
@@ -70,9 +109,26 @@ function Header() {
           {NAV_LINKS.map((link) => (
             <NavLink key={link.to ?? link.href} link={link} onClick={() => setMenuOpen(false)} />
           ))}
-          <a href="/#contato" className="site-header__mobile-cta" onClick={() => setMenuOpen(false)}>
-            Fale com um especialista
-          </a>
+
+          {autenticado ? (
+            <>
+              <Link to="/area" onClick={() => setMenuOpen(false)}>
+                Minha área ({primeiroNome})
+              </Link>
+              <button type="button" className="site-header__mobile-cta" onClick={sair}>
+                Sair
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" onClick={() => setMenuOpen(false)}>
+                Entrar
+              </Link>
+              <Link to="/cadastro" className="site-header__mobile-cta" onClick={() => setMenuOpen(false)}>
+                Criar conta
+              </Link>
+            </>
+          )}
         </nav>
       )}
     </header>

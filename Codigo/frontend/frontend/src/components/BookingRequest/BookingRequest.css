@@ -178,6 +178,12 @@
   margin-bottom: 28px;
 }
 
+.booking__done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
 @media (max-width: 860px) {
   .booking__form {
     grid-template-columns: 1fr;
