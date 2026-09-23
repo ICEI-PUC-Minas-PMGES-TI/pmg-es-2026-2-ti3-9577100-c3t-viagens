@@ -1,0 +1,61 @@
+const currencyFormatter = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+  maximumFractionDigits: 0,
+})
+
+const currencyFormatterCents = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+  maximumFractionDigits: 2,
+})
+
+const numberFormatter = new Intl.NumberFormat('pt-BR')
+
+/** Formata em Real sem casas decimais, ex.: "R$ 284.750". */
+export function formatCurrency(value) {
+  return currencyFormatter.format(value ?? 0)
+}
+
+/** Formata em Real com centavos, ex.: "R$ 6.058,40". */
+export function formatCurrencyCents(value) {
+  return currencyFormatterCents.format(value ?? 0)
+}
+
+/** Formata em Real de forma compacta, ex.: "R$ 284,8 mil" / "R$ 1,2 mi". Usado em eixos de gráfico. */
+export function formatCompactCurrency(value) {
+  const abs = Math.abs(value ?? 0)
+  const sinal = value < 0 ? '-' : ''
+
+  if (abs >= 1_000_000) {
+    return `${sinal}R$ ${(abs / 1_000_000).toFixed(1).replace('.', ',')} mi`
+  }
+  if (abs >= 1_000) {
+    return `${sinal}R$ ${(abs / 1_000).toFixed(0)} mil`
+  }
+  return currencyFormatter.format(value ?? 0)
+}
+
+/** Formata um inteiro com separador de milhar, ex.: "1.284". */
+export function formatNumber(value) {
+  return numberFormatter.format(value ?? 0)
+}
+
+/** Formata percentual, ex.: "34,5%". */
+export function formatPercent(value, decimals = 1) {
+  return `${(value ?? 0).toFixed(decimals).replace('.', ',')}%`
+}
+
+/** Percentual com sinal explícito, ex.: "+12,4%" / "-3,2%". Usado nas variações dos KPIs. */
+export function formatSignedPercent(value, decimals = 1) {
+  if (value === null || value === undefined) return '—'
+  const sinal = value > 0 ? '+' : ''
+  return `${sinal}${value.toFixed(decimals).replace('.', ',')}%`
+}
+
+/** Formata uma data ISO ("YYYY-MM-DD") como "dd/mm". */
+export function formatDateShort(isoDate) {
+  if (!isoDate) return '—'
+  const [, mes, dia] = isoDate.split('-')
+  return `${dia}/${mes}`
+}

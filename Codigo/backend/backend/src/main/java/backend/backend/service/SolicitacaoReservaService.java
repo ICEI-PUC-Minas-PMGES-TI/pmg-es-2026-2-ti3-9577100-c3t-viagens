@@ -6,6 +6,7 @@ import backend.backend.exception.ValidacaoException;
 import backend.backend.model.SolicitacaoReserva;
 import backend.backend.repository.SolicitacaoReservaRepository;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
@@ -39,6 +40,7 @@ public class SolicitacaoReservaService {
         solicitacao.setNumPassageiros(dto.numPassageiros());
         solicitacao.setObservacoes(normalizarObservacoes(dto.observacoes()));
         solicitacao.setStatus(StatusSolicitacao.PENDENTE);
+        solicitacao.setCriadaEm(LocalDateTime.now());
 
         return solicitacaoReservaRepository.save(solicitacao);
     }
