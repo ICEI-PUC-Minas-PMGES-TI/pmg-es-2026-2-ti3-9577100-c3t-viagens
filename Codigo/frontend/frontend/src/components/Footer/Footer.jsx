@@ -12,20 +12,20 @@ function Footer() {
         <div>
           <h4>Destinos</h4>
           <ul>
-            <li><a href="#destinos">Europa</a></li>
-            <li><a href="#destinos">América do Sul</a></li>
-            <li><a href="#destinos">Praias</a></li>
-            <li><a href="#destinos">Roteiros em grupo</a></li>
+            <li><a href="/#destinos">Europa</a></li>
+            <li><a href="/#destinos">América do Sul</a></li>
+            <li><a href="/#destinos">Praias</a></li>
+            <li><a href="/#destinos">Roteiros em grupo</a></li>
           </ul>
         </div>
 
         <div>
           <h4>Empresa</h4>
           <ul>
-            <li><a href="#sobre">Sobre nós</a></li>
-            <li><a href="#como-funciona">Como funciona</a></li>
-            <li><a href="#contato">Trabalhe conosco</a></li>
-            <li><a href="#contato">Contato</a></li>
+            <li><a href="/#sobre">Sobre nós</a></li>
+            <li><a href="/#como-funciona">Como funciona</a></li>
+            <li><a href="/#contato">Trabalhe conosco</a></li>
+            <li><a href="/#contato">Contato</a></li>
           </ul>
         </div>
 

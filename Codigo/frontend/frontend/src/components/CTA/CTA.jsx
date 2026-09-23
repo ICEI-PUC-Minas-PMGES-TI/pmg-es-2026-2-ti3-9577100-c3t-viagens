@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import './CTA.css'
 
 function CTA() {
@@ -17,9 +18,9 @@ function CTA() {
         <div className="final-cta__box">
           <h2>Pronto para planejar sua próxima viagem?</h2>
           <p>Fale com um dos nossos especialistas e receba um roteiro pensado para você.</p>
-          <a href="mailto:contato@c3tviagens.com.br" className="btn btn--light">
+          <Link to="/reserva" className="btn btn--light">
             Começar agora
-          </a>
+          </Link>
         </div>
       </div>
     </section>
