@@ -38,10 +38,17 @@
   position: relative;
   padding-top: 168px;
   padding-bottom: 150px;
+  text-align: left;
+}
+
+.hero .hero__content {
+  margin-left: 0;
+  margin-right: auto;
 }
 
 .hero__content h1 {
   color: var(--color-white);
+  font-family: var(--font-sans);
   font-size: 60px;
   font-weight: 440;
   max-width: 14ch;
