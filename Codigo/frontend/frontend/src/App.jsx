@@ -1,8 +1,13 @@
-import Home from './pages/Home/Home'
+import { BrowserRouter } from 'react-router-dom'
+import AppRoutes from './routes/AppRoutes'
 import './styles/global.css'
 
 function App() {
-  return <Home />
+  return (
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
+  )
 }
 
 export default App
