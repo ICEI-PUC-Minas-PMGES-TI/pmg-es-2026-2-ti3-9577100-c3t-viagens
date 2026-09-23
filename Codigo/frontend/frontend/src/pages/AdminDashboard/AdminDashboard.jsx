@@ -142,6 +142,11 @@ function AdminDashboard() {
   const destinos = resumo?.destinosMaisVendidos ?? []
   const destinosRanking = destinos.map((d) => ({ label: d.rotulo, value: d.valor }))
 
+  // O backend devolve series/rankings como { rotulo, valor }; os gráficos esperam { label, value }.
+  const paraSerie = (pontos) => (pontos ?? []).map((p) => ({ label: p.rotulo, value: p.valor }))
+  const reservasPorMes = paraSerie(resumo?.reservasPorMes)
+  const novosClientesPorMes = paraSerie(resumo?.novosClientesPorMes)
+
   const funil = resumo?.funilVendas
   const funilEstagios = funil
     ? [
@@ -199,10 +204,10 @@ function AdminDashboard() {
             <AreaLineChart data={FATURAMENTO_MENSAL_EXEMPLO.slice(-periodo.months)} color="var(--chart-1)" valueType="currency" />
           </ChartCard>
           <ChartCard title="Volume de reservas" subtitle={`Últimos ${periodo.months} meses`}>
-            <AreaLineChart data={resumo?.reservasPorMes ?? []} color="var(--chart-3)" valueType="number" />
+            <AreaLineChart data={reservasPorMes} color="var(--chart-3)" valueType="number" />
           </ChartCard>
           <ChartCard title="Novos clientes cadastrados" subtitle={`Últimos ${periodo.months} meses`}>
-            <AreaLineChart data={resumo?.novosClientesPorMes ?? []} color="var(--chart-4)" valueType="number" />
+            <AreaLineChart data={novosClientesPorMes} color="var(--chart-4)" valueType="number" />
           </ChartCard>
         </div>
       </section>

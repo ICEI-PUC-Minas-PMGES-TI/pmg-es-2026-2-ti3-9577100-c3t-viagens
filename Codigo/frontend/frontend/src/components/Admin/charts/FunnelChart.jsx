@@ -54,7 +54,7 @@ function FunnelChart({ stages }) {
 
       <div className="funnel-chart__stats">
         {stages.map((stage, i) => {
-          const dropOff = i > 0 ? (1 - stage.value / stages[i - 1].value) * 100 : null
+          const dropOff = i > 0 && stages[i - 1].value > 0 ? (1 - stage.value / stages[i - 1].value) * 100 : null
           return (
             <div
               key={stage.label}

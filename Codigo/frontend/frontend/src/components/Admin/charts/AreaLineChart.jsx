@@ -19,6 +19,10 @@ function AreaLineChart({ data, color = 'var(--chart-1)', valueType = 'number' })
   const [hoverIndex, setHoverIndex] = useState(null)
   const gradientId = useId()
 
+  if (!data || data.length === 0) {
+    return <p className="area-chart__empty">Sem dados para o período.</p>
+  }
+
   const max = niceMax(Math.max(...data.map((d) => d.value)) * 1.15)
   const innerW = WIDTH - PAD.left - PAD.right
   const innerH = HEIGHT - PAD.top - PAD.bottom
