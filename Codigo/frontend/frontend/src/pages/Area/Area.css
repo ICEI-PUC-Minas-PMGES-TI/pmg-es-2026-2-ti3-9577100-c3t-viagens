@@ -1,0 +1,205 @@
+.area {
+  background: var(--color-blue-100);
+  min-height: 100svh;
+}
+
+.area__top {
+  background: var(--color-navy-950);
+  padding-top: 84px;
+  padding-bottom: 40px;
+  color: var(--color-white);
+}
+
+.area__top-inner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding-top: 24px;
+}
+
+.area__eyebrow {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.66);
+  margin-bottom: 14px;
+}
+
+.area__top-inner h1 {
+  color: var(--color-white);
+  font-size: 32px;
+  margin-bottom: 10px;
+}
+
+.area__top-inner p {
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 15px;
+  max-width: 46ch;
+}
+
+.area__logout {
+  border-color: rgba(255, 255, 255, 0.5);
+  color: var(--color-white);
+  flex-shrink: 0;
+}
+
+.area__logout:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.area__content {
+  padding-block: 56px var(--section-pad-y);
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+
+.area__notice {
+  padding: 14px 18px;
+  font-size: 14px;
+  color: var(--color-navy-900);
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+}
+
+.area__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: 32px;
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.area__actions-text h2 {
+  font-size: 21px;
+  margin-bottom: 8px;
+}
+
+.area__actions-text p {
+  font-size: 14.5px;
+  max-width: 48ch;
+}
+
+.area__list h2 {
+  font-size: 21px;
+  margin-bottom: 22px;
+}
+
+.area__state {
+  padding: 24px;
+  font-size: 14.5px;
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+}
+
+.area__state--error {
+  color: #b3261e;
+}
+
+.area__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.area__card {
+  padding: 24px;
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.area__card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.area__card-head h3 {
+  font-size: 18px;
+}
+
+.area__badge {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 5px 10px;
+  border-radius: 999px;
+  color: var(--color-navy-900);
+  background: var(--color-blue-100);
+}
+
+.area__badge--pendente {
+  background: #fdf0d5;
+  color: #8a5a00;
+}
+
+.area__badge--em_analise {
+  background: #e3ecfb;
+  color: #1c4a9c;
+}
+
+.area__badge--confirmada {
+  background: #e1f3e7;
+  color: #1c7a3e;
+}
+
+.area__badge--cancelada {
+  background: #fbe5e3;
+  color: #a3271f;
+}
+
+.area__card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px 16px;
+  margin: 0;
+}
+
+.area__card-grid dt {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-slate);
+  margin-bottom: 2px;
+}
+
+.area__card-grid dd {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--color-ink);
+  font-weight: 500;
+}
+
+.area__card-obs {
+  font-size: 13.5px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-line);
+}
+
+@media (max-width: 640px) {
+  .area__top-inner h1 {
+    font-size: 26px;
+  }
+  .area__actions {
+    padding: 24px;
+  }
+}
