@@ -1,6 +1,24 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { NAV_LINKS } from '../../data/navigation'
 import './Header.css'
+
+/** Links com "to" sao rotas do React Router; os demais sao ancoras da home. */
+function NavLink({ link, onClick }) {
+  if (link.to) {
+    return (
+      <Link to={link.to} onClick={onClick}>
+        {link.label}
+      </Link>
+    )
+  }
+
+  return (
+    <a href={link.href} onClick={onClick}>
+      {link.label}
+    </a>
+  )
+}
 
 function Header() {
   const [scrolled, setScrolled] = useState(false)
@@ -16,19 +34,17 @@ function Header() {
   return (
     <header className={`site-header${scrolled ? ' is-scrolled' : ''}${menuOpen ? ' is-open' : ''}`}>
       <div className="site-header__inner container container--wide">
-        <a href="#" className="site-header__brand">
+        <Link to="/" className="site-header__brand">
           C3T <span>Viagens</span>
-        </a>
+        </Link>
 
         <nav className="site-header__links" aria-label="Navegação principal">
           {NAV_LINKS.map((link) => (
-            <a key={link.href} href={link.href}>
-              {link.label}
-            </a>
+            <NavLink key={link.to ?? link.href} link={link} />
           ))}
         </nav>
 
-        <a href="#contato" className="site-header__cta">
+        <a href="/#contato" className="site-header__cta">
           Fale com um especialista
         </a>
 
@@ -52,11 +68,9 @@ function Header() {
       {menuOpen && (
         <nav className="site-header__mobile" aria-label="Navegação móvel">
           {NAV_LINKS.map((link) => (
-            <a key={link.href} href={link.href} onClick={() => setMenuOpen(false)}>
-              {link.label}
-            </a>
+            <NavLink key={link.to ?? link.href} link={link} onClick={() => setMenuOpen(false)} />
           ))}
-          <a href="#contato" className="site-header__mobile-cta" onClick={() => setMenuOpen(false)}>
+          <a href="/#contato" className="site-header__mobile-cta" onClick={() => setMenuOpen(false)}>
             Fale com um especialista
           </a>
         </nav>

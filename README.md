@@ -15,7 +15,7 @@ Além disso, o projeto busca **melhorar a experiência do cliente final**, ofere
 ## Professores responsáveis
 
 * Ian Guelman
-* [Nome do Professor 2]
+* Rafael Henriques Nogueira Diniz
 
 ## Instruções de utilização
 
