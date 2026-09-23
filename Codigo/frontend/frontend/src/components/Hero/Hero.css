@@ -1,0 +1,111 @@
+.hero {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  align-items: flex-end;
+  color: var(--color-white);
+  background: var(--color-navy-950);
+  overflow: hidden;
+}
+
+.hero__media {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 58%;
+  animation: hero-zoom 20s var(--ease) forwards;
+}
+
+.hero__media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(7, 22, 39, 0.05) 0%, rgba(7, 22, 39, 0.1) 45%, rgba(7, 22, 39, 0.88) 100%),
+    linear-gradient(90deg, rgba(7, 22, 39, 0.7) 0%, rgba(7, 22, 39, 0.15) 46%, rgba(7, 22, 39, 0) 62%);
+}
+
+@keyframes hero-zoom {
+  from {
+    transform: scale(1.08);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.hero__content {
+  position: relative;
+  padding-top: 168px;
+  padding-bottom: 150px;
+}
+
+.hero__content h1 {
+  color: var(--color-white);
+  font-size: 60px;
+  font-weight: 440;
+  max-width: 14ch;
+  margin-bottom: 26px;
+}
+
+.hero__content p {
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 18px;
+  max-width: 44ch;
+  margin-bottom: 40px;
+}
+
+.hero__actions {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.hero__actions .btn--outline {
+  color: var(--color-white);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.hero__badge {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 48px;
+  z-index: 2;
+  max-width: 250px;
+  padding: 22px 24px;
+  background: rgba(7, 22, 39, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: var(--radius-md);
+}
+
+.hero__badge strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 26px;
+  color: var(--color-white);
+  margin-bottom: 4px;
+}
+
+.hero__badge span {
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+@media (max-width: 900px) {
+  .hero__content {
+    padding-top: 128px;
+    padding-bottom: 220px;
+  }
+  .hero__content h1 {
+    font-size: 38px;
+    max-width: none;
+  }
+  .hero__badge {
+    right: var(--gutter);
+    left: var(--gutter);
+    bottom: 28px;
+    max-width: none;
+  }
+}

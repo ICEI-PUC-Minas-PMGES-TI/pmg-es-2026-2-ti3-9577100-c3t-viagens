@@ -1,0 +1,41 @@
+:root {
+  /* Brand blues */
+  --color-navy-950: #071627;
+  --color-navy-900: #0b2545;
+  --color-blue-700: #14547e;
+  --color-blue-600: #1c6a9c;
+  --color-blue-100: #e7eef4;
+
+  /* Neutrals */
+  --color-paper: #f5f6f4;
+  --color-white: #ffffff;
+  --color-ink: #111c29;
+  --color-slate: #56616d;
+  --color-line: rgba(11, 37, 69, 0.14);
+  --color-line-light: rgba(255, 255, 255, 0.22);
+
+  /* Type */
+  --font-serif: 'Fraunces', Georgia, serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+
+  /* Layout */
+  --container: 1180px;
+  --container-wide: 1360px;
+  --section-pad-y: 128px;
+  --section-pad-y-sm: 88px;
+  --gutter: 32px;
+
+  --radius-sm: 3px;
+  --radius-md: 6px;
+
+  --shadow-card: 0 18px 40px -18px rgba(7, 22, 39, 0.35);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (max-width: 860px) {
+  :root {
+    --section-pad-y: 76px;
+    --section-pad-y-sm: 56px;
+    --gutter: 20px;
+  }
+}
