@@ -3,6 +3,7 @@ package backend.backend.dto;
 import backend.backend.enums.StatusSolicitacao;
 import backend.backend.model.SolicitacaoReserva;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * Representacao da solicitacao devolvida pela API, para nao expor a entidade.
@@ -15,7 +16,8 @@ public record SolicitacaoReservaResponseDTO(
         LocalDate dataVolta,
         Integer numPassageiros,
         String observacoes,
-        StatusSolicitacao status) {
+        StatusSolicitacao status,
+        LocalDateTime criadaEm) {
 
     public static SolicitacaoReservaResponseDTO de(SolicitacaoReserva solicitacao) {
         return new SolicitacaoReservaResponseDTO(
@@ -26,6 +28,7 @@ public record SolicitacaoReservaResponseDTO(
                 solicitacao.getDataVolta(),
                 solicitacao.getNumPassageiros(),
                 solicitacao.getObservacoes(),
-                solicitacao.getStatus());
+                solicitacao.getStatus(),
+                solicitacao.getCriadaEm());
     }
 }
