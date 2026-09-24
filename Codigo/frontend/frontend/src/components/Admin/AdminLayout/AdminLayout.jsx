@@ -1,0 +1,146 @@
+import { Link } from 'react-router-dom'
+import './AdminLayout.css'
+
+function IconGrid() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <rect x="13.5" y="3.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <rect x="13.5" y="13.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  )
+}
+
+function IconUsers() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M2.8 20c.7-3.4 3.3-5.3 6.2-5.3s5.5 1.9 6.2 5.3M15.5 6.4c1.6.4 2.8 1.8 2.8 3.5 0 1.6-1 2.9-2.4 3.4M16.9 14.9c2.3.5 4 2.1 4.4 4.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+function IconSuitcase() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <rect x="3" y="7.5" width="18" height="12" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M8.5 7.5V5.8c0-.8.6-1.4 1.4-1.4h4.2c.8 0 1.4.6 1.4 1.4V7.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M3 12.5h18" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  )
+}
+
+function IconWallet() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <rect x="3" y="6" width="18" height="13" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M3 9.5h18" stroke="currentColor" strokeWidth="1.6" />
+      <circle cx="16.6" cy="14" r="1.3" fill="currentColor" />
+    </svg>
+  )
+}
+
+function IconBuilding() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <rect x="4" y="3.5" width="10" height="17" rx="1" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <rect x="14" y="9" width="6" height="11.5" rx="1" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M7 7h2M7 10.5h2M7 14h2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function IconSettings() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M12 3.5v2M12 18.5v2M20.5 12h-2M5.5 12h-2M17.7 6.3l-1.4 1.4M7.7 16.3l-1.4 1.4M17.7 17.7l-1.4-1.4M7.7 7.7 6.3 6.3"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+const NAV_ITEMS = [
+  { key: 'dashboard', label: 'Dashboard', to: '/admin', icon: IconGrid },
+  { key: 'clientes', label: 'Clientes', icon: IconUsers },
+  { key: 'reservas', label: 'Reservas', icon: IconSuitcase },
+  { key: 'financeiro', label: 'Financeiro', icon: IconWallet },
+  { key: 'fornecedores', label: 'Fornecedores', icon: IconBuilding },
+  { key: 'configuracoes', label: 'Configurações', icon: IconSettings },
+]
+
+/**
+ * Casca visual do painel administrativo: barra lateral de navegação + área de
+ * conteúdo com a barra superior. Só "Dashboard" tem rota implementada por
+ * enquanto — os demais itens ficam visíveis (para dar noção do produto
+ * completo) mas desabilitados, com a marca "em breve".
+ *
+ * A autenticação do admin (login, token, `RotaProtegida` equivalente) ainda
+ * depende do módulo GestaoAdministrativa do backend, que hoje só existe no
+ * diagrama de classes — este layout não faz nenhuma checagem de sessão ainda.
+ */
+function AdminLayout({ eyebrow, title, subtitle, actions, children }) {
+  return (
+    <div className="admin">
+      <aside className="admin__sidebar">
+        <Link to="/" className="admin__brand">
+          C3T <span>Viagens</span>
+        </Link>
+        <span className="admin__brand-tag">Painel administrativo</span>
+
+        <nav className="admin__nav" aria-label="Navegação do painel">
+          {NAV_ITEMS.map((item) =>
+            item.to ? (
+              <Link key={item.key} to={item.to} className="admin__nav-item is-active">
+                <item.icon />
+                {item.label}
+              </Link>
+            ) : (
+              <span key={item.key} className="admin__nav-item is-disabled">
+                <item.icon />
+                {item.label}
+                <span className="admin__nav-soon">em breve</span>
+              </span>
+            ),
+          )}
+        </nav>
+
+        <div className="admin__account">
+          <span className="admin__account-avatar" aria-hidden="true">
+            F
+          </span>
+          <div>
+            <strong>Fernanda</strong>
+            <span>Administradora</span>
+          </div>
+        </div>
+      </aside>
+
+      <div className="admin__body">
+        <header className="admin__topbar">
+          <div>
+            <span className="admin__eyebrow">{eyebrow}</span>
+            <h1>{title}</h1>
+            {subtitle && <p>{subtitle}</p>}
+          </div>
+          {actions && <div className="admin__topbar-actions">{actions}</div>}
+        </header>
+
+        <main className="admin__content">{children}</main>
+      </div>
+    </div>
+  )
+}
+
+export default AdminLayout

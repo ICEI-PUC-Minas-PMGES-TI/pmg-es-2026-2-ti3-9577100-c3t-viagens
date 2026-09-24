@@ -1,0 +1,161 @@
+@startuml BackendAgenciaViagens
+
+package "CadastroDeClientes" {
+  class Cliente {
+    +Long id
+    +String nome
+    +String email
+    +String senhaHash
+    +String telefone
+    +LocalDateTime dataCadastro
+  }
+
+  interface ClienteRepository {
+    +findByEmail(email) Cliente
+    +save(cliente) Cliente
+  }
+
+  class ClienteService {
+    +cadastrar(dto) Cliente
+    +emailJaExiste(email) boolean
+  }
+
+  class ClienteController {
+    +cadastrar(dto) ResponseEntity
+  }
+
+  ClienteController --> ClienteService
+  ClienteService --> ClienteRepository
+  ClienteRepository ..> Cliente : persiste
+}
+
+package "LoginDeCliente" {
+  class AuthController {
+    +login(dto) ResponseEntity
+  }
+
+  class AuthService {
+    +autenticar(email, senha) LoginResponseDTO
+    +gerarToken(cliente) String
+  }
+
+  class LoginRequestDTO {
+    +String email
+    +String senha
+  }
+
+  class LoginResponseDTO {
+    +String token
+    +Long clienteId
+    +String nome
+  }
+
+  AuthController --> AuthService
+  AuthController ..> LoginRequestDTO
+  AuthController ..> LoginResponseDTO
+}
+
+package "SolicitacaoDeReserva" {
+  class SolicitacaoReservaController {
+    +solicitar(dto) ResponseEntity
+  }
+
+  class SolicitacaoReservaService {
+    +criarSolicitacao(dto) SolicitacaoReserva
+  }
+
+  class SolicitacaoReserva {
+    +Long id
+    +Long clienteId
+    +String destino
+    +LocalDate dataIda
+    +LocalDate dataVolta
+    +Integer numPassageiros
+    +String observacoes
+    +StatusSolicitacao status
+  }
+
+  interface SolicitacaoReservaRepository {
+    +save(solicitacao) SolicitacaoReserva
+    +findByClienteId(id) List
+  }
+
+  SolicitacaoReservaController --> SolicitacaoReservaService
+  SolicitacaoReservaService --> SolicitacaoReservaRepository
+  SolicitacaoReservaRepository ..> SolicitacaoReserva : persiste
+}
+
+package "GestaoAdministrativa" {
+  enum TipoAdmin {
+    ADMINISTRADOR
+    ATENDENTE
+  }
+
+  class Administrador {
+    +Long id
+    +String nome
+    +String email
+    +String senhaHash
+    +TipoAdmin tipo
+    +LocalDateTime dataCadastro
+  }
+
+  interface AdministradorRepository {
+    +findByEmail(email) Administrador
+    +save(administrador) Administrador
+  }
+
+  class AdminAuthController {
+    +login(dto) ResponseEntity
+  }
+
+  class AdminAuthService {
+    +autenticar(email, senha) LoginResponseDTO
+    +gerarToken(administrador) String
+  }
+
+  class AtualizarStatusDTO {
+    +StatusSolicitacao novoStatus
+  }
+
+  class AdminSolicitacaoController {
+    +listarTodas() ResponseEntity
+    +atualizarStatus(id, dto) ResponseEntity
+  }
+
+  class AdminSolicitacaoService {
+    +listarTodas() List
+    +atualizarStatus(id, novoStatus) SolicitacaoReserva
+  }
+
+  class AdminClienteController {
+    +listarTodos() ResponseEntity
+  }
+
+  class AdminClienteService {
+    +listarTodos() List
+  }
+
+  AdminAuthController --> AdminAuthService
+  AdminAuthController ..> LoginRequestDTO
+  AdminAuthController ..> LoginResponseDTO
+  AdminAuthService --> AdministradorRepository
+  AdministradorRepository ..> Administrador : persiste
+  Administrador --> TipoAdmin
+
+  AdminSolicitacaoController --> AdminSolicitacaoService
+  AdminSolicitacaoController ..> AtualizarStatusDTO
+
+  AdminClienteController --> AdminClienteService
+}
+
+' Dependências entre módulos: só leitura / só FK, nunca escrita cruzada
+AuthService ..> ClienteRepository : usa (somente leitura, findByEmail)
+SolicitacaoReserva ..> Cliente : clienteId por FK (sem import direto)
+
+' O módulo ADM nunca é dono dos dados de Cliente/SolicitacaoReserva:
+' apenas le e atualiza o status por meio dos repositórios já existentes.
+AdminSolicitacaoService ..> SolicitacaoReservaRepository : usa (leitura e atualização de status)
+AdminClienteService ..> ClienteRepository : usa (somente leitura, listagem)
+
+@enduml

@@ -4,6 +4,7 @@ import Reserva from '../pages/Reserva/Reserva'
 import Cadastro from '../pages/Cadastro/Cadastro'
 import Login from '../pages/Login/Login'
 import Area from '../pages/Area/Area'
+import AdminDashboard from '../pages/AdminDashboard/AdminDashboard'
 import RotaProtegida from './RotaProtegida'
 
 function AppRoutes() {
@@ -21,6 +22,13 @@ function AppRoutes() {
           </RotaProtegida>
         }
       />
+      {/*
+        Rota provisoriamente aberta: o módulo GestaoAdministrativa (login do
+        admin/equipe) do diagrama de classes ainda não existe no backend.
+        Quando existir, proteger esta rota com o equivalente de RotaProtegida
+        para o admin.
+      */}
+      <Route path="/admin" element={<AdminDashboard />} />
     </Routes>
   )
 }
