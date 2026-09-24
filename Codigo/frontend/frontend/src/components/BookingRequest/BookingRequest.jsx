@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import ChartCard from '../Admin/ChartCard/ChartCard'
 import { criarSolicitacaoReserva } from '../../services/reservas'
 import { getClienteId } from '../../services/sessao'
 import './BookingRequest.css'
@@ -111,43 +112,30 @@ function BookingRequest() {
   if (protocolo) {
     return (
       <section className="booking" id="reserva">
-        <div className="container">
-          <div className="booking__done">
-            <span className="booking__eyebrow">Solicitação enviada</span>
-            <h2>Recebemos seu pedido</h2>
-            <p>
-              Sua solicitação foi registrada sob o número <strong>#{protocolo}</strong> e está com o
-              status <strong>pendente</strong>. Um especialista da C3T entra em contato com as
-              opções de roteiro.
-            </p>
-            <div className="booking__done-actions">
-              <button type="button" className="btn btn--primary" onClick={() => setProtocolo(null)}>
-                Fazer nova solicitação
-              </button>
-              {getClienteId() && (
-                <Link to="/area" className="btn btn--outline">
-                  Ver minhas solicitações
-                </Link>
-              )}
-            </div>
+        <ChartCard title="Recebemos seu pedido" subtitle="Solicitação enviada">
+          <p className="booking__done-text">
+            Sua solicitação foi registrada sob o número <strong>#{protocolo}</strong> e está com o
+            status <strong>pendente</strong>. Um especialista da C3T entra em contato com as
+            opções de roteiro.
+          </p>
+          <div className="booking__done-actions">
+            <button type="button" className="btn btn--primary cliente__btn" onClick={() => setProtocolo(null)}>
+              Fazer nova solicitação
+            </button>
+            {getClienteId() && (
+              <Link to="/area" className="btn btn--outline cliente__btn">
+                Ver minhas solicitações
+              </Link>
+            )}
           </div>
-        </div>
+        </ChartCard>
       </section>
     )
   }
 
   return (
     <section className="booking" id="reserva">
-      <div className="container">
-        <div className="booking__head">
-          <span className="booking__eyebrow">Solicitação de reserva</span>
-          <h2>Monte sua cotação</h2>
-          <p>
-            Preencha os campos abaixo e nossa equipe prepara um roteiro com as melhores opções para
-            as suas datas.
-          </p>
-        </div>
-
+      <ChartCard title="Dados da viagem" subtitle="Informe destino, datas e número de passageiros.">
         <form className="booking__form" onSubmit={enviar} noValidate>
           <div className="booking__field booking__field--wide">
             <label htmlFor="destino">Destino</label>
@@ -268,7 +256,7 @@ function BookingRequest() {
           </div>
 
           <div className="booking__actions">
-            <button type="submit" className="btn btn--primary" disabled={enviando}>
+            <button type="submit" className="btn btn--primary cliente__btn" disabled={enviando}>
               {enviando ? 'Enviando...' : 'Enviar solicitação'}
             </button>
             {erroEnvio && (
@@ -278,7 +266,7 @@ function BookingRequest() {
             )}
           </div>
         </form>
-      </div>
+      </ChartCard>
     </section>
   )
 }

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { estaAutenticado } from '../../../services/sessao'
 import '../../Admin/AdminLayout/AdminLayout.css'
 import './ClienteLayout.css'
 
@@ -37,9 +38,36 @@ function IconHome() {
   )
 }
 
-const NAV_ITEMS = [
-  { key: 'solicitacoes', label: 'Minhas solicitações', to: '/area', icon: IconList, active: true },
+function IconLogin() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path d="M14 4.5h4.5A1.5 1.5 0 0 1 20 6v12a1.5 1.5 0 0 1-1.5 1.5H14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M4 12h10M10.5 8.5 14 12l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function IconUserPlus() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <circle cx="10" cy="8" r="3.3" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M3.5 20c.7-3.4 3.3-5.3 6.5-5.3M18 9v6M15 12h6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/* Cliente logado navega pela área do cliente; visitante (a rota /reserva é pública)
+   vê os caminhos para entrar ou criar conta. */
+const NAV_CLIENTE = [
+  { key: 'solicitacoes', label: 'Minhas solicitações', to: '/area', icon: IconList },
   { key: 'reserva', label: 'Solicitar reserva', to: '/reserva', icon: IconSuitcase },
+  { key: 'site', label: 'Voltar ao site', to: '/', icon: IconHome },
+]
+
+const NAV_VISITANTE = [
+  { key: 'reserva', label: 'Solicitar reserva', to: '/reserva', icon: IconSuitcase },
+  { key: 'login', label: 'Entrar', to: '/login', icon: IconLogin },
+  { key: 'cadastro', label: 'Criar conta', to: '/cadastro', icon: IconUserPlus },
   { key: 'site', label: 'Voltar ao site', to: '/', icon: IconHome },
 ]
 
@@ -50,10 +78,13 @@ const NAV_ITEMS = [
  * identidade, espaçamentos e responsividade idênticos.
  *
  * Diferente do admin, todos os itens de navegação têm rota implementada.
+ * `activeKey` indica o item de menu da página atual ('solicitacoes' ou 'reserva').
  */
-function ClienteLayout({ nome, eyebrow, title, subtitle, actions, children }) {
+function ClienteLayout({ nome, activeKey = 'solicitacoes', eyebrow, title, subtitle, actions, children }) {
+  const autenticado = estaAutenticado()
+  const navItems = autenticado ? NAV_CLIENTE : NAV_VISITANTE
   const primeiroNome = nome ? nome.trim().split(' ')[0] : ''
-  const inicial = primeiroNome ? primeiroNome.charAt(0).toUpperCase() : 'C'
+  const inicial = primeiroNome ? primeiroNome.charAt(0).toUpperCase() : autenticado ? 'C' : 'V'
 
   return (
     <div className="admin cliente">
@@ -61,15 +92,15 @@ function ClienteLayout({ nome, eyebrow, title, subtitle, actions, children }) {
         <Link to="/" className="admin__brand">
           C3T <span>Viagens</span>
         </Link>
-        <span className="admin__brand-tag">Área do cliente</span>
+        <span className="admin__brand-tag">{autenticado ? 'Área do cliente' : 'Reserva de viagem'}</span>
 
         <nav className="admin__nav" aria-label="Navegação da área do cliente">
-          {NAV_ITEMS.map((item) => (
+          {navItems.map((item) => (
             <Link
               key={item.key}
               to={item.to}
-              className={`admin__nav-item${item.active ? ' is-active' : ''}`}
-              aria-current={item.active ? 'page' : undefined}
+              className={`admin__nav-item${item.key === activeKey ? ' is-active' : ''}`}
+              aria-current={item.key === activeKey ? 'page' : undefined}
             >
               <item.icon />
               {item.label}
@@ -83,7 +114,7 @@ function ClienteLayout({ nome, eyebrow, title, subtitle, actions, children }) {
           </span>
           <div>
             <strong>{primeiroNome || 'Viajante'}</strong>
-            <span>Cliente</span>
+            <span>{autenticado ? 'Cliente' : 'Visitante'}</span>
           </div>
         </div>
       </aside>
