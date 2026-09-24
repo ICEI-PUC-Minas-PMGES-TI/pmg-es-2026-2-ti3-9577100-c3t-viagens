@@ -39,3 +39,24 @@
   background: var(--color-blue-100);
   color: var(--color-navy-900);
 }
+
+/* Situação de uma solicitação de reserva (área do cliente). */
+.admin-badge--pendente {
+  background: #fdf0d5;
+  color: #8a5a00;
+}
+
+.admin-badge--em_analise {
+  background: #e3ecfb;
+  color: #1c4a9c;
+}
+
+.admin-badge--confirmada {
+  background: #e1f3e7;
+  color: var(--chart-positive);
+}
+
+.admin-badge--cancelada {
+  background: #fbe5e3;
+  color: var(--chart-negative);
+}
