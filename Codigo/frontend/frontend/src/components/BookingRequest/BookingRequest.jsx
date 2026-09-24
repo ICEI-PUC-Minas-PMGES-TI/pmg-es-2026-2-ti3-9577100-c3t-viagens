@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import ChartCard from '../Admin/ChartCard/ChartCard'
+import DestinoAutocomplete from './DestinoAutocomplete'
 import { criarSolicitacaoReserva } from '../../services/reservas'
 import { getClienteId } from '../../services/sessao'
 import './BookingRequest.css'
@@ -64,6 +65,11 @@ function BookingRequest() {
     const { value } = event.target
     setForm((atual) => ({ ...atual, [campo]: value }))
     setErros((atual) => ({ ...atual, [campo]: undefined }))
+  }
+
+  const alterarDestino = (valor) => {
+    setForm((atual) => ({ ...atual, destino: valor }))
+    setErros((atual) => ({ ...atual, destino: undefined }))
   }
 
   const ajustarPassageiros = (delta) => () => {
@@ -139,15 +145,13 @@ function BookingRequest() {
         <form className="booking__form" onSubmit={enviar} noValidate>
           <div className="booking__field booking__field--wide">
             <label htmlFor="destino">Destino</label>
-            <input
+            <DestinoAutocomplete
               id="destino"
-              type="text"
-              maxLength={120}
-              placeholder="Ex.: Santiago - SCL"
+              placeholder="Busque um lugar. Ex.: Santiago, Paris, Machu Picchu"
               value={form.destino}
-              onChange={alterarCampo('destino')}
-              aria-invalid={Boolean(erros.destino)}
-              aria-describedby={erros.destino ? 'erro-destino' : undefined}
+              onChange={alterarDestino}
+              invalid={Boolean(erros.destino)}
+              describedBy={erros.destino ? 'erro-destino' : undefined}
             />
             {erros.destino && (
               <span className="booking__error" id="erro-destino">
