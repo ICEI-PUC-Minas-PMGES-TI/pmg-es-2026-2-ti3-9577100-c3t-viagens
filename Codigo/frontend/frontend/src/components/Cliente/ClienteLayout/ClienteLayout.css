@@ -1,0 +1,27 @@
+/*
+ * A casca (sidebar, topbar, conteúdo) vem de AdminLayout.css — importado em
+ * ClienteLayout.jsx. Aqui ficam apenas os ajustes específicos do cliente.
+ *
+ * Os seletores usam o prefixo ".admin" para ter especificidade maior que a de
+ * .btn / .btn--primary / .btn--outline (styles/global.css), independentemente
+ * da ordem em que os CSS são carregados.
+ */
+
+/* Botões no mesmo porte compacto dos controles do painel (ver .admin-toggle). */
+.admin .cliente__btn {
+  padding: 10px 20px;
+  font-size: 13.5px;
+}
+
+/* .btn--outline herda a cor do texto (pensada para fundos escuros);
+   sobre a topbar branca precisa de cor e hover próprios. */
+.admin .cliente__btn.btn--outline {
+  background: transparent;
+  color: var(--color-navy-900);
+  border-color: rgba(11, 37, 69, 0.28);
+}
+
+.admin .cliente__btn.btn--outline:hover {
+  background: var(--color-blue-100);
+  border-color: var(--color-navy-900);
+}
