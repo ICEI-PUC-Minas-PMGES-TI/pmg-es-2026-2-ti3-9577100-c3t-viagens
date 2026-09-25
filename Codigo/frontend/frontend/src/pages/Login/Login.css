@@ -1,73 +1,192 @@
 .auth-page {
-  background: var(--color-blue-100);
+  min-height: 100svh;
+  background: var(--color-white);
+}
+
+.auth-page__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
   min-height: 100svh;
 }
 
-.auth-page__top {
+/* ---------- Brand panel ---------- */
+
+.auth-page__panel {
+  position: relative;
+  overflow: hidden;
   background: var(--color-navy-950);
-  padding-top: 84px;
+  min-height: 480px;
 }
 
-.auth-page__nav {
-  padding-block: 18px 26px;
+/* ---------- Destinations carousel ---------- */
+
+.destinos {
+  position: absolute;
+  inset: 0;
 }
 
-.auth-page__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14.5px;
-  color: rgba(255, 255, 255, 0.86);
-  border-bottom: 1px solid transparent;
-  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
+.destinos__viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--color-navy-950);
 }
 
-.auth-page__back:hover {
+.destinos__slide {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+
+.destinos__slide.is-active {
+  opacity: 1;
+  z-index: 1;
+}
+
+.destinos__slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.09);
+  transition: transform 7s ease-out;
+}
+
+.destinos__slide.is-active img {
+  transform: scale(1);
+}
+
+.destinos__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(200deg, rgba(4, 9, 22, 0.12) 30%, rgba(4, 9, 22, 0.82) 100%);
+  pointer-events: none;
+}
+
+.destinos__info {
+  position: absolute;
+  left: 40px;
+  right: 96px;
+  bottom: 56px;
+  z-index: 3;
+  animation: destinos-surface 0.6s var(--ease);
+}
+
+@keyframes destinos-surface {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.destinos__nome {
+  font-size: 36px;
+  line-height: 1.18;
   color: var(--color-white);
-  border-bottom-color: rgba(255, 255, 255, 0.55);
 }
 
-.auth {
-  padding-block: var(--section-pad-y-sm) var(--section-pad-y);
-}
-
-.auth__container {
+.destinos__seta {
+  position: absolute;
+  top: 50%;
+  z-index: 4;
+  transform: translateY(-50%);
   display: flex;
+  align-items: center;
   justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--color-white);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  transition: background 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.destinos__seta svg {
+  width: 20px;
+  height: 20px;
+}
+
+.destinos__seta:hover {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.destinos__seta:active {
+  transform: translateY(-50%) scale(0.92);
+}
+
+.destinos__seta--voltar {
+  left: 24px;
+}
+
+.destinos__seta--avancar {
+  right: 24px;
+}
+
+.destinos__indicadores {
+  position: absolute;
+  left: 40px;
+  right: 96px;
+  bottom: 32px;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+}
+
+.destinos__indicador {
+  flex: 1;
+  height: 3px;
+  max-width: 48px;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+  transition: background 0.3s var(--ease);
+}
+
+.destinos__indicador.is-active {
+  background: var(--color-white);
+}
+
+/* ---------- Form side ---------- */
+
+.auth-page__form-side {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 32px;
+  background: var(--color-blue-100);
 }
 
 .auth__card {
   width: 100%;
-  max-width: 560px;
-  padding: 48px 44px;
+  max-width: 420px;
+  padding: 44px 40px;
   background: var(--color-white);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
 }
 
-.auth__card--narrow {
-  max-width: 460px;
-}
-
-.auth__eyebrow {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-blue-600);
-  margin-bottom: 16px;
-}
-
 .auth__card h1 {
-  font-size: 30px;
-  margin-bottom: 12px;
+  font-size: 27px;
+  margin-bottom: 10px;
 }
 
 .auth__lead {
-  font-size: 15px;
-  margin-bottom: 32px;
+  font-size: 14.5px;
+  color: var(--color-navy-900);
+  margin-bottom: 30px;
 }
 
 .auth__notice {
@@ -83,7 +202,7 @@
 .auth__form {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 20px;
 }
 
 .auth__field {
@@ -100,20 +219,49 @@
   color: var(--color-navy-900);
 }
 
+.auth__input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.auth__input-wrap svg {
+  position: absolute;
+  left: 14px;
+  width: 17px;
+  height: 17px;
+  color: var(--color-navy-900);
+  opacity: 0.4;
+  pointer-events: none;
+  transition: opacity 0.2s var(--ease), color 0.2s var(--ease);
+}
+
 .auth__field input {
   width: 100%;
-  padding: 12px 14px;
+  padding: 12px 14px 12px 40px;
   font-family: inherit;
   font-size: 15px;
   color: var(--color-ink);
   background: var(--color-white);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
-  transition: border-color 0.2s var(--ease);
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
 }
 
 .auth__field input:hover {
   border-color: var(--color-blue-600);
+}
+
+.auth__field input:focus {
+  outline: none;
+  border-color: var(--color-blue-600);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.auth__field input:focus + svg,
+.auth__input-wrap:focus-within svg {
+  opacity: 0.9;
+  color: var(--color-blue-600);
 }
 
 .auth__field input[aria-invalid='true'] {
@@ -130,7 +278,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 16px;
-  padding-top: 4px;
+  padding-top: 6px;
 }
 
 .auth__actions .btn {
@@ -148,9 +296,10 @@
 }
 
 .auth__switch {
-  margin-top: 28px;
+  margin-top: 26px;
   font-size: 14px;
   text-align: center;
+  color: var(--color-navy-900);
 }
 
 .auth__switch a {
@@ -159,11 +308,52 @@
   border-bottom: 1px solid currentColor;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 960px) {
+  .auth-page__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-page__panel {
+    height: 46vh;
+    min-height: 320px;
+  }
+
+  .destinos__info {
+    left: 24px;
+    right: 76px;
+    bottom: 40px;
+  }
+
+  .destinos__nome {
+    font-size: 27px;
+  }
+
+  .destinos__indicadores {
+    left: 24px;
+    right: 76px;
+    bottom: 22px;
+  }
+
+  .destinos__seta {
+    width: 38px;
+    height: 38px;
+  }
+
+  .destinos__seta--voltar {
+    left: 16px;
+  }
+
+  .destinos__seta--avancar {
+    right: 16px;
+  }
+
+  .auth-page__form-side {
+    padding: 40px 20px 56px;
+  }
+}
+
+@media (max-width: 480px) {
   .auth__card {
     padding: 32px 24px;
-  }
-  .auth__card h1 {
-    font-size: 26px;
   }
 }
