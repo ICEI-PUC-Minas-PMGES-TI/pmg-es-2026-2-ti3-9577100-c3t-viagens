@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Sidebar, SidebarBody, SidebarLink, SidebarFade } from '../../ui/Sidebar/Sidebar'
 import './AdminLayout.css'
 
 function IconGrid() {
@@ -72,19 +73,71 @@ function IconSettings() {
 }
 
 const NAV_ITEMS = [
-  { key: 'dashboard', label: 'Dashboard', to: '/admin', icon: IconGrid },
-  { key: 'clientes', label: 'Clientes', icon: IconUsers },
-  { key: 'reservas', label: 'Reservas', icon: IconSuitcase },
-  { key: 'financeiro', label: 'Financeiro', icon: IconWallet },
-  { key: 'fornecedores', label: 'Fornecedores', icon: IconBuilding },
-  { key: 'configuracoes', label: 'Configurações', icon: IconSettings },
+  { key: 'dashboard', label: 'Dashboard', to: '/admin', icon: <IconGrid /> },
+  { key: 'clientes', label: 'Clientes', icon: <IconUsers /> },
+  { key: 'reservas', label: 'Reservas', icon: <IconSuitcase /> },
+  { key: 'financeiro', label: 'Financeiro', icon: <IconWallet /> },
+  { key: 'fornecedores', label: 'Fornecedores', icon: <IconBuilding /> },
+  { key: 'configuracoes', label: 'Configurações', icon: <IconSettings /> },
 ]
+
+/** Marca "C3T Viagens": o sufixo some quando a sidebar está recolhida. */
+function AdminBrand() {
+  return (
+    <Link to="/" className="admin__brand">
+      C3T{' '}
+      <SidebarFade as="span" className="admin__brand-suffix" values={{ maxWidth: [96, 0] }}>
+        Viagens
+      </SidebarFade>
+    </Link>
+  )
+}
+
+/** Conteúdo da sidebar, compartilhado entre a versão desktop e a versão mobile (drawer). */
+function AdminSidebarContent() {
+  return (
+    <>
+      <AdminBrand />
+      <SidebarFade as="span" className="admin__brand-tag" values={{ maxHeight: [24, 0], marginBottom: [36, 0] }}>
+        Painel administrativo
+      </SidebarFade>
+
+      <nav className="admin__nav" aria-label="Navegação do painel">
+        {NAV_ITEMS.map((item) =>
+          item.to ? (
+            <SidebarLink key={item.key} to={item.to} icon={item.icon} className="admin__nav-item is-active">
+              {item.label}
+            </SidebarLink>
+          ) : (
+            <SidebarLink key={item.key} icon={item.icon} disabled badge="em breve" className="admin__nav-item is-disabled">
+              {item.label}
+            </SidebarLink>
+          ),
+        )}
+      </nav>
+
+      <div className="admin__account">
+        <span className="admin__account-avatar" aria-hidden="true">
+          F
+        </span>
+        <SidebarFade as="div" values={{ maxWidth: [160, 0] }}>
+          <strong>Fernanda</strong>
+          <span>Administradora</span>
+        </SidebarFade>
+      </div>
+    </>
+  )
+}
 
 /**
  * Casca visual do painel administrativo: barra lateral de navegação + área de
  * conteúdo com a barra superior. Só "Dashboard" tem rota implementada por
  * enquanto — os demais itens ficam visíveis (para dar noção do produto
  * completo) mas desabilitados, com a marca "em breve".
+ *
+ * A sidebar (componente reutilizável em `components/ui/Sidebar`) recolhe para
+ * só ícones e expande ao passar o mouse no desktop; no mobile vira uma barra
+ * com botão de menu que abre um drawer com overlay.
  *
  * A autenticação do admin (login, token, `RotaProtegida` equivalente) ainda
  * depende do módulo GestaoAdministrativa do backend, que hoje só existe no
@@ -93,39 +146,20 @@ const NAV_ITEMS = [
 function AdminLayout({ eyebrow, title, subtitle, actions, children }) {
   return (
     <div className="admin">
-      <aside className="admin__sidebar">
-        <Link to="/" className="admin__brand">
-          C3T <span>Viagens</span>
-        </Link>
-        <span className="admin__brand-tag">Painel administrativo</span>
-
-        <nav className="admin__nav" aria-label="Navegação do painel">
-          {NAV_ITEMS.map((item) =>
-            item.to ? (
-              <Link key={item.key} to={item.to} className="admin__nav-item is-active">
-                <item.icon />
-                {item.label}
-              </Link>
-            ) : (
-              <span key={item.key} className="admin__nav-item is-disabled">
-                <item.icon />
-                {item.label}
-                <span className="admin__nav-soon">em breve</span>
-              </span>
-            ),
-          )}
-        </nav>
-
-        <div className="admin__account">
-          <span className="admin__account-avatar" aria-hidden="true">
-            F
-          </span>
-          <div>
-            <strong>Fernanda</strong>
-            <span>Administradora</span>
-          </div>
-        </div>
-      </aside>
+      <Sidebar>
+        <SidebarBody
+          desktopClassName="admin__sidebar"
+          mobileBarClassName="admin__sidebar-mobile-bar"
+          mobilePanelClassName="admin__sidebar-mobile-panel"
+          mobileBrand={
+            <Link to="/" className="admin__brand">
+              C3T <span>Viagens</span>
+            </Link>
+          }
+        >
+          <AdminSidebarContent />
+        </SidebarBody>
+      </Sidebar>
 
       <div className="admin__body">
         <header className="admin__topbar">

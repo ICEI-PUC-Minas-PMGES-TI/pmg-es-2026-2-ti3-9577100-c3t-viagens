@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { estaAutenticado } from '../../../services/sessao'
+import { Sidebar, SidebarBody, SidebarLink, SidebarFade } from '../../ui/Sidebar/Sidebar'
 import '../../Admin/AdminLayout/AdminLayout.css'
 import './ClienteLayout.css'
 
@@ -59,23 +60,75 @@ function IconUserPlus() {
 /* Cliente logado navega pela área do cliente; visitante (a rota /reserva é pública)
    vê os caminhos para entrar ou criar conta. */
 const NAV_CLIENTE = [
-  { key: 'solicitacoes', label: 'Minhas solicitações', to: '/area', icon: IconList },
-  { key: 'reserva', label: 'Solicitar reserva', to: '/reserva', icon: IconSuitcase },
-  { key: 'site', label: 'Voltar ao site', to: '/', icon: IconHome },
+  { key: 'solicitacoes', label: 'Minhas solicitações', to: '/area', icon: <IconList /> },
+  { key: 'reserva', label: 'Solicitar reserva', to: '/reserva', icon: <IconSuitcase /> },
+  { key: 'site', label: 'Voltar ao site', to: '/', icon: <IconHome /> },
 ]
 
 const NAV_VISITANTE = [
-  { key: 'reserva', label: 'Solicitar reserva', to: '/reserva', icon: IconSuitcase },
-  { key: 'login', label: 'Entrar', to: '/login', icon: IconLogin },
-  { key: 'cadastro', label: 'Criar conta', to: '/cadastro', icon: IconUserPlus },
-  { key: 'site', label: 'Voltar ao site', to: '/', icon: IconHome },
+  { key: 'reserva', label: 'Solicitar reserva', to: '/reserva', icon: <IconSuitcase /> },
+  { key: 'login', label: 'Entrar', to: '/login', icon: <IconLogin /> },
+  { key: 'cadastro', label: 'Criar conta', to: '/cadastro', icon: <IconUserPlus /> },
+  { key: 'site', label: 'Voltar ao site', to: '/', icon: <IconHome /> },
 ]
+
+/** Marca "C3T Viagens": o sufixo some quando a sidebar está recolhida. */
+function ClienteBrand() {
+  return (
+    <Link to="/" className="admin__brand">
+      C3T{' '}
+      <SidebarFade as="span" className="admin__brand-suffix" values={{ maxWidth: [96, 0] }}>
+        Viagens
+      </SidebarFade>
+    </Link>
+  )
+}
+
+/** Conteúdo da sidebar, compartilhado entre a versão desktop e a versão mobile (drawer). */
+function ClienteSidebarContent({ navItems, activeKey, tagText, inicial, nome, papel }) {
+  return (
+    <>
+      <ClienteBrand />
+      <SidebarFade as="span" className="admin__brand-tag" values={{ maxHeight: [24, 0], marginBottom: [36, 0] }}>
+        {tagText}
+      </SidebarFade>
+
+      <nav className="admin__nav" aria-label="Navegação da área do cliente">
+        {navItems.map((item) => (
+          <SidebarLink
+            key={item.key}
+            to={item.to}
+            icon={item.icon}
+            className={`admin__nav-item${item.key === activeKey ? ' is-active' : ''}`}
+            aria-current={item.key === activeKey ? 'page' : undefined}
+          >
+            {item.label}
+          </SidebarLink>
+        ))}
+      </nav>
+
+      <div className="admin__account">
+        <span className="admin__account-avatar" aria-hidden="true">
+          {inicial}
+        </span>
+        <SidebarFade as="div" values={{ maxWidth: [160, 0] }}>
+          <strong>{nome}</strong>
+          <span>{papel}</span>
+        </SidebarFade>
+      </div>
+    </>
+  )
+}
 
 /**
  * Casca visual da área do cliente: mesma estrutura do painel administrativo
  * (barra lateral de navegação + barra superior + área de conteúdo), reaproveitando
  * as classes `admin__*` e os tokens definidos em AdminLayout.css para manter
  * identidade, espaçamentos e responsividade idênticos.
+ *
+ * A sidebar (componente reutilizável em `components/ui/Sidebar`) recolhe para
+ * só ícones e expande ao passar o mouse no desktop; no mobile vira uma barra
+ * com botão de menu que abre um drawer com overlay.
  *
  * Diferente do admin, todos os itens de navegação têm rota implementada.
  * `activeKey` indica o item de menu da página atual ('solicitacoes' ou 'reserva').
@@ -88,36 +141,27 @@ function ClienteLayout({ nome, activeKey = 'solicitacoes', eyebrow, title, subti
 
   return (
     <div className="admin cliente">
-      <aside className="admin__sidebar">
-        <Link to="/" className="admin__brand">
-          C3T <span>Viagens</span>
-        </Link>
-        <span className="admin__brand-tag">{autenticado ? 'Área do cliente' : 'Reserva de viagem'}</span>
-
-        <nav className="admin__nav" aria-label="Navegação da área do cliente">
-          {navItems.map((item) => (
-            <Link
-              key={item.key}
-              to={item.to}
-              className={`admin__nav-item${item.key === activeKey ? ' is-active' : ''}`}
-              aria-current={item.key === activeKey ? 'page' : undefined}
-            >
-              <item.icon />
-              {item.label}
+      <Sidebar>
+        <SidebarBody
+          desktopClassName="admin__sidebar"
+          mobileBarClassName="admin__sidebar-mobile-bar"
+          mobilePanelClassName="admin__sidebar-mobile-panel"
+          mobileBrand={
+            <Link to="/" className="admin__brand">
+              C3T <span>Viagens</span>
             </Link>
-          ))}
-        </nav>
-
-        <div className="admin__account">
-          <span className="admin__account-avatar" aria-hidden="true">
-            {inicial}
-          </span>
-          <div>
-            <strong>{primeiroNome || 'Viajante'}</strong>
-            <span>{autenticado ? 'Cliente' : 'Visitante'}</span>
-          </div>
-        </div>
-      </aside>
+          }
+        >
+          <ClienteSidebarContent
+            navItems={navItems}
+            activeKey={activeKey}
+            tagText={autenticado ? 'Área do cliente' : 'Reserva de viagem'}
+            inicial={inicial}
+            nome={primeiroNome || 'Viajante'}
+            papel={autenticado ? 'Cliente' : 'Visitante'}
+          />
+        </SidebarBody>
+      </Sidebar>
 
       <div className="admin__body">
         <header className="admin__topbar">
