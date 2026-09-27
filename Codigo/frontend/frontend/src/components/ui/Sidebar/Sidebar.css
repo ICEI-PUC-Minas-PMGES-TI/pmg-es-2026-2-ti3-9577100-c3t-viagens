@@ -1,0 +1,101 @@
+/*
+ * Mecânica estrutural da sidebar (largura/posição/transições).
+ * Cores, espaçamento e tipografia ficam nas classes de tema passadas por
+ * quem usa o componente (ex.: admin__sidebar, admin__nav-item em
+ * AdminLayout.css) — assim este arquivo continua genérico/reaproveitável.
+ */
+
+/* ---------- Desktop: aside que expande no hover ---------- */
+
+.ui-sidebar-desktop {
+  display: none;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden;
+  transition: width 0.3s var(--ease, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+@media (min-width: 981px) {
+  .ui-sidebar-desktop {
+    display: flex;
+  }
+}
+
+/* ---------- Mobile: barra fixa + drawer com overlay ---------- */
+
+.ui-sidebar-mobile-bar {
+  display: none;
+}
+
+.ui-sidebar-mobile-overlay {
+  display: none;
+}
+
+@media (max-width: 980px) {
+  .ui-sidebar-mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+
+  .ui-sidebar-mobile-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(7, 22, 39, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  .ui-sidebar-mobile-overlay.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .ui-sidebar-mobile-panel {
+    display: flex;
+    flex-direction: column;
+    width: min(82vw, 300px);
+    height: 100%;
+    overflow-y: auto;
+    transform: translateX(-100%);
+    transition: transform 0.3s var(--ease, ease);
+  }
+
+  .ui-sidebar-mobile-overlay.is-open .ui-sidebar-mobile-panel {
+    transform: translateX(0);
+  }
+}
+
+.ui-sidebar-mobile-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-sm, 4px);
+}
+
+/* ---------- Link de navegação ---------- */
+
+.ui-sidebar-link {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.ui-sidebar-link__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}

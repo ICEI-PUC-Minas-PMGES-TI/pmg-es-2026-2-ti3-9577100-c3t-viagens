@@ -1,0 +1,98 @@
+.intro {
+  padding-top: var(--section-pad-y);
+  padding-bottom: calc(var(--section-pad-y) * 0.6);
+  background: color-mix(in srgb, var(--color-blue-600) 3%, var(--color-white));
+}
+
+.intro__grid {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 80px;
+  align-items: center;
+}
+
+.intro__statement {
+  position: relative;
+  font-family: var(--font-serif);
+  font-weight: 440;
+  font-size: 32px;
+  line-height: 1.32;
+  color: var(--color-navy-900);
+  max-width: 20ch;
+  margin: 0;
+  padding-left: 28px;
+  border-left: 2px solid var(--color-blue-600);
+}
+
+.intro__quote {
+  position: absolute;
+  top: -30px;
+  left: 8px;
+  font-family: var(--font-serif);
+  font-size: 64px;
+  line-height: 1;
+  color: color-mix(in srgb, var(--color-blue-600) 30%, transparent);
+  user-select: none;
+}
+
+.intro__detail p {
+  font-size: 16.5px;
+  max-width: 46ch;
+  margin-bottom: 36px;
+  color: var(--color-slate);
+}
+
+.intro__stats {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.intro__stat {
+  flex: 1 1 140px;
+  padding: 18px 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-white);
+  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.intro__stat:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--color-blue-600) 35%, var(--color-line));
+  box-shadow: 0 12px 24px -18px color-mix(in srgb, var(--color-blue-600) 45%, transparent);
+}
+
+.intro__stat dt {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  color: var(--color-blue-600);
+  margin-bottom: 4px;
+}
+
+.intro__stat dd {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-slate);
+  line-height: 1.35;
+}
+
+@media (max-width: 900px) {
+  .intro__grid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    align-items: start;
+  }
+  .intro__statement {
+    font-size: 26px;
+    max-width: none;
+  }
+  .intro__quote {
+    font-size: 48px;
+    top: -20px;
+  }
+  .intro__stats {
+    gap: 12px;
+  }
+}

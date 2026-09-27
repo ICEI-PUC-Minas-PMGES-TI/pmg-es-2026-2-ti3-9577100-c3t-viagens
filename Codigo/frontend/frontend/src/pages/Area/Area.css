@@ -1,0 +1,60 @@
+/* Grade de KPIs: mesmo comportamento de .admin-dashboard__kpis. */
+.area__kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 18px;
+}
+
+/* Cabeçalho de seção: mesmo padrão de .admin-dashboard__section(-head). */
+.area__section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.area__section-head h2 {
+  font-size: 19px;
+  font-weight: 650;
+  color: var(--color-navy-900);
+}
+
+.area__section-head p {
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+/* Aviso de boas-vindas: mesma anatomia do aviso de erro do dashboard, em tom positivo. */
+.area__notice {
+  padding: 14px 18px;
+  font-size: 13.5px;
+  color: var(--chart-positive);
+  background: #e1f3e7;
+  border: 1px solid rgba(28, 122, 62, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+.area__error {
+  padding: 14px 18px;
+  font-size: 13.5px;
+  color: var(--chart-negative);
+  background: #fbe5e3;
+  border: 1px solid rgba(179, 38, 30, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+/* Células da tabela de solicitações. */
+.area__destino {
+  font-weight: 600;
+  color: var(--color-navy-900);
+}
+
+/* Observações podem ser longas: quebram linha dentro da célula
+   (a tabela já rola na horizontal em telas estreitas). */
+.area__obs {
+  display: inline-block;
+  min-width: 180px;
+  max-width: 320px;
+  white-space: normal;
+  line-height: 1.45;
+  color: var(--color-slate);
+}

@@ -1,0 +1,62 @@
+.admin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 4px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.admin-badge--alta {
+  background: #fbe5e3;
+  color: var(--chart-negative);
+}
+
+.admin-badge--media {
+  background: #fdf0d5;
+  color: #8a5a00;
+}
+
+.admin-badge--baixa {
+  background: var(--color-blue-100);
+  color: var(--color-blue-700);
+}
+
+.admin-badge--atrasada {
+  background: #fbe5e3;
+  color: var(--chart-negative);
+}
+
+.admin-badge--a_vencer {
+  background: #fdf0d5;
+  color: #8a5a00;
+}
+
+.admin-badge--neutral {
+  background: var(--color-blue-100);
+  color: var(--color-navy-900);
+}
+
+/* Situação de uma solicitação de reserva (área do cliente). */
+.admin-badge--pendente {
+  background: #fdf0d5;
+  color: #8a5a00;
+}
+
+.admin-badge--em_analise {
+  background: #e3ecfb;
+  color: #1c4a9c;
+}
+
+.admin-badge--confirmada {
+  background: #e1f3e7;
+  color: var(--chart-positive);
+}
+
+.admin-badge--cancelada {
+  background: #fbe5e3;
+  color: var(--chart-negative);
+}
