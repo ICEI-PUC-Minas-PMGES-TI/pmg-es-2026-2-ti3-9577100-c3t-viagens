@@ -75,7 +75,7 @@ function IconSettings() {
 const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', to: '/admin', icon: <IconGrid /> },
   { key: 'clientes', label: 'Clientes', to: '/admin/clientes', icon: <IconUsers /> },
-  { key: 'reservas', label: 'Reservas', icon: <IconSuitcase /> },
+  { key: 'reservas', label: 'Reservas', to: '/admin/reservas/nova', icon: <IconSuitcase /> },
   { key: 'financeiro', label: 'Financeiro', icon: <IconWallet /> },
   { key: 'fornecedores', label: 'Fornecedores', icon: <IconBuilding /> },
   { key: 'configuracoes', label: 'Configurações', icon: <IconSettings /> },
@@ -138,9 +138,11 @@ function AdminSidebarContent() {
 
 /**
  * Casca visual do painel administrativo: barra lateral de navegação + área de
- * conteúdo com a barra superior. "Dashboard" e "Clientes" têm rota
- * implementada — os demais itens ficam visíveis (para dar noção do produto
- * completo) mas desabilitados, com a marca "em breve".
+ * conteúdo com a barra superior. "Dashboard", "Clientes" e "Reservas" (que
+ * hoje leva direto para o cadastro de viagem, em /admin/reservas/nova — a
+ * listagem em /admin/reservas ainda não existe) têm rota implementada — os
+ * demais itens ficam visíveis (para dar noção do produto completo) mas
+ * desabilitados, com a marca "em breve".
  *
  * A sidebar (componente reutilizável em `components/ui/Sidebar`) recolhe para
  * só ícones e expande ao passar o mouse no desktop; no mobile vira uma barra
