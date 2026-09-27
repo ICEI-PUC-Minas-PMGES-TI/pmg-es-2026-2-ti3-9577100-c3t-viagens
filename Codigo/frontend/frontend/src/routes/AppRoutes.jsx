@@ -4,7 +4,9 @@ import Reserva from '../pages/Reserva/Reserva'
 import Cadastro from '../pages/Cadastro/Cadastro'
 import Login from '../pages/Login/Login'
 import Area from '../pages/Area/Area'
+import Perfil from '../pages/Perfil/Perfil'
 import AdminDashboard from '../pages/AdminDashboard/AdminDashboard'
+import AdminClientes from '../pages/AdminClientes/AdminClientes'
 import RotaProtegida from './RotaProtegida'
 
 function AppRoutes() {
@@ -22,6 +24,14 @@ function AppRoutes() {
           </RotaProtegida>
         }
       />
+      <Route
+        path="/area/perfil"
+        element={
+          <RotaProtegida>
+            <Perfil />
+          </RotaProtegida>
+        }
+      />
       {/*
         Rota provisoriamente aberta: o módulo GestaoAdministrativa (login do
         admin/equipe) do diagrama de classes ainda não existe no backend.
@@ -29,6 +39,7 @@ function AppRoutes() {
         para o admin.
       */}
       <Route path="/admin" element={<AdminDashboard />} />
+      <Route path="/admin/clientes" element={<AdminClientes />} />
     </Routes>
   )
 }
