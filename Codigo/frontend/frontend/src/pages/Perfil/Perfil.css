@@ -1,0 +1,114 @@
+.perfil__details {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.perfil__detail-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.perfil__detail-row:last-of-type {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.perfil__detail-row span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-slate);
+}
+
+.perfil__detail-row strong {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.perfil__form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.perfil__row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+
+.perfil__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.perfil__field label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-navy-900);
+}
+
+.perfil__optional {
+  font-weight: 400;
+  color: var(--color-slate);
+}
+
+.perfil__field input {
+  width: 100%;
+  padding: 12px 14px;
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--color-ink);
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.perfil__field input:hover {
+  border-color: var(--color-blue-600);
+}
+
+.perfil__field input:focus-visible {
+  outline: none;
+  border-color: var(--color-blue-600);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.perfil__field input[aria-invalid='true'] {
+  border-color: var(--chart-negative);
+}
+
+.perfil__error {
+  font-size: 13px;
+  color: var(--chart-negative);
+}
+
+.perfil__error--form {
+  padding: 10px 12px;
+  background: #fbe5e3;
+  border: 1px solid rgba(179, 38, 30, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+.perfil__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+@media (max-width: 640px) {
+  .perfil__row {
+    grid-template-columns: 1fr;
+  }
+}

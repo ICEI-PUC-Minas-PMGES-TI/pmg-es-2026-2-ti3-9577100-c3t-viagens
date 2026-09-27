@@ -57,10 +57,26 @@ function IconUserPlus() {
   )
 }
 
+function IconUser() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <circle cx="12" cy="8.2" r="3.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M4.5 19.5c1-4 3.9-6.2 7.5-6.2s6.5 2.2 7.5 6.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 /* Cliente logado navega pela área do cliente; visitante (a rota /reserva é pública)
    vê os caminhos para entrar ou criar conta. */
 const NAV_CLIENTE = [
   { key: 'solicitacoes', label: 'Minhas solicitações', to: '/area', icon: <IconList /> },
+  { key: 'perfil', label: 'Meu perfil', to: '/area/perfil', icon: <IconUser /> },
   { key: 'reserva', label: 'Solicitar reserva', to: '/reserva', icon: <IconSuitcase /> },
   { key: 'site', label: 'Voltar ao site', to: '/', icon: <IconHome /> },
 ]
@@ -131,7 +147,7 @@ function ClienteSidebarContent({ navItems, activeKey, tagText, inicial, nome, pa
  * com botão de menu que abre um drawer com overlay.
  *
  * Diferente do admin, todos os itens de navegação têm rota implementada.
- * `activeKey` indica o item de menu da página atual ('solicitacoes' ou 'reserva').
+ * `activeKey` indica o item de menu da página atual ('solicitacoes', 'perfil' ou 'reserva').
  */
 function ClienteLayout({ nome, activeKey = 'solicitacoes', eyebrow, title, subtitle, actions, children }) {
   const autenticado = estaAutenticado()

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Sidebar, SidebarBody, SidebarLink, SidebarFade } from '../../ui/Sidebar/Sidebar'
 import './AdminLayout.css'
 
@@ -74,7 +74,7 @@ function IconSettings() {
 
 const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', to: '/admin', icon: <IconGrid /> },
-  { key: 'clientes', label: 'Clientes', icon: <IconUsers /> },
+  { key: 'clientes', label: 'Clientes', to: '/admin/clientes', icon: <IconUsers /> },
   { key: 'reservas', label: 'Reservas', icon: <IconSuitcase /> },
   { key: 'financeiro', label: 'Financeiro', icon: <IconWallet /> },
   { key: 'fornecedores', label: 'Fornecedores', icon: <IconBuilding /> },
@@ -95,6 +95,8 @@ function AdminBrand() {
 
 /** Conteúdo da sidebar, compartilhado entre a versão desktop e a versão mobile (drawer). */
 function AdminSidebarContent() {
+  const location = useLocation()
+
   return (
     <>
       <AdminBrand />
@@ -105,7 +107,12 @@ function AdminSidebarContent() {
       <nav className="admin__nav" aria-label="Navegação do painel">
         {NAV_ITEMS.map((item) =>
           item.to ? (
-            <SidebarLink key={item.key} to={item.to} icon={item.icon} className="admin__nav-item is-active">
+            <SidebarLink
+              key={item.key}
+              to={item.to}
+              icon={item.icon}
+              className={`admin__nav-item${location.pathname === item.to ? ' is-active' : ''}`}
+            >
               {item.label}
             </SidebarLink>
           ) : (
@@ -131,8 +138,8 @@ function AdminSidebarContent() {
 
 /**
  * Casca visual do painel administrativo: barra lateral de navegação + área de
- * conteúdo com a barra superior. Só "Dashboard" tem rota implementada por
- * enquanto — os demais itens ficam visíveis (para dar noção do produto
+ * conteúdo com a barra superior. "Dashboard" e "Clientes" têm rota
+ * implementada — os demais itens ficam visíveis (para dar noção do produto
  * completo) mas desabilitados, com a marca "em breve".
  *
  * A sidebar (componente reutilizável em `components/ui/Sidebar`) recolhe para
