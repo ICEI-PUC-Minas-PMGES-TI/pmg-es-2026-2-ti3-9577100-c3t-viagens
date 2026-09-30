@@ -7,8 +7,11 @@ import backend.backend.service.SolicitacaoReservaService;
 import java.net.URI;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,18 +28,40 @@ public class SolicitacaoReservaController {
     }
 
     @PostMapping
-    public ResponseEntity<SolicitacaoReservaResponseDTO> solicitar(@RequestBody SolicitacaoReservaRequestDTO dto) {
+    public ResponseEntity<SolicitacaoReservaResponseDTO> solicitar(
+            @RequestBody SolicitacaoReservaRequestDTO dto) {
         SolicitacaoReserva solicitacao = solicitacaoReservaService.criarSolicitacao(dto);
         URI local = URI.create("/api/solicitacoes-reserva/" + solicitacao.getId());
-        return ResponseEntity.created(local).body(SolicitacaoReservaResponseDTO.de(solicitacao));
+
+        return ResponseEntity.created(local)
+                .body(SolicitacaoReservaResponseDTO.de(solicitacao));
     }
 
     @GetMapping
-    public ResponseEntity<List<SolicitacaoReservaResponseDTO>> listarPorCliente(@RequestParam Long clienteId) {
-        List<SolicitacaoReservaResponseDTO> solicitacoes = solicitacaoReservaService.listarPorCliente(clienteId)
-                .stream()
-                .map(SolicitacaoReservaResponseDTO::de)
-                .toList();
+    public ResponseEntity<List<SolicitacaoReservaResponseDTO>> listarPorCliente(
+            @RequestParam Long clienteId) {
+        List<SolicitacaoReservaResponseDTO> solicitacoes =
+                solicitacaoReservaService.listarPorCliente(clienteId)
+                        .stream()
+                        .map(SolicitacaoReservaResponseDTO::de)
+                        .toList();
+
         return ResponseEntity.ok(solicitacoes);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<SolicitacaoReservaResponseDTO> atualizar(
+            @PathVariable Long id,
+            @RequestBody SolicitacaoReservaRequestDTO dto) {
+        SolicitacaoReserva solicitacao = solicitacaoReservaService.atualizar(id, dto);
+
+        return ResponseEntity.ok(SolicitacaoReservaResponseDTO.de(solicitacao));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> excluir(@PathVariable Long id) {
+        solicitacaoReservaService.excluir(id);
+
+        return ResponseEntity.noContent().build();
     }
 }
