@@ -1,0 +1,265 @@
+.admin {
+  --admin-bg: #f2f5f8;
+  --admin-sidebar-w: 248px;
+  --admin-sidebar-w-collapsed: 88px;
+  /* Larguras usadas pelo componente Sidebar (components/ui/Sidebar) ao animar
+     entre o estado recolhido (só ícones) e expandido (hover). */
+  --ui-sidebar-w-open: var(--admin-sidebar-w);
+  --ui-sidebar-w-closed: var(--admin-sidebar-w-collapsed);
+
+  /* Paleta dos gráficos: tons da marca + acentos de apoio, escolhidos para
+     contraste suficiente entre si sobre fundo branco. */
+  --chart-1: var(--color-blue-600);
+  --chart-2: var(--color-navy-900);
+  --chart-3: #2f9e7d;
+  --chart-4: #d98e2b;
+  --chart-5: #7a5fb0;
+  --chart-positive: #1c7a3e;
+  --chart-negative: #b3261e;
+
+  display: flex;
+  min-height: 100svh;
+  background: var(--admin-bg);
+  font-family: var(--font-sans);
+}
+
+.admin h1,
+.admin h2,
+.admin h3 {
+  font-family: var(--font-sans);
+}
+
+/* ---------- Sidebar ---------- */
+/* A largura, exibição (desktop/mobile) e a transição de expandir/recolher
+   vêm de .ui-sidebar-desktop / .ui-sidebar-mobile-* (Sidebar.css). Aqui só
+   fica o tema visual: cores, espaçamento, tipografia. */
+
+.admin__sidebar {
+  padding: 28px 20px;
+  background: var(--color-navy-950);
+  color: var(--color-white);
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+
+.admin__brand {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  color: var(--color-white);
+  white-space: nowrap;
+}
+
+.admin__brand span,
+.admin__brand-suffix {
+  color: var(--color-blue-600);
+}
+
+.admin__brand-suffix {
+  display: inline-block;
+  vertical-align: baseline;
+}
+
+.admin__brand-tag {
+  display: block;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+  margin-top: 4px;
+  margin-bottom: 36px;
+}
+
+.admin__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.admin__nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.68);
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.admin__nav-item.is-active {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--color-white);
+}
+
+.admin__nav-item:not(.is-disabled):hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-white);
+}
+
+.admin__nav-item.is-disabled {
+  cursor: default;
+}
+
+.admin__nav-soon {
+  margin-left: auto;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.admin__account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 20px;
+  margin-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.admin__account-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-blue-600);
+  color: var(--color-white);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.admin__account div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.admin__account strong {
+  font-size: 13.5px;
+  color: var(--color-white);
+}
+
+.admin__account span {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.admin__logout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.admin__logout:hover,
+.admin__logout:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-white);
+}
+
+.admin__logout svg {
+  flex-shrink: 0;
+}
+
+/* ---------- Sidebar mobile (barra + drawer) ---------- */
+/* Estrutura (fixa/overlay/transform) em .ui-sidebar-mobile-* (Sidebar.css);
+   aqui só o tema, reaproveitando as mesmas cores da sidebar desktop. */
+
+.admin__sidebar-mobile-bar {
+  padding: 14px 20px;
+  background: var(--color-navy-950);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.admin__sidebar-mobile-bar .admin__brand {
+  font-size: 18px;
+}
+
+.admin__sidebar-mobile-panel {
+  padding: 28px 20px;
+  background: var(--color-navy-950);
+  color: var(--color-white);
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------- Body / topbar ---------- */
+
+.admin__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin__topbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 32px clamp(20px, 3vw, 44px) 24px;
+  background: var(--color-white);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.admin__eyebrow {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-blue-600);
+  margin-bottom: 8px;
+}
+
+.admin__topbar h1 {
+  font-size: 26px;
+  font-weight: 650;
+  color: var(--color-navy-900);
+}
+
+.admin__topbar p {
+  margin-top: 6px;
+  font-size: 14px;
+  max-width: 56ch;
+}
+
+.admin__topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin__content {
+  flex: 1;
+  padding: 28px clamp(20px, 3vw, 44px) 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+@media (max-width: 980px) {
+  .admin {
+    flex-direction: column;
+  }
+}

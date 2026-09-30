@@ -4,3 +4,27 @@ import { request } from './api'
 export function login(email, senha) {
   return request('/api/auth/login', { method: 'POST', body: { email, senha } })
 }
+
+/** POST /api/admin/auth/login -> AdminLoginResponseDTO ({ token, adminId, nome, tipo }) */
+export function loginAdmin(email, senha) {
+  return request('/api/admin/auth/login', { method: 'POST', body: { email, senha } })
+}
+
+/**
+ * Login unico para a tela /login: tenta como cliente e, se as credenciais nao
+ * forem de um cliente, tenta como administrador/atendente.
+ * Devolve { perfil: 'cliente' | 'admin', sessao }. Se nenhum dos dois aceitar,
+ * lanca o erro do login de cliente (mesma mensagem generica "E-mail ou senha
+ * invalidos", sem revelar se o e-mail pertence a equipe).
+ */
+export async function entrar(email, senha) {
+  try {
+    return { perfil: 'cliente', sessao: await login(email, senha) }
+  } catch (erroCliente) {
+    try {
+      return { perfil: 'admin', sessao: await loginAdmin(email, senha) }
+    } catch {
+      throw erroCliente
+    }
+  }
+}

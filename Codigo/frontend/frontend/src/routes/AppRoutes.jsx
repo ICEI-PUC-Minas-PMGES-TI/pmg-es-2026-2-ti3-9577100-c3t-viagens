@@ -4,7 +4,13 @@ import Reserva from '../pages/Reserva/Reserva'
 import Cadastro from '../pages/Cadastro/Cadastro'
 import Login from '../pages/Login/Login'
 import Area from '../pages/Area/Area'
+import Perfil from '../pages/Perfil/Perfil'
+import AdminDashboard from '../pages/AdminDashboard/AdminDashboard'
+import AdminClientes from '../pages/AdminClientes/AdminClientes'
+import AdminReservaNova from '../pages/AdminReservaNova/AdminReservaNova'
+import AdminSolicitacoes from '../pages/AdminSolicitacoes/AdminSolicitacoes'
 import RotaProtegida from './RotaProtegida'
+import RotaAdminProtegida from './RotaAdminProtegida'
 
 function AppRoutes() {
   return (
@@ -19,6 +25,51 @@ function AppRoutes() {
           <RotaProtegida>
             <Area />
           </RotaProtegida>
+        }
+      />
+      <Route
+        path="/area/perfil"
+        element={
+          <RotaProtegida>
+            <Perfil />
+          </RotaProtegida>
+        }
+      />
+      {/*
+        Painel administrativo: exige login de administrador/atendente (entra
+        pela mesma tela /login). Atenção: isto só controla o acesso às TELAS;
+        os endpoints /api/** do backend ainda não validam o token.
+      */}
+      <Route
+        path="/admin"
+        element={
+          <RotaAdminProtegida>
+            <AdminDashboard />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/admin/clientes"
+        element={
+          <RotaAdminProtegida>
+            <AdminClientes />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/admin/reservas/nova"
+        element={
+          <RotaAdminProtegida>
+            <AdminReservaNova />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/admin/reservas/solicitacoes"
+        element={
+          <RotaAdminProtegida>
+            <AdminSolicitacoes />
+          </RotaAdminProtegida>
         }
       />
     </Routes>

@@ -1,0 +1,383 @@
+/* Estilos compartilhados pelos gráficos hand-rolled do dashboard (SVG + HTML). */
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.chart-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--color-slate);
+  background: none;
+  border: none;
+  padding: 0;
+  transition: opacity 0.15s var(--ease);
+}
+
+.chart-legend__item.is-dim {
+  opacity: 0.4;
+}
+
+.chart-legend__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.chart-legend__value {
+  font-weight: 600;
+  color: var(--color-navy-900);
+}
+
+/* ---------- Gráfico de área / linha ---------- */
+
+.area-chart {
+  position: relative;
+  width: 100%;
+  height: 220px;
+}
+
+.area-chart__empty {
+  height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--color-slate);
+}
+
+.area-chart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.area-chart__axis-label {
+  font-size: 9.5px;
+  fill: var(--color-slate);
+}
+
+.area-chart__grid-line {
+  stroke: var(--color-line);
+  stroke-width: 1;
+}
+
+.area-chart__point {
+  transition: r 0.15s var(--ease);
+}
+
+.area-chart__guide {
+  stroke: var(--color-slate);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.5;
+}
+
+.chart-tooltip {
+  position: absolute;
+  top: 2px;
+  pointer-events: none;
+  background: var(--color-navy-950);
+  color: var(--color-white);
+  padding: 7px 11px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  white-space: nowrap;
+  box-shadow: var(--shadow-card);
+  z-index: 2;
+}
+
+.chart-tooltip strong {
+  color: var(--color-white);
+  font-weight: 700;
+}
+
+.chart-tooltip span {
+  display: block;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 2px;
+}
+
+/* ---------- Barras (SVG) ---------- */
+
+.bar-chart {
+  width: 100%;
+}
+
+.bar-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.bar-chart__bar {
+  transition: opacity 0.15s var(--ease);
+}
+
+.bar-chart__bar:hover {
+  opacity: 0.82;
+}
+
+.bar-chart__axis-label {
+  font-size: 10px;
+  fill: var(--color-slate);
+}
+
+.bar-chart__value-label {
+  font-size: 10px;
+  font-weight: 700;
+  fill: var(--color-navy-900);
+}
+
+/* ---------- Ranking horizontal ---------- */
+
+.ranking-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ranking-bars__row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+}
+
+.ranking-bars__pos {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-slate);
+}
+
+.ranking-bars__label-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  margin-bottom: 6px;
+}
+
+.ranking-bars__label {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+
+.ranking-bars__track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-blue-100);
+  overflow: hidden;
+}
+
+.ranking-bars__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-blue-600);
+  transition: width 0.6s var(--ease);
+}
+
+.ranking-bars__value {
+  text-align: right;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-navy-900);
+}
+
+/* ---------- Donut ---------- */
+
+.donut-chart {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.donut-chart__svg-wrap {
+  position: relative;
+  flex-shrink: 0;
+  width: 150px;
+  height: 150px;
+}
+
+.donut-chart__svg-wrap svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.donut-chart__segment {
+  transition: opacity 0.15s var(--ease), stroke-width 0.15s var(--ease);
+  cursor: pointer;
+}
+
+.donut-chart__segment.is-dim {
+  opacity: 0.35;
+}
+
+.donut-chart__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.donut-chart__center strong {
+  font-size: 19px;
+  color: var(--color-navy-900);
+}
+
+.donut-chart__center span {
+  font-size: 10.5px;
+  color: var(--color-slate);
+  max-width: 90px;
+}
+
+.donut-chart__legend {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex: 1;
+  min-width: 140px;
+}
+
+.donut-chart__legend-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12.5px;
+  background: none;
+  border: none;
+  padding: 4px 0;
+  width: 100%;
+  transition: opacity 0.15s var(--ease);
+}
+
+.donut-chart__legend-row.is-dim {
+  opacity: 0.4;
+}
+
+.donut-chart__legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.donut-chart__legend-label {
+  flex: 1;
+  text-align: left;
+  color: var(--color-ink);
+}
+
+.donut-chart__legend-value {
+  font-weight: 700;
+  color: var(--color-navy-900);
+}
+
+/* ---------- Funil ---------- */
+
+.funnel-chart {
+  display: flex;
+  gap: 24px;
+  align-items: stretch;
+}
+
+.funnel-chart__shape {
+  flex-shrink: 0;
+  width: 190px;
+}
+
+.funnel-chart__shape svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.funnel-chart__stage {
+  transition: opacity 0.15s var(--ease);
+}
+
+.funnel-chart__stage.is-dim {
+  opacity: 0.45;
+}
+
+.funnel-chart__stats {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  min-width: 0;
+}
+
+.funnel-chart__stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--color-line);
+  transition: opacity 0.15s var(--ease);
+}
+
+.funnel-chart__stat-row:last-child {
+  border-bottom: none;
+}
+
+.funnel-chart__stat-row.is-dim {
+  opacity: 0.4;
+}
+
+.funnel-chart__stat-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.funnel-chart__stat-drop {
+  display: block;
+  font-size: 11px;
+  color: var(--chart-negative);
+  margin-top: 2px;
+}
+
+.funnel-chart__stat-value {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.funnel-chart__stat-value strong {
+  display: block;
+  font-size: 16px;
+  color: var(--color-navy-900);
+}
+
+.funnel-chart__stat-value span {
+  font-size: 11px;
+  color: var(--color-slate);
+}
+
+@media (max-width: 560px) {
+  .funnel-chart {
+    flex-direction: column;
+  }
+  .funnel-chart__shape {
+    width: 100%;
+    max-width: 260px;
+    align-self: center;
+  }
+}

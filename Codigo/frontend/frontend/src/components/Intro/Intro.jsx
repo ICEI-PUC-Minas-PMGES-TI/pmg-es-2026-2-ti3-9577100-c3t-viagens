@@ -4,10 +4,11 @@ function Intro() {
   return (
     <section className="intro" id="sobre">
       <div className="container container--wide intro__grid">
-        <p className="intro__statement">
+        <blockquote className="intro__statement">
+          <span className="intro__quote" aria-hidden="true">“</span>
           Do primeiro contato ao embarque, cuidamos dos detalhes para que sua
           atenção fique livre para a viagem em si.
-        </p>
+        </blockquote>
 
         <div className="intro__detail">
           <p>
@@ -17,15 +18,15 @@ function Intro() {
           </p>
 
           <dl className="intro__stats">
-            <div>
+            <div className="intro__stat">
               <dt>18 anos</dt>
               <dd>atendendo viajantes</dd>
             </div>
-            <div>
+            <div className="intro__stat">
               <dt>40+</dt>
               <dd>destinos com roteiro próprio</dd>
             </div>
-            <div>
+            <div className="intro__stat">
               <dt>100%</dt>
               <dd>atendimento humano, do início ao fim</dd>
             </div>

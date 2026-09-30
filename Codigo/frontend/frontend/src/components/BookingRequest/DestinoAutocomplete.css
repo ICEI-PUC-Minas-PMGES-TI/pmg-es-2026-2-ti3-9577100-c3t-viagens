@@ -1,0 +1,93 @@
+/*
+ * Campo Destino com lista de sugestões. O visual do <input> vem de
+ * ".booking__field input" (BookingRequest.css); aqui só o dropdown.
+ */
+
+.destino {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.destino__painel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  margin-top: 4px;
+  padding: 6px;
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.destino__mensagem {
+  padding: 8px 10px;
+  font-size: 12.5px;
+  color: var(--color-slate);
+}
+
+.destino__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.destino__opcao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px;
+  font-size: 14px;
+  color: var(--color-ink);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.destino__opcao--ativa {
+  background: var(--color-blue-100);
+}
+
+.destino__opcao--manual {
+  margin-top: 4px;
+  padding-top: 12px;
+  font-size: 13px;
+  color: var(--color-slate);
+  border-top: 1px solid var(--color-line);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+.destino__opcao--manual strong {
+  color: var(--color-navy-900);
+}
+
+.destino__tipo {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+  border-radius: 999px;
+}
+
+.destino__opcao--ativa .destino__tipo {
+  background: var(--color-white);
+}
+
+.destino__credito {
+  padding: 6px 10px 2px;
+  font-size: 11px;
+  color: var(--color-slate);
+}
+
+.destino__origem {
+  font-size: 12px;
+  color: var(--color-slate);
+}

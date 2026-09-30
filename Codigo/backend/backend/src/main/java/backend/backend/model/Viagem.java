@@ -1,0 +1,143 @@
+package backend.backend.model;
+
+import backend.backend.enums.ModalTransporte;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+/**
+ * Viagem/reserva cadastrada pelo Atendente para um cliente ja cadastrado
+ * (UC03 - Cadastrar Viagem/Reserva), diferente da SolicitacaoReserva (UC04),
+ * que e o formulario publico de triagem preenchido pelo proprio cliente.
+ *
+ * O vinculo com o cliente e feito por FK simples (clienteId), sem import
+ * direto da entidade Cliente, seguindo o mesmo padrao de SolicitacaoReserva.
+ *
+ * O fornecedor/consolidadora ainda e um campo livre (fornecedorNome) porque o
+ * modulo de cadastro de Fornecedores (UC13) e o calculo automatico de
+ * comissao (UC09) ainda nao existem no backend.
+ */
+@Entity
+@Table(name = "viagem")
+public class Viagem {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "cliente_id", nullable = false)
+    private Long clienteId;
+
+    @Column(nullable = false, length = 120)
+    private String destino;
+
+    @Column(name = "data_ida", nullable = false)
+    private LocalDate dataIda;
+
+    @Column(name = "data_volta")
+    private LocalDate dataVolta;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "modal_transporte", nullable = false, length = 20)
+    private ModalTransporte modalTransporte;
+
+    @Column(nullable = false, length = 120)
+    private String companhia;
+
+    @Column(name = "fornecedor_nome", nullable = false, length = 150)
+    private String fornecedorNome;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal valor;
+
+    @Column(name = "criada_em", nullable = false)
+    private LocalDateTime criadaEm;
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public Long getClienteId() {
+        return clienteId;
+    }
+
+    public void setClienteId(Long clienteId) {
+        this.clienteId = clienteId;
+    }
+
+    public String getDestino() {
+        return destino;
+    }
+
+    public void setDestino(String destino) {
+        this.destino = destino;
+    }
+
+    public LocalDate getDataIda() {
+        return dataIda;
+    }
+
+    public void setDataIda(LocalDate dataIda) {
+        this.dataIda = dataIda;
+    }
+
+    public LocalDate getDataVolta() {
+        return dataVolta;
+    }
+
+    public void setDataVolta(LocalDate dataVolta) {
+        this.dataVolta = dataVolta;
+    }
+
+    public ModalTransporte getModalTransporte() {
+        return modalTransporte;
+    }
+
+    public void setModalTransporte(ModalTransporte modalTransporte) {
+        this.modalTransporte = modalTransporte;
+    }
+
+    public String getCompanhia() {
+        return companhia;
+    }
+
+    public void setCompanhia(String companhia) {
+        this.companhia = companhia;
+    }
+
+    public String getFornecedorNome() {
+        return fornecedorNome;
+    }
+
+    public void setFornecedorNome(String fornecedorNome) {
+        this.fornecedorNome = fornecedorNome;
+    }
+
+    public BigDecimal getValor() {
+        return valor;
+    }
+
+    public void setValor(BigDecimal valor) {
+        this.valor = valor;
+    }
+
+    public LocalDateTime getCriadaEm() {
+        return criadaEm;
+    }
+
+    public void setCriadaEm(LocalDateTime criadaEm) {
+        this.criadaEm = criadaEm;
+    }
+}
