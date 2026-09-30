@@ -15,6 +15,8 @@ import {
 import { encerrarSessao, getClienteId, getClienteNome } from '../../services/sessao'
 import './Area.css'
 
+/** De quanto em quanto tempo a lista do cliente consulta o backend para refletir mudanças de status do admin. */
+const INTERVALO_ATUALIZACAO_MS = 5000
 const MAX_OBSERVACOES = 500
 const MAX_PASSAGEIROS = 30
 const CAMPOS_DO_FORM = ['destino', 'dataIda', 'dataVolta', 'numPassageiros', 'observacoes']
@@ -150,9 +152,32 @@ function Area() {
       }
     }
 
+    // Atualização em segundo plano: quando o admin muda o status de uma solicitação,
+    // ela muda aqui sozinha. Falhas pontuais são ignoradas (a próxima tentativa corrige)
+    // e a lista só é regravada se algo realmente mudou.
+    async function atualizarEmSegundoPlano() {
+      try {
+        const dados = await listarSolicitacoesDoCliente(clienteId)
+        if (!ativo) return
+        setSolicitacoes((atual) => (JSON.stringify(atual) === JSON.stringify(dados) ? atual : dados))
+        setErro('')
+      } catch {
+        // mantém o que já está na tela
+      }
+    }
+
+    function aoVoltarParaAba() {
+      if (document.visibilityState === 'visible') atualizarEmSegundoPlano()
+    }
+
     carregar()
+    const intervalo = setInterval(atualizarEmSegundoPlano, INTERVALO_ATUALIZACAO_MS)
+    document.addEventListener('visibilitychange', aoVoltarParaAba)
+
     return () => {
       ativo = false
+      clearInterval(intervalo)
+      document.removeEventListener('visibilitychange', aoVoltarParaAba)
     }
   }, [clienteId])
 
