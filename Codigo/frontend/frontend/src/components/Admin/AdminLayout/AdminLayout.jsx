@@ -1,4 +1,5 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { encerrarSessaoAdmin, getAdminNome, getAdminTipo } from '../../../services/sessao'
 import { Sidebar, SidebarBody, SidebarLink, SidebarFade } from '../../ui/Sidebar/Sidebar'
 import './AdminLayout.css'
 
@@ -87,6 +88,15 @@ function IconSettings() {
   )
 }
 
+function IconLogout() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path d="M10 4.5H5.5A1.5 1.5 0 0 0 4 6v12a1.5 1.5 0 0 0 1.5 1.5H10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M20 12H10M16.5 8.5 20 12l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', to: '/admin', icon: <IconGrid /> },
   { key: 'clientes', label: 'Clientes', to: '/admin/clientes', icon: <IconUsers /> },
@@ -112,6 +122,16 @@ function AdminBrand() {
 /** Conteúdo da sidebar, compartilhado entre a versão desktop e a versão mobile (drawer). */
 function AdminSidebarContent() {
   const location = useLocation()
+  const navigate = useNavigate()
+
+  const nome = getAdminNome() || 'Administrador'
+  const primeiroNome = nome.trim().split(' ')[0]
+  const papel = getAdminTipo() === 'ATENDENTE' ? 'Atendente' : 'Administrador'
+
+  const sair = () => {
+    encerrarSessaoAdmin()
+    navigate('/login', { replace: true })
+  }
 
   return (
     <>
@@ -141,13 +161,20 @@ function AdminSidebarContent() {
 
       <div className="admin__account">
         <span className="admin__account-avatar" aria-hidden="true">
-          F
+          {primeiroNome.charAt(0).toUpperCase()}
         </span>
         <SidebarFade as="div" values={{ maxWidth: [160, 0] }}>
-          <strong>Fernanda</strong>
-          <span>Administradora</span>
+          <strong>{primeiroNome}</strong>
+          <span>{papel}</span>
         </SidebarFade>
       </div>
+
+      <button type="button" className="admin__logout" onClick={sair}>
+        <IconLogout />
+        <SidebarFade as="span" values={{ maxWidth: [96, 0] }}>
+          Sair
+        </SidebarFade>
+      </button>
     </>
   )
 }
@@ -164,9 +191,8 @@ function AdminSidebarContent() {
  * só ícones e expande ao passar o mouse no desktop; no mobile vira uma barra
  * com botão de menu que abre um drawer com overlay.
  *
- * A autenticação do admin (login, token, `RotaProtegida` equivalente) ainda
- * depende do módulo GestaoAdministrativa do backend, que hoje só existe no
- * diagrama de classes — este layout não faz nenhuma checagem de sessão ainda.
+ * O acesso às rotas do painel é controlado por `RotaAdminProtegida`; aqui a
+ * sidebar mostra o nome/perfil do usuário logado e o botão "Sair".
  */
 function AdminLayout({ eyebrow, title, subtitle, actions, children }) {
   return (
