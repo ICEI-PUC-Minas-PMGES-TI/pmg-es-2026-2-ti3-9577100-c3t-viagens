@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
 import KpiCard from '../../components/Admin/KpiCard/KpiCard'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
@@ -39,6 +40,14 @@ function urgenciaPorDiasEmAberto(dias) {
   return 'baixa'
 }
 
+const STATUS_LABEL = {
+  PENDENTE: 'Pendente',
+  EM_ANALISE: 'Em análise',
+  CONFIRMADA: 'Confirmada',
+  CANCELADA: 'Cancelada',
+}
+
+/** Lista somente leitura: a mudança de status é feita em /admin/reservas/solicitacoes. */
 const COTACOES_COLUNAS = [
   { key: 'cliente', label: 'Cliente' },
   { key: 'destino', label: 'Destino' },
@@ -52,6 +61,11 @@ const COTACOES_COLUNAS = [
         {row.diasEmAberto === 0 ? 'hoje' : row.diasEmAberto === 1 ? 'há 1 dia' : `há ${row.diasEmAberto} dias`}
       </Badge>
     ),
+  },
+  {
+    key: 'status',
+    label: 'Situação',
+    render: (row) => <Badge tone={row.status.toLowerCase()}>{STATUS_LABEL[row.status] ?? row.status}</Badge>,
   },
 ]
 
@@ -293,7 +307,15 @@ function AdminDashboard() {
           <p>O que precisa de atenção operacional agora.</p>
         </div>
         <div className="admin-dashboard__grid admin-dashboard__grid--2">
-          <ChartCard title="Cotações pendentes de resposta" subtitle={`${resumo?.cotacoesPendentes?.length ?? 0} aguardando retorno`}>
+          <ChartCard
+            title="Cotações pendentes de resposta"
+            subtitle={`${resumo?.cotacoesPendentes?.length ?? 0} aguardando retorno`}
+            legend={
+              <Link to="/admin/reservas/solicitacoes" className="admin-dashboard__link">
+                Gerenciar solicitações →
+              </Link>
+            }
+          >
             <DataTable
               columns={COTACOES_COLUNAS}
               rows={resumo?.cotacoesPendentes ?? []}

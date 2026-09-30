@@ -1,4 +1,5 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { encerrarSessaoAdmin, getAdminNome, getAdminTipo } from '../../../services/sessao'
 import { Sidebar, SidebarBody, SidebarLink, SidebarFade } from '../../ui/Sidebar/Sidebar'
 import './AdminLayout.css'
 
@@ -38,6 +39,21 @@ function IconSuitcase() {
   )
 }
 
+function IconInbox() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path
+        d="M3.5 13.5 6 5.5h12l2.5 8v5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-5Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="M3.5 13.5h5l1 2.5h5l1-2.5h5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 function IconWallet() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -72,10 +88,20 @@ function IconSettings() {
   )
 }
 
+function IconLogout() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path d="M10 4.5H5.5A1.5 1.5 0 0 0 4 6v12a1.5 1.5 0 0 0 1.5 1.5H10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M20 12H10M16.5 8.5 20 12l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', to: '/admin', icon: <IconGrid /> },
   { key: 'clientes', label: 'Clientes', to: '/admin/clientes', icon: <IconUsers /> },
-  { key: 'reservas', label: 'Reservas', to: '/admin/reservas/nova', icon: <IconSuitcase /> },
+  { key: 'viagens', label: 'Viagens', to: '/admin/reservas/nova', icon: <IconSuitcase /> },
+  { key: 'solicitacoes', label: 'Solicitações', to: '/admin/reservas/solicitacoes', icon: <IconInbox /> },
   { key: 'financeiro', label: 'Financeiro', icon: <IconWallet /> },
   { key: 'fornecedores', label: 'Fornecedores', icon: <IconBuilding /> },
   { key: 'configuracoes', label: 'Configurações', icon: <IconSettings /> },
@@ -96,6 +122,16 @@ function AdminBrand() {
 /** Conteúdo da sidebar, compartilhado entre a versão desktop e a versão mobile (drawer). */
 function AdminSidebarContent() {
   const location = useLocation()
+  const navigate = useNavigate()
+
+  const nome = getAdminNome() || 'Administrador'
+  const primeiroNome = nome.trim().split(' ')[0]
+  const papel = getAdminTipo() === 'ATENDENTE' ? 'Atendente' : 'Administrador'
+
+  const sair = () => {
+    encerrarSessaoAdmin()
+    navigate('/login', { replace: true })
+  }
 
   return (
     <>
@@ -125,22 +161,29 @@ function AdminSidebarContent() {
 
       <div className="admin__account">
         <span className="admin__account-avatar" aria-hidden="true">
-          F
+          {primeiroNome.charAt(0).toUpperCase()}
         </span>
         <SidebarFade as="div" values={{ maxWidth: [160, 0] }}>
-          <strong>Fernanda</strong>
-          <span>Administradora</span>
+          <strong>{primeiroNome}</strong>
+          <span>{papel}</span>
         </SidebarFade>
       </div>
+
+      <button type="button" className="admin__logout" onClick={sair}>
+        <IconLogout />
+        <SidebarFade as="span" values={{ maxWidth: [96, 0] }}>
+          Sair
+        </SidebarFade>
+      </button>
     </>
   )
 }
 
 /**
  * Casca visual do painel administrativo: barra lateral de navegação + área de
- * conteúdo com a barra superior. "Dashboard", "Clientes" e "Reservas" (que
- * hoje leva direto para o cadastro de viagem, em /admin/reservas/nova — a
- * listagem em /admin/reservas ainda não existe) têm rota implementada — os
+ * conteúdo com a barra superior. "Dashboard", "Clientes", "Viagens" (cadastro
+ * e lista de viagens, em /admin/reservas/nova) e "Solicitações" (mudança de
+ * status das solicitações, em /admin/reservas/solicitacoes) têm rota implementada — os
  * demais itens ficam visíveis (para dar noção do produto completo) mas
  * desabilitados, com a marca "em breve".
  *
@@ -148,9 +191,8 @@ function AdminSidebarContent() {
  * só ícones e expande ao passar o mouse no desktop; no mobile vira uma barra
  * com botão de menu que abre um drawer com overlay.
  *
- * A autenticação do admin (login, token, `RotaProtegida` equivalente) ainda
- * depende do módulo GestaoAdministrativa do backend, que hoje só existe no
- * diagrama de classes — este layout não faz nenhuma checagem de sessão ainda.
+ * O acesso às rotas do painel é controlado por `RotaAdminProtegida`; aqui a
+ * sidebar mostra o nome/perfil do usuário logado e o botão "Sair".
  */
 function AdminLayout({ eyebrow, title, subtitle, actions, children }) {
   return (

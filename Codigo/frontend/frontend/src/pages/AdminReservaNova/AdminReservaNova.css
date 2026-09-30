@@ -187,18 +187,15 @@
   color: var(--color-white);
 }
 
-/* Confirmação de envio */
+/* Aviso de sucesso após o cadastro */
 
-.reserva-nova__done-text {
-  max-width: 62ch;
-  margin-bottom: 20px;
-  font-size: 14px;
-}
-
-.reserva-nova__done-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+.reserva-nova__notice {
+  padding: 14px 18px;
+  font-size: 13.5px;
+  color: var(--chart-positive);
+  background: #e1f3e7;
+  border: 1px solid rgba(28, 122, 62, 0.25);
+  border-radius: var(--radius-sm);
 }
 
 @media (max-width: 720px) {

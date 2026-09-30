@@ -154,6 +154,33 @@
   color: rgba(255, 255, 255, 0.55);
 }
 
+.admin__logout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.admin__logout:hover,
+.admin__logout:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-white);
+}
+
+.admin__logout svg {
+  flex-shrink: 0;
+}
+
 /* ---------- Sidebar mobile (barra + drawer) ---------- */
 /* Estrutura (fixa/overlay/transform) em .ui-sidebar-mobile-* (Sidebar.css);
    aqui só o tema, reaproveitando as mesmas cores da sidebar desktop. */

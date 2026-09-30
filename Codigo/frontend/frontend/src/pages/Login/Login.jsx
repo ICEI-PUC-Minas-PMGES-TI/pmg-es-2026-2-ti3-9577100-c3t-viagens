@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { login } from '../../services/auth'
-import { iniciarSessao } from '../../services/sessao'
+import { entrar } from '../../services/auth'
+import { iniciarSessao, iniciarSessaoAdmin } from '../../services/sessao'
 import './Login.css'
 
 const destinos = [
@@ -134,10 +134,17 @@ function Login() {
 
     setEnviando(true)
     try {
-      const sessao = await login(form.email.trim(), form.senha)
-      iniciarSessao(sessao)
-      const destino = location.state?.from ?? '/area'
-      navigate(destino, { replace: true })
+      const { perfil, sessao } = await entrar(form.email.trim(), form.senha)
+      const origem = location.state?.from
+      const origemEhAdmin = origem?.startsWith('/admin')
+
+      if (perfil === 'admin') {
+        iniciarSessaoAdmin(sessao)
+        navigate(origemEhAdmin ? origem : '/admin', { replace: true })
+      } else {
+        iniciarSessao(sessao)
+        navigate(origem && !origemEhAdmin ? origem : '/area', { replace: true })
+      }
     } catch (erro) {
       if (erro.campo) {
         setErros({ [erro.campo]: erro.message })

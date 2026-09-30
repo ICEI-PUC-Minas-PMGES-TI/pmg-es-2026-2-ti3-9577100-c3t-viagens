@@ -8,7 +8,9 @@ import Perfil from '../pages/Perfil/Perfil'
 import AdminDashboard from '../pages/AdminDashboard/AdminDashboard'
 import AdminClientes from '../pages/AdminClientes/AdminClientes'
 import AdminReservaNova from '../pages/AdminReservaNova/AdminReservaNova'
+import AdminSolicitacoes from '../pages/AdminSolicitacoes/AdminSolicitacoes'
 import RotaProtegida from './RotaProtegida'
+import RotaAdminProtegida from './RotaAdminProtegida'
 
 function AppRoutes() {
   return (
@@ -34,14 +36,42 @@ function AppRoutes() {
         }
       />
       {/*
-        Rota provisoriamente aberta: o módulo GestaoAdministrativa (login do
-        admin/equipe) do diagrama de classes ainda não existe no backend.
-        Quando existir, proteger esta rota com o equivalente de RotaProtegida
-        para o admin.
+        Painel administrativo: exige login de administrador/atendente (entra
+        pela mesma tela /login). Atenção: isto só controla o acesso às TELAS;
+        os endpoints /api/** do backend ainda não validam o token.
       */}
-      <Route path="/admin" element={<AdminDashboard />} />
-      <Route path="/admin/clientes" element={<AdminClientes />} />
-      <Route path="/admin/reservas/nova" element={<AdminReservaNova />} />
+      <Route
+        path="/admin"
+        element={
+          <RotaAdminProtegida>
+            <AdminDashboard />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/admin/clientes"
+        element={
+          <RotaAdminProtegida>
+            <AdminClientes />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/admin/reservas/nova"
+        element={
+          <RotaAdminProtegida>
+            <AdminReservaNova />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/admin/reservas/solicitacoes"
+        element={
+          <RotaAdminProtegida>
+            <AdminSolicitacoes />
+          </RotaAdminProtegida>
+        }
+      />
     </Routes>
   )
 }

@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { NAV_LINKS } from '../../data/navigation'
-import { aoMudarSessao, encerrarSessao, estaAutenticado, getClienteNome } from '../../services/sessao'
+import {
+  adminEstaAutenticado,
+  aoMudarSessao,
+  encerrarSessao,
+  encerrarSessaoAdmin,
+  estaAutenticado,
+  getClienteNome,
+} from '../../services/sessao'
 import './Header.css'
 
 /** Links com "to" sao rotas do React Router; os demais sao ancoras da home. */
@@ -25,6 +32,7 @@ function Header() {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [autenticado, setAutenticado] = useState(estaAutenticado())
+  const [admin, setAdmin] = useState(adminEstaAutenticado())
   const [nome, setNome] = useState(getClienteNome())
   const navigate = useNavigate()
 
@@ -39,6 +47,7 @@ function Header() {
     () =>
       aoMudarSessao(() => {
         setAutenticado(estaAutenticado())
+        setAdmin(adminEstaAutenticado())
         setNome(getClienteNome())
       }),
     [],
@@ -46,6 +55,7 @@ function Header() {
 
   const sair = () => {
     encerrarSessao()
+    encerrarSessaoAdmin()
     setMenuOpen(false)
     navigate('/')
   }
@@ -66,7 +76,16 @@ function Header() {
         </nav>
 
         <div className="site-header__auth">
-          {autenticado ? (
+          {admin ? (
+            <>
+              <Link to="/admin" className="site-header__ghost">
+                Painel admin
+              </Link>
+              <button type="button" className="site-header__ghost" onClick={sair}>
+                Sair
+              </button>
+            </>
+          ) : autenticado ? (
             <>
               <Link to="/area" className="site-header__ghost">
                 Olá, {primeiroNome}
@@ -110,7 +129,16 @@ function Header() {
             <NavLink key={link.to ?? link.href} link={link} onClick={() => setMenuOpen(false)} />
           ))}
 
-          {autenticado ? (
+          {admin ? (
+            <>
+              <Link to="/admin" onClick={() => setMenuOpen(false)}>
+                Painel admin
+              </Link>
+              <button type="button" className="site-header__mobile-cta" onClick={sair}>
+                Sair
+              </button>
+            </>
+          ) : autenticado ? (
             <>
               <Link to="/area" onClick={() => setMenuOpen(false)}>
                 Minha área ({primeiroNome})

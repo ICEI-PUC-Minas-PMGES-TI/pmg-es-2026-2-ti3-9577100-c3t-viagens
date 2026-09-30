@@ -1,5 +1,8 @@
 const CHAVE_CLIENTE = 'c3t:clienteId'
 const CHAVE_NOME = 'c3t:clienteNome'
+const CHAVE_ADMIN_ID = 'c3t:adminId'
+const CHAVE_ADMIN_NOME = 'c3t:adminNome'
+const CHAVE_ADMIN_TIPO = 'c3t:adminTipo'
 const EVENTO_SESSAO = 'c3t:sessao'
 
 /**
@@ -28,6 +31,7 @@ export function estaAutenticado() {
 export function iniciarSessao({ clienteId, nome } = {}) {
   if (clienteId == null) return
 
+  limparSessaoAdmin()
   localStorage.setItem(CHAVE_CLIENTE, String(clienteId))
   if (nome) {
     localStorage.setItem(CHAVE_NOME, nome)
@@ -40,6 +44,48 @@ export function iniciarSessao({ clienteId, nome } = {}) {
 export function encerrarSessao() {
   localStorage.removeItem(CHAVE_CLIENTE)
   localStorage.removeItem(CHAVE_NOME)
+  window.dispatchEvent(new Event(EVENTO_SESSAO))
+}
+
+function limparSessaoAdmin() {
+  localStorage.removeItem(CHAVE_ADMIN_ID)
+  localStorage.removeItem(CHAVE_ADMIN_NOME)
+  localStorage.removeItem(CHAVE_ADMIN_TIPO)
+}
+
+/** Nome do administrador/atendente autenticado (painel /admin). */
+export function getAdminNome() {
+  return localStorage.getItem(CHAVE_ADMIN_NOME)
+}
+
+/** Perfil do usuario do painel: 'ADMINISTRADOR' ou 'ATENDENTE'. */
+export function getAdminTipo() {
+  return localStorage.getItem(CHAVE_ADMIN_TIPO)
+}
+
+export function adminEstaAutenticado() {
+  return localStorage.getItem(CHAVE_ADMIN_ID) !== null
+}
+
+/**
+ * Inicia a sessao do painel administrativo a partir do AdminLoginResponseDTO
+ * ({ token, adminId, nome, tipo }). E independente da sessao do cliente: o id do
+ * admin nunca vai para c3t:clienteId (que e usado nas solicitacoes de reserva).
+ * Entrar como admin encerra uma eventual sessao de cliente na mesma aba.
+ */
+export function iniciarSessaoAdmin({ adminId, nome, tipo } = {}) {
+  if (adminId == null) return
+
+  localStorage.removeItem(CHAVE_CLIENTE)
+  localStorage.removeItem(CHAVE_NOME)
+  localStorage.setItem(CHAVE_ADMIN_ID, String(adminId))
+  localStorage.setItem(CHAVE_ADMIN_NOME, nome ?? '')
+  localStorage.setItem(CHAVE_ADMIN_TIPO, tipo ?? '')
+  window.dispatchEvent(new Event(EVENTO_SESSAO))
+}
+
+export function encerrarSessaoAdmin() {
+  limparSessaoAdmin()
   window.dispatchEvent(new Event(EVENTO_SESSAO))
 }
 

@@ -58,3 +58,147 @@
   line-height: 1.45;
   color: var(--color-slate);
 }
+
+/* ---------- Ações por linha (Editar / Excluir) ---------- */
+
+.area__row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.area__action {
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.area__action:hover {
+  background: var(--color-navy-900);
+  color: var(--color-white);
+}
+
+.area__action--danger {
+  color: var(--chart-negative);
+  background: #fbe5e3;
+}
+
+.area__action--danger:hover {
+  background: var(--chart-negative);
+  color: var(--color-white);
+}
+
+.area__btn-danger {
+  background: var(--chart-negative);
+}
+
+.area__btn-danger:hover {
+  background: #8f1e18;
+}
+
+/* ---------- Modal de edição ---------- */
+
+.area-modal__dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* O Modal.css só estiliza <input>; aqui o <textarea> segue o mesmo visual. */
+.admin-modal__field textarea {
+  width: 100%;
+  padding: 11px 13px;
+  font-family: inherit;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--color-ink);
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  resize: vertical;
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.admin-modal__field textarea:hover {
+  border-color: var(--color-blue-600);
+}
+
+.admin-modal__field textarea:focus-visible {
+  outline: none;
+  border-color: var(--color-blue-600);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.admin-modal__field textarea[aria-invalid='true'] {
+  border-color: var(--chart-negative);
+}
+
+.area-modal__count {
+  align-self: flex-end;
+  font-size: 12px;
+  color: var(--color-slate);
+}
+
+/* Seletor de passageiros (− 1 +), mesmo desenho do formulário de nova solicitação. */
+.area-modal__stepper {
+  display: flex;
+  align-items: stretch;
+  width: max-content;
+  max-width: 100%;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.area-modal__stepper:focus-within {
+  border-color: var(--color-blue-600);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.area-modal__stepper button {
+  width: 42px;
+  font-size: 18px;
+  color: var(--color-navy-900);
+  background: var(--color-blue-100);
+  border: none;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.area-modal__stepper button:hover:not(:disabled) {
+  background: var(--color-blue-600);
+  color: var(--color-white);
+}
+
+.area-modal__stepper button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Seletores mais específicos para vencer ".admin-modal__field input" do Modal.css. */
+.admin-modal__field .area-modal__stepper input,
+.admin-modal__field .area-modal__stepper input:hover,
+.admin-modal__field .area-modal__stepper input:focus-visible {
+  width: 72px;
+  text-align: center;
+  border: none;
+  border-inline: 1px solid var(--color-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.admin-modal__form .btn:disabled,
+.admin-modal__foot .btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .area-modal__dates {
+    grid-template-columns: 1fr;
+  }
+}
