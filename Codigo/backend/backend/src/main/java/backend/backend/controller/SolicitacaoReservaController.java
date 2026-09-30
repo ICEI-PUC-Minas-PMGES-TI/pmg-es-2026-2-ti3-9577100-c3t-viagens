@@ -2,6 +2,7 @@ package backend.backend.controller;
 
 import backend.backend.dto.SolicitacaoReservaRequestDTO;
 import backend.backend.dto.SolicitacaoReservaResponseDTO;
+import backend.backend.enums.StatusSolicitacao;
 import backend.backend.model.SolicitacaoReserva;
 import backend.backend.service.SolicitacaoReservaService;
 import java.net.URI;
@@ -10,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -63,5 +65,14 @@ public class SolicitacaoReservaController {
         solicitacaoReservaService.excluir(id);
 
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<SolicitacaoReservaResponseDTO> atualizarStatus(
+            @PathVariable Long id,
+            @RequestBody StatusSolicitacao status) {
+        SolicitacaoReserva solicitacao = solicitacaoReservaService.atualizarStatus(id, status);
+
+        return ResponseEntity.ok(SolicitacaoReservaResponseDTO.de(solicitacao));
     }
 }

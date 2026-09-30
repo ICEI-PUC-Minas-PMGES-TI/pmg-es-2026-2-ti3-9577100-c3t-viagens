@@ -79,6 +79,24 @@ public class SolicitacaoReservaService {
         solicitacaoReservaRepository.delete(solicitacao);
     }
 
+    public SolicitacaoReserva atualizarStatus(Long id, StatusSolicitacao status) {
+        if (id == null || id <= 0) {
+            throw new ValidacaoException("id", "Informe uma solicitação válida.");
+        }
+        if (status == null) {
+            throw new ValidacaoException("status", "Informe o status da solicitação.");
+        }
+        if (status == StatusSolicitacao.PENDENTE) {
+            throw new ValidacaoException(
+                    "status",
+                    "O status PENDENTE é definido automaticamente na criação da solicitação.");
+        }
+
+        SolicitacaoReserva solicitacao = buscarPorId(id);
+        solicitacao.setStatus(status);
+        return solicitacaoReservaRepository.save(solicitacao);
+    }
+
     private SolicitacaoReserva buscarPorId(Long id) {
         return solicitacaoReservaRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
