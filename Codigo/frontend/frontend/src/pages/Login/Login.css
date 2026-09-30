@@ -18,6 +18,32 @@
   min-height: 480px;
 }
 
+.auth-page__navbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  padding: 24px 32px;
+}
+
+.auth-page__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  color: rgba(255, 255, 255, 0.86);
+  border-bottom: 1px solid transparent;
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+
+.auth-page__back:hover {
+  color: var(--color-white);
+  border-bottom-color: rgba(255, 255, 255, 0.55);
+}
+
 /* ---------- Destinations carousel ---------- */
 
 .destinos {
@@ -316,6 +342,10 @@
   .auth-page__panel {
     height: 46vh;
     min-height: 320px;
+  }
+
+  .auth-page__navbar {
+    padding: 18px 24px;
   }
 
   .destinos__info {

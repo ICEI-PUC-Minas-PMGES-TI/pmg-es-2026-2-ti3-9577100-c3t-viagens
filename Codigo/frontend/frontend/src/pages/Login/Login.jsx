@@ -160,6 +160,11 @@ function Login() {
     <main className="auth-page">
       <div className="auth-page__grid">
         <aside className="auth-page__panel">
+          <nav className="auth-page__navbar" aria-label="Navegação">
+            <Link to="/" className="auth-page__back">
+              <span aria-hidden="true">&larr;</span> Voltar para a home
+            </Link>
+          </nav>
           <DestinosCarrossel />
         </aside>
 
