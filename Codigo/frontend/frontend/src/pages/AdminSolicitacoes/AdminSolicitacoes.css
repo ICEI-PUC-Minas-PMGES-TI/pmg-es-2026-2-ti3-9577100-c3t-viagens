@@ -1,0 +1,54 @@
+/* Ações de mudança de status das solicitações de reserva. */
+
+.admin-solicitacoes__row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.admin-solicitacoes__action {
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.admin-solicitacoes__action:hover:not(:disabled) {
+  background: var(--color-navy-900);
+  color: var(--color-white);
+}
+
+.admin-solicitacoes__action--success {
+  color: var(--chart-positive);
+  background: #e1f3e7;
+}
+
+.admin-solicitacoes__action--success:hover:not(:disabled) {
+  background: var(--chart-positive);
+}
+
+.admin-solicitacoes__action--danger {
+  color: var(--chart-negative);
+  background: #fbe5e3;
+}
+
+.admin-solicitacoes__action--danger:hover:not(:disabled) {
+  background: var(--chart-negative);
+}
+
+.admin-solicitacoes__action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-solicitacoes__btn-danger {
+  background: var(--chart-negative);
+}
+
+.admin-solicitacoes__btn-danger:hover {
+  background: #8f1e18;
+}

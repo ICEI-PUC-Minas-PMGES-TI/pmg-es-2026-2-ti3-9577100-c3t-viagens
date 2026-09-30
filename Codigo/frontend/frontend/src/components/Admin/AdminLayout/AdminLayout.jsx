@@ -38,6 +38,21 @@ function IconSuitcase() {
   )
 }
 
+function IconInbox() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path
+        d="M3.5 13.5 6 5.5h12l2.5 8v5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-5Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="M3.5 13.5h5l1 2.5h5l1-2.5h5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 function IconWallet() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -75,7 +90,8 @@ function IconSettings() {
 const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', to: '/admin', icon: <IconGrid /> },
   { key: 'clientes', label: 'Clientes', to: '/admin/clientes', icon: <IconUsers /> },
-  { key: 'reservas', label: 'Reservas', to: '/admin/reservas/nova', icon: <IconSuitcase /> },
+  { key: 'viagens', label: 'Viagens', to: '/admin/reservas/nova', icon: <IconSuitcase /> },
+  { key: 'solicitacoes', label: 'Solicitações', to: '/admin/reservas/solicitacoes', icon: <IconInbox /> },
   { key: 'financeiro', label: 'Financeiro', icon: <IconWallet /> },
   { key: 'fornecedores', label: 'Fornecedores', icon: <IconBuilding /> },
   { key: 'configuracoes', label: 'Configurações', icon: <IconSettings /> },
@@ -138,9 +154,9 @@ function AdminSidebarContent() {
 
 /**
  * Casca visual do painel administrativo: barra lateral de navegação + área de
- * conteúdo com a barra superior. "Dashboard", "Clientes" e "Reservas" (que
- * hoje leva direto para o cadastro de viagem, em /admin/reservas/nova — a
- * listagem em /admin/reservas ainda não existe) têm rota implementada — os
+ * conteúdo com a barra superior. "Dashboard", "Clientes", "Viagens" (cadastro
+ * e lista de viagens, em /admin/reservas/nova) e "Solicitações" (mudança de
+ * status das solicitações, em /admin/reservas/solicitacoes) têm rota implementada — os
  * demais itens ficam visíveis (para dar noção do produto completo) mas
  * desabilitados, com a marca "em breve".
  *

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
+import DataTable from '../../components/Admin/DataTable/DataTable'
+import Badge from '../../components/Admin/Badge/Badge'
 import DestinoAutocomplete from '../../components/BookingRequest/DestinoAutocomplete'
 import { listarClientes } from '../../services/clientes'
-import { cadastrarViagem } from '../../services/viagens'
+import { cadastrarViagem, listarViagens } from '../../services/viagens'
+import { formatCurrencyCents } from '../../utils/format'
 import './AdminReservaNova.css'
 
 const MODALIDADES = [
@@ -13,6 +15,15 @@ const MODALIDADES = [
   { value: 'MARITIMO', label: 'Marítimo' },
   { value: 'OUTRO', label: 'Outro' },
 ]
+
+const MODAL_LABEL = Object.fromEntries(MODALIDADES.map((m) => [m.value, m.label]))
+
+/** Formata uma data ISO (\"YYYY-MM-DD\") como \"dd/mm/aaaa\". */
+function formatarData(iso) {
+  if (!iso) return '—'
+  const [ano, mes, dia] = iso.split('-')
+  return `${dia}/${mes}/${ano}`
+}
 
 const FORM_INICIAL = {
   destino: '',
@@ -102,6 +113,27 @@ function AdminReservaNova() {
   const [erroEnvio, setErroEnvio] = useState('')
   const [viagemCriada, setViagemCriada] = useState(null)
 
+  const [viagens, setViagens] = useState([])
+  const [carregandoViagens, setCarregandoViagens] = useState(true)
+  const [erroViagens, setErroViagens] = useState('')
+
+  async function carregarViagens() {
+    try {
+      const dados = await listarViagens()
+      // Mais recentes primeiro.
+      setViagens([...(dados ?? [])].sort((a, b) => (b.id ?? 0) - (a.id ?? 0)))
+      setErroViagens('')
+    } catch (erro) {
+      setErroViagens(erro.message)
+    } finally {
+      setCarregandoViagens(false)
+    }
+  }
+
+  useEffect(() => {
+    carregarViagens()
+  }, [])
+
   useEffect(() => {
     async function carregar() {
       setCarregandoClientes(true)
@@ -117,6 +149,30 @@ function AdminReservaNova() {
     }
     carregar()
   }, [])
+
+  const nomePorClienteId = useMemo(
+    () => Object.fromEntries(clientes.map((cliente) => [cliente.id, cliente.nome])),
+    [clientes],
+  )
+
+  const colunasViagens = useMemo(
+    () => [
+      { key: 'id', label: 'Nº', render: (row) => `#${row.id}` },
+      { key: 'cliente', label: 'Cliente', render: (row) => nomePorClienteId[row.clienteId] ?? `Cliente #${row.clienteId}` },
+      { key: 'destino', label: 'Destino' },
+      { key: 'dataIda', label: 'Ida', render: (row) => formatarData(row.dataIda) },
+      { key: 'dataVolta', label: 'Volta', render: (row) => formatarData(row.dataVolta) },
+      {
+        key: 'modalTransporte',
+        label: 'Modal',
+        render: (row) => <Badge tone="neutral">{MODAL_LABEL[row.modalTransporte] ?? row.modalTransporte}</Badge>,
+      },
+      { key: 'companhia', label: 'Companhia' },
+      { key: 'fornecedorNome', label: 'Fornecedor' },
+      { key: 'valor', label: 'Valor', align: 'right', render: (row) => formatCurrencyCents(row.valor) },
+    ],
+    [nomePorClienteId],
+  )
 
   const clientesFiltrados = useMemo(() => {
     const termo = buscaCliente.trim().toLowerCase()
@@ -155,6 +211,7 @@ function AdminReservaNova() {
   const enviar = async (event) => {
     event.preventDefault()
     setErroEnvio('')
+    setViagemCriada(null)
 
     const errosEncontrados = validar(form, clienteSelecionado)
     if (Object.keys(errosEncontrados).length > 0) {
@@ -176,6 +233,7 @@ function AdminReservaNova() {
       })
 
       setViagemCriada(viagem)
+      await carregarViagens()
       setForm(FORM_INICIAL)
       setClienteSelecionado(null)
       setErros({})
@@ -198,22 +256,14 @@ function AdminReservaNova() {
       title="Cadastrar viagem"
       subtitle="Registre uma viagem contratada por um cliente já cadastrado na C3T Viagens."
     >
-      {viagemCriada ? (
-        <ChartCard title="Viagem cadastrada" subtitle="Reserva registrada com sucesso">
-          <p className="reserva-nova__done-text">
+      <div className="reserva-nova">
+        {viagemCriada && (
+          <p className="reserva-nova__notice" role="status">
             A viagem para <strong>{viagemCriada.destino}</strong> foi registrada sob o número{' '}
-            <strong>#{viagemCriada.id}</strong>.
+            <strong>#{viagemCriada.id}</strong>. Ela já aparece na lista abaixo.
           </p>
-          <div className="reserva-nova__done-actions">
-            <button type="button" className="btn btn--primary cliente__btn" onClick={() => setViagemCriada(null)}>
-              Cadastrar outra viagem
-            </button>
-            <Link to="/admin/clientes" className="btn btn--outline cliente__btn">
-              Ver clientes
-            </Link>
-          </div>
-        </ChartCard>
-      ) : (
+        )}
+
         <form className="reserva-nova" onSubmit={enviar} noValidate>
           <ChartCard title="Cliente" subtitle="Busque o cliente já cadastrado que vai realizar a viagem.">
             {erroClientes && <p className="admin-dashboard__error">Não foi possível carregar os clientes: {erroClientes}</p>}
@@ -430,7 +480,23 @@ function AdminReservaNova() {
             </div>
           </ChartCard>
         </form>
-      )}
+
+        <ChartCard
+          title="Viagens cadastradas"
+          subtitle={carregandoViagens ? 'Carregando...' : `${viagens.length} viagem(ns) registrada(s)`}
+        >
+          {erroViagens && (
+            <p className="admin-dashboard__error">Não foi possível carregar as viagens: {erroViagens}</p>
+          )}
+          {!erroViagens && (
+            <DataTable
+              columns={colunasViagens}
+              rows={viagens}
+              emptyMessage={carregandoViagens ? 'Carregando...' : 'Nenhuma viagem cadastrada até o momento.'}
+            />
+          )}
+        </ChartCard>
+      </div>
     </AdminLayout>
   )
 }

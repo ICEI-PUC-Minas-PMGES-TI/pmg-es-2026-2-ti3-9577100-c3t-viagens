@@ -8,6 +8,7 @@ import Perfil from '../pages/Perfil/Perfil'
 import AdminDashboard from '../pages/AdminDashboard/AdminDashboard'
 import AdminClientes from '../pages/AdminClientes/AdminClientes'
 import AdminReservaNova from '../pages/AdminReservaNova/AdminReservaNova'
+import AdminSolicitacoes from '../pages/AdminSolicitacoes/AdminSolicitacoes'
 import RotaProtegida from './RotaProtegida'
 
 function AppRoutes() {
@@ -42,6 +43,7 @@ function AppRoutes() {
       <Route path="/admin" element={<AdminDashboard />} />
       <Route path="/admin/clientes" element={<AdminClientes />} />
       <Route path="/admin/reservas/nova" element={<AdminReservaNova />} />
+      <Route path="/admin/reservas/solicitacoes" element={<AdminSolicitacoes />} />
     </Routes>
   )
 }

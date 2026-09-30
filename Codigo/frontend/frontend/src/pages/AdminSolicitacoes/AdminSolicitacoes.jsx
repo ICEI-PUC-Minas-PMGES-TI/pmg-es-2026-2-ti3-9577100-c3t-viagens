@@ -1,0 +1,253 @@
+import { useEffect, useMemo, useState } from 'react'
+import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
+import ChartCard from '../../components/Admin/ChartCard/ChartCard'
+import DataTable from '../../components/Admin/DataTable/DataTable'
+import Badge from '../../components/Admin/Badge/Badge'
+import Modal from '../../components/Admin/Modal/Modal'
+import { buscarResumoDashboard } from '../../services/dashboard'
+import { atualizarStatusSolicitacao } from '../../services/reservas'
+import { formatDateShort } from '../../utils/format'
+import './AdminSolicitacoes.css'
+
+const STATUS_LABEL = {
+  PENDENTE: 'Pendente',
+  EM_ANALISE: 'Em análise',
+  CONFIRMADA: 'Confirmada',
+  CANCELADA: 'Cancelada',
+}
+
+/** >=5 dias em aberto é urgente, 2-4 é moderado, o resto é tranquilo. */
+function urgenciaPorDiasEmAberto(dias) {
+  if (dias >= 5) return 'alta'
+  if (dias >= 2) return 'media'
+  return 'baixa'
+}
+
+/** Colunas da lista; as ações dependem de estado da página, por isso é uma função. */
+function criarColunas({ atualizandoId, aoAlterarStatus, aoPedirCancelamento }) {
+  return [
+    { key: 'id', label: 'Nº', render: (row) => `#${row.id}` },
+    { key: 'cliente', label: 'Cliente' },
+    { key: 'destino', label: 'Destino' },
+    { key: 'dataIda', label: 'Ida', render: (row) => formatDateShort(row.dataIda) },
+    {
+      key: 'diasEmAberto',
+      label: 'Em aberto',
+      align: 'right',
+      render: (row) => (
+        <Badge tone={urgenciaPorDiasEmAberto(row.diasEmAberto)}>
+          {row.diasEmAberto === 0 ? 'hoje' : row.diasEmAberto === 1 ? 'há 1 dia' : `há ${row.diasEmAberto} dias`}
+        </Badge>
+      ),
+    },
+    {
+      key: 'status',
+      label: 'Situação',
+      render: (row) => <Badge tone={row.status.toLowerCase()}>{STATUS_LABEL[row.status] ?? row.status}</Badge>,
+    },
+    {
+      key: 'acoes',
+      label: 'Ações',
+      align: 'right',
+      render: (row) => {
+        const ocupado = atualizandoId === row.id
+        return (
+          <div className="admin-solicitacoes__row-actions">
+            {row.status !== 'EM_ANALISE' && (
+              <button
+                type="button"
+                className="admin-solicitacoes__action"
+                disabled={ocupado}
+                onClick={() => aoAlterarStatus(row, 'EM_ANALISE')}
+              >
+                Em análise
+              </button>
+            )}
+            <button
+              type="button"
+              className="admin-solicitacoes__action admin-solicitacoes__action--success"
+              disabled={ocupado}
+              onClick={() => aoAlterarStatus(row, 'CONFIRMADA')}
+            >
+              Confirmar
+            </button>
+            <button
+              type="button"
+              className="admin-solicitacoes__action admin-solicitacoes__action--danger"
+              disabled={ocupado}
+              onClick={() => aoPedirCancelamento(row)}
+            >
+              Cancelar
+            </button>
+          </div>
+        )
+      },
+    },
+  ]
+}
+
+/**
+ * Tela do admin para gerenciar as solicitações de reserva em aberto
+ * (PENDENTE e EM_ANALISE) e alterar o status de cada uma. Antes essas ações
+ * ficavam dentro do dashboard; agora o dashboard só exibe a lista e aponta para cá.
+ *
+ * A lista vem de GET /api/dashboard/resumo (campo cotacoesPendentes), o mesmo
+ * que o dashboard usa, e a mudança de status usa PATCH /api/solicitacoes-reserva/{id}/status.
+ */
+function AdminSolicitacoes() {
+  const [solicitacoes, setSolicitacoes] = useState([])
+  const [carregando, setCarregando] = useState(true)
+  const [erro, setErro] = useState('')
+  const [recarga, setRecarga] = useState(0)
+
+  const [filtro, setFiltro] = useState('TODAS')
+  const [atualizandoId, setAtualizandoId] = useState(null)
+  const [aviso, setAviso] = useState('')
+  const [erroStatus, setErroStatus] = useState('')
+  const [cancelando, setCancelando] = useState(null)
+
+  useEffect(() => {
+    let ativo = true
+
+    async function carregar() {
+      try {
+        const dados = await buscarResumoDashboard(6)
+        if (ativo) {
+          setSolicitacoes(dados?.cotacoesPendentes ?? [])
+          setErro('')
+        }
+      } catch (erroCarregar) {
+        if (ativo) setErro(erroCarregar.message)
+      } finally {
+        if (ativo) setCarregando(false)
+      }
+    }
+
+    carregar()
+    return () => {
+      ativo = false
+    }
+  }, [recarga])
+
+  // O aviso de sucesso some sozinho depois de alguns segundos.
+  useEffect(() => {
+    if (!aviso) return undefined
+    const timer = setTimeout(() => setAviso(''), 5000)
+    return () => clearTimeout(timer)
+  }, [aviso])
+
+  async function alterarStatus(solicitacao, novoStatus) {
+    setAtualizandoId(solicitacao.id)
+    setErroStatus('')
+    try {
+      await atualizarStatusSolicitacao(solicitacao.id, novoStatus)
+      setAviso(
+        `Solicitação #${solicitacao.id} marcada como "${STATUS_LABEL[novoStatus]}". O cliente já vê a mudança na área dele.`,
+      )
+      setCancelando(null)
+      setRecarga((n) => n + 1)
+    } catch (erroAlterar) {
+      setErroStatus(erroAlterar.message)
+    } finally {
+      setAtualizandoId(null)
+    }
+  }
+
+  const colunas = useMemo(
+    () =>
+      criarColunas({
+        atualizandoId,
+        aoAlterarStatus: alterarStatus,
+        aoPedirCancelamento: (solicitacao) => {
+          setErroStatus('')
+          setCancelando(solicitacao)
+        },
+      }),
+    [atualizandoId],
+  )
+
+  const totalPendentes = solicitacoes.filter((s) => s.status === 'PENDENTE').length
+  const totalEmAnalise = solicitacoes.filter((s) => s.status === 'EM_ANALISE').length
+
+  const linhas = useMemo(
+    () => (filtro === 'TODAS' ? solicitacoes : solicitacoes.filter((s) => s.status === filtro)),
+    [solicitacoes, filtro],
+  )
+
+  const filtros = [
+    { key: 'TODAS', label: `Todas (${solicitacoes.length})` },
+    { key: 'PENDENTE', label: `Pendentes (${totalPendentes})` },
+    { key: 'EM_ANALISE', label: `Em análise (${totalEmAnalise})` },
+  ]
+
+  return (
+    <AdminLayout
+      eyebrow="Painel administrativo · Reservas"
+      title="Solicitações de reserva"
+      subtitle="Acompanhe as solicitações dos clientes e altere a situação de cada uma."
+      actions={
+        <div className="admin-toggle" role="group" aria-label="Filtrar por situação">
+          {filtros.map((f) => (
+            <button key={f.key} type="button" className={f.key === filtro ? 'is-active' : ''} onClick={() => setFiltro(f.key)}>
+              {f.label}
+            </button>
+          ))}
+        </div>
+      }
+    >
+      {erro && <p className="admin-dashboard__error">Não foi possível carregar as solicitações: {erro}</p>}
+      {erroStatus && !cancelando && (
+        <p className="admin-dashboard__error" role="alert">
+          Não foi possível alterar o status: {erroStatus}
+        </p>
+      )}
+      {aviso && (
+        <p className="admin-dashboard__notice" role="status">
+          {aviso}
+        </p>
+      )}
+
+      <ChartCard title="Solicitações em aberto" subtitle={`${linhas.length} solicitação(ões) na lista`}>
+        <DataTable
+          columns={colunas}
+          rows={linhas}
+          emptyMessage={carregando ? 'Carregando...' : 'Nenhuma solicitação em aberto no momento.'}
+        />
+      </ChartCard>
+
+      {cancelando && (
+        <Modal
+          title="Cancelar solicitação"
+          onClose={() => atualizandoId === null && setCancelando(null)}
+          footer={
+            <>
+              <button type="button" className="btn btn--outline" onClick={() => setCancelando(null)} disabled={atualizandoId !== null}>
+                Voltar
+              </button>
+              <button
+                type="button"
+                className="btn btn--primary admin-solicitacoes__btn-danger"
+                onClick={() => alterarStatus(cancelando, 'CANCELADA')}
+                disabled={atualizandoId !== null}
+              >
+                {atualizandoId !== null ? 'Cancelando...' : 'Cancelar solicitação'}
+              </button>
+            </>
+          }
+        >
+          <p className="admin-modal__warning">
+            Deseja cancelar a solicitação <strong>#{cancelando.id}</strong> de <strong>{cancelando.cliente}</strong> para{' '}
+            <strong>{cancelando.destino}</strong>? O cliente verá a situação como "Cancelada" e ela sairá desta lista.
+          </p>
+          {erroStatus && (
+            <p className="admin-modal__error admin-modal__error--form" style={{ marginTop: 12 }} role="alert">
+              {erroStatus}
+            </p>
+          )}
+        </Modal>
+      )}
+    </AdminLayout>
+  )
+}
+
+export default AdminSolicitacoes

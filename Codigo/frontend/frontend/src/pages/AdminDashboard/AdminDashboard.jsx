@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
 import KpiCard from '../../components/Admin/KpiCard/KpiCard'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
@@ -9,9 +10,7 @@ import DonutChart from '../../components/Admin/charts/DonutChart'
 import FunnelChart from '../../components/Admin/charts/FunnelChart'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
-import Modal from '../../components/Admin/Modal/Modal'
 import { buscarResumoDashboard } from '../../services/dashboard'
-import { atualizarStatusSolicitacao } from '../../services/reservas'
 import {
   KPIS_EXEMPLO,
   FATURAMENTO_MENSAL_EXEMPLO,
@@ -48,57 +47,8 @@ const STATUS_LABEL = {
   CANCELADA: 'Cancelada',
 }
 
-/** Colunas da lista de cotações; as ações dependem de estado da página, por isso é uma função. */
-function criarColunasCotacoes({ atualizandoId, aoAlterarStatus, aoPedirCancelamento }) {
-  return [
-    ...COTACOES_COLUNAS_BASE,
-    {
-      key: 'status',
-      label: 'Situação',
-      render: (row) => <Badge tone={row.status.toLowerCase()}>{STATUS_LABEL[row.status] ?? row.status}</Badge>,
-    },
-    {
-      key: 'acoes',
-      label: 'Ações',
-      align: 'right',
-      render: (row) => {
-        const ocupado = atualizandoId === row.id
-        return (
-          <div className="admin-dashboard__row-actions">
-            {row.status !== 'EM_ANALISE' && (
-              <button
-                type="button"
-                className="admin-dashboard__action"
-                disabled={ocupado}
-                onClick={() => aoAlterarStatus(row, 'EM_ANALISE')}
-              >
-                Em análise
-              </button>
-            )}
-            <button
-              type="button"
-              className="admin-dashboard__action admin-dashboard__action--success"
-              disabled={ocupado}
-              onClick={() => aoAlterarStatus(row, 'CONFIRMADA')}
-            >
-              Confirmar
-            </button>
-            <button
-              type="button"
-              className="admin-dashboard__action admin-dashboard__action--danger"
-              disabled={ocupado}
-              onClick={() => aoPedirCancelamento(row)}
-            >
-              Cancelar
-            </button>
-          </div>
-        )
-      },
-    },
-  ]
-}
-
-const COTACOES_COLUNAS_BASE = [
+/** Lista somente leitura: a mudança de status é feita em /admin/reservas/solicitacoes. */
+const COTACOES_COLUNAS = [
   { key: 'cliente', label: 'Cliente' },
   { key: 'destino', label: 'Destino' },
   { key: 'dataIda', label: 'Ida', render: (row) => formatDateShort(row.dataIda) },
@@ -111,6 +61,11 @@ const COTACOES_COLUNAS_BASE = [
         {row.diasEmAberto === 0 ? 'hoje' : row.diasEmAberto === 1 ? 'há 1 dia' : `há ${row.diasEmAberto} dias`}
       </Badge>
     ),
+  },
+  {
+    key: 'status',
+    label: 'Situação',
+    render: (row) => <Badge tone={row.status.toLowerCase()}>{STATUS_LABEL[row.status] ?? row.status}</Badge>,
   },
 ]
 
@@ -160,13 +115,6 @@ function AdminDashboard() {
   const [resumo, setResumo] = useState(null)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
-  const [recarga, setRecarga] = useState(0)
-
-  // Mudança de status de uma solicitação (tarefa do admin)
-  const [atualizandoId, setAtualizandoId] = useState(null)
-  const [aviso, setAviso] = useState('')
-  const [erroStatus, setErroStatus] = useState('')
-  const [cancelando, setCancelando] = useState(null)
 
   const periodo = PERIODOS.find((p) => p.key === periodoKey)
 
@@ -192,43 +140,7 @@ function AdminDashboard() {
     return () => {
       ativo = false
     }
-  }, [periodo, recarga])
-
-  // O aviso de sucesso some sozinho depois de alguns segundos.
-  useEffect(() => {
-    if (!aviso) return undefined
-    const timer = setTimeout(() => setAviso(''), 5000)
-    return () => clearTimeout(timer)
-  }, [aviso])
-
-  async function alterarStatus(cotacao, novoStatus) {
-    setAtualizandoId(cotacao.id)
-    setErroStatus('')
-    try {
-      await atualizarStatusSolicitacao(cotacao.id, novoStatus)
-      setAviso(`Solicitação #${cotacao.id} marcada como "${STATUS_LABEL[novoStatus]}". O cliente já vê a mudança na área dele.`)
-      setCancelando(null)
-      // Recarrega o resumo: a lista, o funil e a taxa de conversão dependem do status.
-      setRecarga((n) => n + 1)
-    } catch (erroAlterar) {
-      setErroStatus(erroAlterar.message)
-    } finally {
-      setAtualizandoId(null)
-    }
-  }
-
-  const colunasCotacoes = useMemo(
-    () =>
-      criarColunasCotacoes({
-        atualizandoId,
-        aoAlterarStatus: alterarStatus,
-        aoPedirCancelamento: (cotacao) => {
-          setErroStatus('')
-          setCancelando(cotacao)
-        },
-      }),
-    [atualizandoId],
-  )
+  }, [periodo])
 
   const proximasViagens = useMemo(
     () => (resumo?.proximasViagens ?? []).filter((viagem) => viagem.diasRestantes <= janelaViagens),
@@ -274,16 +186,6 @@ function AdminDashboard() {
       }
     >
       {erro && <p className="admin-dashboard__error">Não foi possível carregar os dados do banco: {erro}</p>}
-      {erroStatus && !cancelando && (
-        <p className="admin-dashboard__error" role="alert">
-          Não foi possível alterar o status: {erroStatus}
-        </p>
-      )}
-      {aviso && (
-        <p className="admin-dashboard__notice" role="status">
-          {aviso}
-        </p>
-      )}
 
       <section className="admin-dashboard__kpis">
         <KpiCard {...KPIS_EXEMPLO[0]} sample />
@@ -405,9 +307,17 @@ function AdminDashboard() {
           <p>O que precisa de atenção operacional agora.</p>
         </div>
         <div className="admin-dashboard__grid admin-dashboard__grid--2">
-          <ChartCard title="Cotações pendentes de resposta" subtitle={`${resumo?.cotacoesPendentes?.length ?? 0} aguardando retorno`}>
+          <ChartCard
+            title="Cotações pendentes de resposta"
+            subtitle={`${resumo?.cotacoesPendentes?.length ?? 0} aguardando retorno`}
+            legend={
+              <Link to="/admin/reservas/solicitacoes" className="admin-dashboard__link">
+                Gerenciar solicitações →
+              </Link>
+            }
+          >
             <DataTable
-              columns={colunasCotacoes}
+              columns={COTACOES_COLUNAS}
               rows={resumo?.cotacoesPendentes ?? []}
               emptyMessage={carregando ? 'Carregando...' : 'Nenhuma cotação pendente no momento.'}
             />
@@ -447,43 +357,6 @@ function AdminDashboard() {
           </ChartCard>
         </div>
       </section>
-
-      {cancelando && (
-        <Modal
-          title="Cancelar solicitação"
-          onClose={() => atualizandoId === null && setCancelando(null)}
-          footer={
-            <>
-              <button
-                type="button"
-                className="btn btn--outline"
-                onClick={() => setCancelando(null)}
-                disabled={atualizandoId !== null}
-              >
-                Voltar
-              </button>
-              <button
-                type="button"
-                className="btn btn--primary admin-dashboard__btn-danger"
-                onClick={() => alterarStatus(cancelando, 'CANCELADA')}
-                disabled={atualizandoId !== null}
-              >
-                {atualizandoId !== null ? 'Cancelando...' : 'Cancelar solicitação'}
-              </button>
-            </>
-          }
-        >
-          <p className="admin-modal__warning">
-            Deseja cancelar a solicitação <strong>#{cancelando.id}</strong> de <strong>{cancelando.cliente}</strong> para{' '}
-            <strong>{cancelando.destino}</strong>? O cliente verá a situação como "Cancelada" e ela sairá desta lista.
-          </p>
-          {erroStatus && (
-            <p className="admin-modal__error admin-modal__error--form" style={{ marginTop: 12 }} role="alert">
-              {erroStatus}
-            </p>
-          )}
-        </Modal>
-      )}
     </AdminLayout>
   )
 }
