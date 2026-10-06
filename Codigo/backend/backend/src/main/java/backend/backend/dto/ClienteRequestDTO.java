@@ -8,5 +8,7 @@ public record ClienteRequestDTO(
         String nome,
         String email,
         String senha,
-        String telefone) {
+        String telefone,
+        String documento,
+        String preferencias) {
 }

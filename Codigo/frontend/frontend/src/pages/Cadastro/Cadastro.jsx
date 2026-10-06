@@ -3,9 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { cadastrarCliente } from '../../services/clientes'
 import { login } from '../../services/auth'
 import { iniciarSessao } from '../../services/sessao'
+import { apenasDigitos, cpfValido } from '../../utils/format'
 import './Cadastro.css'
 
-const FORM_INICIAL = { nome: '', email: '', senha: '', confirmarSenha: '', telefone: '' }
+const FORM_INICIAL = { nome: '', email: '', senha: '', confirmarSenha: '', telefone: '', documento: '', preferencias: '' }
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function validar(form) {
@@ -21,6 +22,14 @@ function validar(form) {
     erros.email = 'Informe o e-mail.'
   } else if (!EMAIL_REGEX.test(form.email.trim())) {
     erros.email = 'Informe um e-mail válido.'
+  }
+
+  if (form.documento.trim() && !cpfValido(form.documento)) {
+    erros.documento = 'Informe um CPF válido.'
+  }
+
+  if (form.preferencias.trim().length > 500) {
+    erros.preferencias = 'As preferências devem ter no máximo 500 caracteres.'
   }
 
   if (!form.senha) {
@@ -66,6 +75,8 @@ function Cadastro() {
         email: form.email.trim(),
         senha: form.senha,
         telefone: form.telefone.trim() || null,
+        documento: apenasDigitos(form.documento) || null,
+        preferencias: form.preferencias.trim() || null,
       })
 
       // Cadastro concluido: autentica automaticamente para levar o cliente
@@ -233,6 +244,51 @@ function Cadastro() {
                     value={form.telefone}
                     onChange={alterarCampo('telefone')}
                   />
+                </div>
+              </div>
+
+              <div className="auth__row auth__row--2-1">
+                <div className="auth__field">
+                  <label htmlFor="preferencias">
+                    Preferências de viagem <span className="auth__optional">(opcional)</span>
+                  </label>
+                  <input
+                    id="preferencias"
+                    type="text"
+                    maxLength={500}
+                    placeholder="Ex.: praia, assento na janela"
+                    value={form.preferencias}
+                    onChange={alterarCampo('preferencias')}
+                    aria-invalid={Boolean(erros.preferencias)}
+                    aria-describedby={erros.preferencias ? 'erro-preferencias' : undefined}
+                  />
+                  {erros.preferencias && (
+                    <span className="auth__error" id="erro-preferencias">
+                      {erros.preferencias}
+                    </span>
+                  )}
+                </div>
+
+                <div className="auth__field">
+                  <label htmlFor="documento">
+                    CPF <span className="auth__optional">(opcional)</span>
+                  </label>
+                  <input
+                    id="documento"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={14}
+                    placeholder="000.000.000-00"
+                    value={form.documento}
+                    onChange={alterarCampo('documento')}
+                    aria-invalid={Boolean(erros.documento)}
+                    aria-describedby={erros.documento ? 'erro-documento' : undefined}
+                  />
+                  {erros.documento && (
+                    <span className="auth__error" id="erro-documento">
+                      {erros.documento}
+                    </span>
+                  )}
                 </div>
               </div>
 

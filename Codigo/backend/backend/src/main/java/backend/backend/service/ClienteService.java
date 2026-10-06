@@ -9,6 +9,7 @@ import backend.backend.repository.ClienteRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.regex.Pattern;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -21,6 +22,10 @@ public class ClienteService {
     private static final int TAMANHO_MAX_NOME = 150;
     private static final int TAMANHO_MAX_EMAIL = 150;
     private static final int TAMANHO_MIN_SENHA = 6;
+    private static final int TAMANHO_MAX_PREFERENCIAS = 500;
+    private static final int TAMANHO_CPF = 11;
+    private static final String MSG_DOCUMENTO_DUPLICADO =
+            "Já existe um cliente cadastrado com este CPF. Abra o cadastro existente.";
     private static final Pattern EMAIL_REGEX = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
     private final ClienteRepository clienteRepository;
@@ -39,10 +44,16 @@ public class ClienteService {
         validarNome(dto.nome());
         validarEmail(dto.email());
         validarSenha(dto.senha());
+        validarPreferencias(dto.preferencias());
 
         String emailNormalizado = dto.email().trim().toLowerCase();
         if (emailJaExiste(emailNormalizado)) {
             throw new ValidacaoException("email", "Já existe um cliente cadastrado com este e-mail.");
+        }
+
+        String documento = normalizarDocumento(dto.documento());
+        if (documento != null && clienteRepository.existsByDocumento(documento)) {
+            throw new ValidacaoException("documento", MSG_DOCUMENTO_DUPLICADO);
         }
 
         Cliente cliente = new Cliente();
@@ -50,9 +61,11 @@ public class ClienteService {
         cliente.setEmail(emailNormalizado);
         cliente.setSenhaHash(passwordEncoder.encode(dto.senha()));
         cliente.setTelefone(normalizarTelefone(dto.telefone()));
+        cliente.setDocumento(documento);
+        cliente.setPreferencias(normalizarPreferencias(dto.preferencias()));
         cliente.setDataCadastro(LocalDateTime.now());
 
-        return clienteRepository.save(cliente);
+        return salvar(cliente);
     }
 
     public boolean emailJaExiste(String email) {
@@ -83,6 +96,7 @@ public class ClienteService {
 
         validarNome(dto.nome());
         validarEmail(dto.email());
+        validarPreferencias(dto.preferencias());
 
         String emailNormalizado = dto.email().trim().toLowerCase();
         boolean emailAlterado = !emailNormalizado.equalsIgnoreCase(cliente.getEmail());
@@ -90,16 +104,25 @@ public class ClienteService {
             throw new ValidacaoException("email", "Já existe um cliente cadastrado com este e-mail.");
         }
 
+        // So checa duplicidade se o documento mudou (igual ao e-mail acima).
+        String documento = normalizarDocumento(dto.documento());
+        boolean documentoAlterado = documento != null && !documento.equals(cliente.getDocumento());
+        if (documentoAlterado && clienteRepository.existsByDocumento(documento)) {
+            throw new ValidacaoException("documento", MSG_DOCUMENTO_DUPLICADO);
+        }
+
         cliente.setNome(dto.nome().trim());
         cliente.setEmail(emailNormalizado);
         cliente.setTelefone(normalizarTelefone(dto.telefone()));
+        cliente.setDocumento(documento);
+        cliente.setPreferencias(normalizarPreferencias(dto.preferencias()));
 
         if (dto.senha() != null && !dto.senha().isBlank()) {
             validarSenha(dto.senha());
             cliente.setSenhaHash(passwordEncoder.encode(dto.senha()));
         }
 
-        return clienteRepository.save(cliente);
+        return salvar(cliente);
     }
 
     public void excluir(Long id) {
@@ -135,6 +158,67 @@ public class ClienteService {
         if (senha.length() < TAMANHO_MIN_SENHA) {
             throw new ValidacaoException("senha", "A senha deve ter no mínimo " + TAMANHO_MIN_SENHA + " caracteres.");
         }
+    }
+
+    /**
+     * A checagem de duplicidade acima e check-then-act: duas requisicoes simultaneas com o
+     * mesmo CPF podem passar por ela. A constraint unique do banco barra a segunda, e aqui
+     * essa violacao vira o mesmo erro de validacao em vez de um 500.
+     */
+    private Cliente salvar(Cliente cliente) {
+        try {
+            return clienteRepository.saveAndFlush(cliente);
+        } catch (DataIntegrityViolationException e) {
+            throw new ValidacaoException("documento", MSG_DOCUMENTO_DUPLICADO);
+        }
+    }
+
+    private void validarPreferencias(String preferencias) {
+        if (preferencias != null && preferencias.trim().length() > TAMANHO_MAX_PREFERENCIAS) {
+            throw new ValidacaoException("preferencias",
+                    "As preferências devem ter no máximo " + TAMANHO_MAX_PREFERENCIAS + " caracteres.");
+        }
+    }
+
+    private String normalizarPreferencias(String preferencias) {
+        if (preferencias == null || preferencias.isBlank()) {
+            return null;
+        }
+        return preferencias.trim();
+    }
+
+    /**
+     * Documento e opcional. Quando informado, aceita mascara (000.000.000-00),
+     * mas e validado e guardado so com os 11 digitos do CPF.
+     */
+    private String normalizarDocumento(String documento) {
+        if (documento == null || documento.isBlank()) {
+            return null;
+        }
+        // Aceita so digitos, ponto, hifen e espacos (a mascara); qualquer outro caractere e invalido.
+        String digitos = documento.replaceAll("[.\\-\\s]", "");
+        if (!digitos.chars().allMatch(Character::isDigit) || !cpfValido(digitos)) {
+            throw new ValidacaoException("documento", "Informe um CPF válido.");
+        }
+        return digitos;
+    }
+
+    private boolean cpfValido(String cpf) {
+        if (cpf.length() != TAMANHO_CPF || cpf.chars().distinct().count() == 1) {
+            return false;
+        }
+        return digitoVerificador(cpf, 9) == cpf.charAt(9) - '0'
+                && digitoVerificador(cpf, 10) == cpf.charAt(10) - '0';
+    }
+
+    /** Calcula o digito verificador do CPF a partir dos primeiros "quantidade" digitos. */
+    private int digitoVerificador(String cpf, int quantidade) {
+        int soma = 0;
+        for (int i = 0; i < quantidade; i++) {
+            soma += (cpf.charAt(i) - '0') * (quantidade + 1 - i);
+        }
+        int resto = (soma * 10) % 11;
+        return resto == 10 ? 0 : resto;
     }
 
     private String normalizarTelefone(String telefone) {

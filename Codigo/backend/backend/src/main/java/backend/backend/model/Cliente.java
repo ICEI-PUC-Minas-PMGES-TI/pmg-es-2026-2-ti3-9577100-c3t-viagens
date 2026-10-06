@@ -32,6 +32,13 @@ public class Cliente {
     @Column(length = 20)
     private String telefone;
 
+    // CPF guardado so com os 11 digitos; opcional para nao quebrar clientes antigos.
+    @Column(unique = true, length = 11)
+    private String documento;
+
+    @Column(length = 500)
+    private String preferencias;
+
     @Column(name = "data_cadastro", nullable = false)
     private LocalDateTime dataCadastro;
 
@@ -73,6 +80,22 @@ public class Cliente {
 
     public void setTelefone(String telefone) {
         this.telefone = telefone;
+    }
+
+    public String getDocumento() {
+        return documento;
+    }
+
+    public void setDocumento(String documento) {
+        this.documento = documento;
+    }
+
+    public String getPreferencias() {
+        return preferencias;
+    }
+
+    public void setPreferencias(String preferencias) {
+        this.preferencias = preferencias;
     }
 
     public LocalDateTime getDataCadastro() {

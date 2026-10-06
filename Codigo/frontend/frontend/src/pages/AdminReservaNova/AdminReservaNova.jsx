@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
@@ -99,6 +100,7 @@ function validar(form, clienteSelecionado) {
  * campo de texto livre, sem cadastro próprio (ver UC13).
  */
 function AdminReservaNova() {
+  const [searchParams] = useSearchParams()
   const [clientes, setClientes] = useState([])
   const [carregandoClientes, setCarregandoClientes] = useState(true)
   const [erroClientes, setErroClientes] = useState('')
@@ -149,6 +151,14 @@ function AdminReservaNova() {
     }
     carregar()
   }, [])
+
+  // "Nova viagem" na ficha do cliente (AdminClientes) chega com ?clienteId=.
+  const clienteIdDaUrl = Number(searchParams.get('clienteId')) || null
+  useEffect(() => {
+    if (!clienteIdDaUrl) return
+    const doUrl = clientes.find((cliente) => cliente.id === clienteIdDaUrl)
+    if (doUrl) setClienteSelecionado((atual) => atual ?? doUrl)
+  }, [clientes, clienteIdDaUrl])
 
   const nomePorClienteId = useMemo(
     () => Object.fromEntries(clientes.map((cliente) => [cliente.id, cliente.nome])),
