@@ -71,10 +71,6 @@
   color: var(--chart-negative);
 }
 
-.reserva-nova__error--form {
-  max-width: 42ch;
-}
-
 .reserva-nova__actions {
   display: flex;
   flex-wrap: wrap;
@@ -187,15 +183,36 @@
   color: var(--color-white);
 }
 
-/* Aviso de sucesso após o cadastro */
+/* Modal de resultado do cadastro (sucesso / erro) */
 
-.reserva-nova__notice {
-  padding: 14px 18px;
-  font-size: 13.5px;
+.reserva-nova__resultado {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.reserva-nova__resultado-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.reserva-nova__resultado--sucesso .reserva-nova__resultado-icone {
   color: var(--chart-positive);
   background: #e1f3e7;
-  border: 1px solid rgba(28, 122, 62, 0.25);
-  border-radius: var(--radius-sm);
+}
+
+.reserva-nova__resultado--erro .reserva-nova__resultado-icone {
+  color: var(--chart-negative);
+  background: #fbe5e3;
+}
+
+.reserva-nova__resultado .admin-modal__warning {
+  padding-top: 8px;
 }
 
 @media (max-width: 720px) {

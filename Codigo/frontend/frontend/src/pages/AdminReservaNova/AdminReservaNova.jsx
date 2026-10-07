@@ -1,93 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
-import DataTable from '../../components/Admin/DataTable/DataTable'
-import Badge from '../../components/Admin/Badge/Badge'
+import Modal from '../../components/Admin/Modal/Modal'
 import DestinoAutocomplete from '../../components/BookingRequest/DestinoAutocomplete'
 import { listarClientes } from '../../services/clientes'
-import { cadastrarViagem, listarViagens } from '../../services/viagens'
-import { formatCurrencyCents } from '../../utils/format'
+import { cadastrarViagem } from '../../services/viagens'
+import { FORM_INICIAL, MODALIDADES, hoje, validar } from '../../utils/viagem'
 import './AdminReservaNova.css'
-
-const MODALIDADES = [
-  { value: 'AEREO', label: 'Aéreo' },
-  { value: 'RODOVIARIO', label: 'Rodoviário' },
-  { value: 'MARITIMO', label: 'Marítimo' },
-  { value: 'OUTRO', label: 'Outro' },
-]
-
-const MODAL_LABEL = Object.fromEntries(MODALIDADES.map((m) => [m.value, m.label]))
-
-/** Formata uma data ISO (\"YYYY-MM-DD\") como \"dd/mm/aaaa\". */
-function formatarData(iso) {
-  if (!iso) return '—'
-  const [ano, mes, dia] = iso.split('-')
-  return `${dia}/${mes}/${ano}`
-}
-
-const FORM_INICIAL = {
-  destino: '',
-  dataIda: '',
-  dataVolta: '',
-  modalTransporte: '',
-  companhia: '',
-  fornecedorNome: '',
-  valor: '',
-}
-
-function hoje() {
-  return new Date().toISOString().slice(0, 10)
-}
-
-function validar(form, clienteSelecionado) {
-  const erros = {}
-
-  if (!clienteSelecionado) {
-    erros.clienteId = 'Selecione o cliente da viagem.'
-  }
-
-  if (!form.destino.trim()) {
-    erros.destino = 'Informe o destino da viagem.'
-  } else if (form.destino.trim().length > 120) {
-    erros.destino = 'O destino deve ter no máximo 120 caracteres.'
-  }
-
-  if (!form.dataIda) {
-    erros.dataIda = 'Informe a data de ida.'
-  } else if (form.dataIda < hoje()) {
-    erros.dataIda = 'A data de ida não pode ser anterior a hoje.'
-  }
-
-  if (form.dataVolta && form.dataIda && form.dataVolta <= form.dataIda) {
-    erros.dataVolta = 'A data de volta deve ser posterior à data de ida.'
-  }
-
-  if (!form.modalTransporte) {
-    erros.modalTransporte = 'Selecione o modal de transporte.'
-  }
-
-  if (!form.companhia.trim()) {
-    erros.companhia = 'Informe a companhia.'
-  } else if (form.companhia.trim().length > 120) {
-    erros.companhia = 'A companhia deve ter no máximo 120 caracteres.'
-  }
-
-  if (!form.fornecedorNome.trim()) {
-    erros.fornecedorNome = 'Informe o fornecedor/consolidadora.'
-  } else if (form.fornecedorNome.trim().length > 150) {
-    erros.fornecedorNome = 'O fornecedor deve ter no máximo 150 caracteres.'
-  }
-
-  const valor = Number(form.valor)
-  if (!form.valor || Number.isNaN(valor)) {
-    erros.valor = 'Informe o valor da viagem.'
-  } else if (valor <= 0) {
-    erros.valor = 'O valor deve ser maior que zero.'
-  }
-
-  return erros
-}
 
 /**
  * Tela do Atendente para registrar uma viagem/reserva de um cliente já
@@ -98,8 +18,12 @@ function validar(form, clienteSelecionado) {
  * o fluxo principal do UC03 inclui, ainda dependem de módulos que não existem
  * no backend (Fornecedores e Financeiro) — por isso "Fornecedor" aqui é só um
  * campo de texto livre, sem cadastro próprio (ver UC13).
+ *
+ * O resultado do cadastro (sucesso ou erro) é exibido em um modal. A listagem das
+ * viagens (com atualizar/excluir) fica em /admin/reservas/viagens (AdminViagens).
  */
 function AdminReservaNova() {
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [clientes, setClientes] = useState([])
   const [carregandoClientes, setCarregandoClientes] = useState(true)
@@ -112,29 +36,8 @@ function AdminReservaNova() {
   const [form, setForm] = useState(FORM_INICIAL)
   const [erros, setErros] = useState({})
   const [enviando, setEnviando] = useState(false)
-  const [erroEnvio, setErroEnvio] = useState('')
-  const [viagemCriada, setViagemCriada] = useState(null)
-
-  const [viagens, setViagens] = useState([])
-  const [carregandoViagens, setCarregandoViagens] = useState(true)
-  const [erroViagens, setErroViagens] = useState('')
-
-  async function carregarViagens() {
-    try {
-      const dados = await listarViagens()
-      // Mais recentes primeiro.
-      setViagens([...(dados ?? [])].sort((a, b) => (b.id ?? 0) - (a.id ?? 0)))
-      setErroViagens('')
-    } catch (erro) {
-      setErroViagens(erro.message)
-    } finally {
-      setCarregandoViagens(false)
-    }
-  }
-
-  useEffect(() => {
-    carregarViagens()
-  }, [])
+  // Resultado do cadastro, mostrado em modal: { tipo: 'sucesso', viagem } | { tipo: 'erro', mensagem }.
+  const [resultado, setResultado] = useState(null)
 
   useEffect(() => {
     async function carregar() {
@@ -159,30 +62,6 @@ function AdminReservaNova() {
     const doUrl = clientes.find((cliente) => cliente.id === clienteIdDaUrl)
     if (doUrl) setClienteSelecionado((atual) => atual ?? doUrl)
   }, [clientes, clienteIdDaUrl])
-
-  const nomePorClienteId = useMemo(
-    () => Object.fromEntries(clientes.map((cliente) => [cliente.id, cliente.nome])),
-    [clientes],
-  )
-
-  const colunasViagens = useMemo(
-    () => [
-      { key: 'id', label: 'Nº', render: (row) => `#${row.id}` },
-      { key: 'cliente', label: 'Cliente', render: (row) => nomePorClienteId[row.clienteId] ?? `Cliente #${row.clienteId}` },
-      { key: 'destino', label: 'Destino' },
-      { key: 'dataIda', label: 'Ida', render: (row) => formatarData(row.dataIda) },
-      { key: 'dataVolta', label: 'Volta', render: (row) => formatarData(row.dataVolta) },
-      {
-        key: 'modalTransporte',
-        label: 'Modal',
-        render: (row) => <Badge tone="neutral">{MODAL_LABEL[row.modalTransporte] ?? row.modalTransporte}</Badge>,
-      },
-      { key: 'companhia', label: 'Companhia' },
-      { key: 'fornecedorNome', label: 'Fornecedor' },
-      { key: 'valor', label: 'Valor', align: 'right', render: (row) => formatCurrencyCents(row.valor) },
-    ],
-    [nomePorClienteId],
-  )
 
   const clientesFiltrados = useMemo(() => {
     const termo = buscaCliente.trim().toLowerCase()
@@ -220,8 +99,7 @@ function AdminReservaNova() {
 
   const enviar = async (event) => {
     event.preventDefault()
-    setErroEnvio('')
-    setViagemCriada(null)
+    setResultado(null)
 
     const errosEncontrados = validar(form, clienteSelecionado)
     if (Object.keys(errosEncontrados).length > 0) {
@@ -242,23 +120,22 @@ function AdminReservaNova() {
         valor: Number(form.valor),
       })
 
-      setViagemCriada(viagem)
-      await carregarViagens()
+      setResultado({ tipo: 'sucesso', viagem })
       setForm(FORM_INICIAL)
       setClienteSelecionado(null)
       setErros({})
     } catch (erro) {
-      if (erro.campo === 'clienteId') {
-        setErros({ clienteId: erro.message })
-      } else if (erro.campo) {
+      // Erro de um campo específico também é marcado no próprio campo.
+      if (erro.campo) {
         setErros({ [erro.campo]: erro.message })
-      } else {
-        setErroEnvio(erro.message)
       }
+      setResultado({ tipo: 'erro', mensagem: erro.message })
     } finally {
       setEnviando(false)
     }
   }
+
+  const fecharResultado = () => setResultado(null)
 
   return (
     <AdminLayout
@@ -267,13 +144,6 @@ function AdminReservaNova() {
       subtitle="Registre uma viagem contratada por um cliente já cadastrado na C3T Viagens."
     >
       <div className="reserva-nova">
-        {viagemCriada && (
-          <p className="reserva-nova__notice" role="status">
-            A viagem para <strong>{viagemCriada.destino}</strong> foi registrada sob o número{' '}
-            <strong>#{viagemCriada.id}</strong>. Ela já aparece na lista abaixo.
-          </p>
-        )}
-
         <form className="reserva-nova" onSubmit={enviar} noValidate>
           <ChartCard title="Cliente" subtitle="Busque o cliente já cadastrado que vai realizar a viagem.">
             {erroClientes && <p className="admin-dashboard__error">Não foi possível carregar os clientes: {erroClientes}</p>}
@@ -482,31 +352,62 @@ function AdminReservaNova() {
               <button type="submit" className="btn btn--primary cliente__btn" disabled={enviando}>
                 {enviando ? 'Cadastrando...' : 'Cadastrar viagem'}
               </button>
-              {erroEnvio && (
-                <span className="reserva-nova__error reserva-nova__error--form" role="alert">
-                  {erroEnvio}
-                </span>
-              )}
             </div>
           </ChartCard>
         </form>
-
-        <ChartCard
-          title="Viagens cadastradas"
-          subtitle={carregandoViagens ? 'Carregando...' : `${viagens.length} viagem(ns) registrada(s)`}
-        >
-          {erroViagens && (
-            <p className="admin-dashboard__error">Não foi possível carregar as viagens: {erroViagens}</p>
-          )}
-          {!erroViagens && (
-            <DataTable
-              columns={colunasViagens}
-              rows={viagens}
-              emptyMessage={carregandoViagens ? 'Carregando...' : 'Nenhuma viagem cadastrada até o momento.'}
-            />
-          )}
-        </ChartCard>
       </div>
+
+      {resultado?.tipo === 'sucesso' && (
+        <Modal
+          title="Viagem cadastrada"
+          onClose={fecharResultado}
+          footer={
+            <>
+              <button type="button" className="btn btn--outline" onClick={fecharResultado}>
+                Cadastrar outra
+              </button>
+              <button type="button" className="btn btn--primary" onClick={() => navigate('/admin/reservas/viagens')}>
+                Ver viagens
+              </button>
+            </>
+          }
+        >
+          <div className="reserva-nova__resultado reserva-nova__resultado--sucesso" role="status">
+            <span className="reserva-nova__resultado-icone" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22">
+                <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <p className="admin-modal__warning">
+              A viagem para <strong>{resultado.viagem.destino}</strong> foi registrada com sucesso sob o número{' '}
+              <strong>#{resultado.viagem.id}</strong>.
+            </p>
+          </div>
+        </Modal>
+      )}
+
+      {resultado?.tipo === 'erro' && (
+        <Modal
+          title="Não foi possível cadastrar"
+          onClose={fecharResultado}
+          footer={
+            <button type="button" className="btn btn--primary" onClick={fecharResultado}>
+              Fechar
+            </button>
+          }
+        >
+          <div className="reserva-nova__resultado reserva-nova__resultado--erro" role="alert">
+            <span className="reserva-nova__resultado-icone" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22">
+                <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </span>
+            <p className="admin-modal__warning">
+              {resultado.mensagem || 'Ocorreu um erro ao cadastrar a viagem. Tente novamente.'}
+            </p>
+          </div>
+        </Modal>
+      )}
     </AdminLayout>
   )
 }
