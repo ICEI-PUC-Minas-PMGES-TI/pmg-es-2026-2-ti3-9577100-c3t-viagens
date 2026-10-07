@@ -2,6 +2,7 @@ package backend.backend.service;
 
 import backend.backend.dto.ReceitaMensalDTO;
 import backend.backend.dto.ReceitaResumoDTO;
+import backend.backend.enums.StatusViagem;
 import backend.backend.exception.ValidacaoException;
 import backend.backend.model.Viagem;
 import backend.backend.repository.ViagemRepository;
@@ -20,8 +21,7 @@ import org.springframework.stereotype.Service;
  * 2 casas decimais.
  *
  * Le o ViagemRepository sem altera-lo e, como o DashboardService, faz as contas em memoria
- * (volume pequeno de uma agencia). Quando o status de viagem (CONFIRMADA/CANCELADA, UC03)
- * existir, viagens CANCELADAS devem deixar de contar: ver contaComoReceita.
+ * (volume pequeno de uma agencia). Viagens CANCELADAS (status do UC03) nao contam como receita.
  */
 @Service
 public class ReceitaService {
@@ -78,15 +78,9 @@ public class ReceitaService {
         return new ReceitaResumoDTO(anoConsultado, arredondar(totalAno), arredondar(totalAnoAnterior), meses);
     }
 
-    /**
-     * Ponto de extensao do UC03: hoje toda viagem conta. Depois que a viagem ganhar o status
-     * (StatusViagem), trocar o corpo por:
-     * return viagem.getStatus() != StatusViagem.CANCELADA;
-     * (e importar backend.backend.enums.StatusViagem). Nao foi feito agora porque o status
-     * ainda nao existe no projeto.
-     */
+    /** Viagem cancelada nao gera receita; viagem antiga sem status conta como CONFIRMADA (ver Viagem.getStatus). */
     private boolean contaComoReceita(Viagem viagem) {
-        return true;
+        return viagem.getStatus() != StatusViagem.CANCELADA;
     }
 
     private BigDecimal arredondar(BigDecimal valor) {

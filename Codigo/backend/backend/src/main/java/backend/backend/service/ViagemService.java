@@ -17,9 +17,10 @@ import org.springframework.stereotype.Service;
  * Regras de negocio do cadastro de viagem/reserva feito pelo Atendente
  * (UC03 - Cadastrar Viagem/Reserva), incluindo consulta, edicao e cancelamento.
  *
- * O calculo automatico de comissao (UC09) e a emissao de voucher (UC06), que
- * o fluxo principal do UC03 inclui, ainda dependem de modulos que nao existem
- * no backend (Fornecedores e Financeiro) e por isso nao sao feitos aqui.
+ * O calculo automatico de comissao (UC09) depende de modulos que ainda nao existem
+ * (Fornecedores e Financeiro) e nao e feito aqui. A emissao de voucher (UC06) existe em
+ * VoucherService, mas nao e chamada automaticamente no cadastro: hoje o voucher e emitido
+ * pelo Atendente (POST /api/vouchers). Ligar o cadastro ao voucher e uma decisao pendente.
  *
  * Nao usa @Transactional (como a versao anterior). Tambem nao ha controle de concorrencia:
  * se uma edicao e um cancelamento chegarem ao mesmo tempo, vale a ultima gravacao, e a
@@ -129,8 +130,8 @@ public class ViagemService {
 
         viagem.setStatus(StatusViagem.CANCELADA);
 
-        // Ponto de extensao UC06/UC11: o voucher e o lembrete de check-in desta viagem devem
-        // passar a ignorar viagens CANCELADAS.
+        // O voucher e o lembrete de check-in ja ignoram viagens CANCELADAS (VoucherService e
+        // LembreteCheckinService olham o status).
         return viagemRepository.save(viagem);
     }
 

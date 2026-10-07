@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import backend.backend.enums.ModalTransporte;
 import backend.backend.enums.StatusLembreteCheckin;
+import backend.backend.enums.StatusViagem;
 import backend.backend.exception.EnvioIndisponivelException;
 import backend.backend.exception.RecursoNaoEncontradoException;
 import backend.backend.model.Cliente;
@@ -119,6 +120,16 @@ class LembreteCheckinServiceTest {
         viagens(
                 viagem(1, ModalTransporte.AEREO, HOJE.minusDays(1), "LATAM"),
                 viagem(2, ModalTransporte.RODOVIARIO, HOJE.plusDays(1), "Gontijo"));
+
+        assertEquals(0, service.processarDoDia(HOJE));
+        verify(canal, never()).enviar(any());
+    }
+
+    @Test
+    void ignoraViagemCancelada() {
+        Viagem cancelada = viagem(1, ModalTransporte.AEREO, HOJE.plusDays(1), "LATAM");
+        cancelada.setStatus(StatusViagem.CANCELADA);
+        viagens(cancelada);
 
         assertEquals(0, service.processarDoDia(HOJE));
         verify(canal, never()).enviar(any());

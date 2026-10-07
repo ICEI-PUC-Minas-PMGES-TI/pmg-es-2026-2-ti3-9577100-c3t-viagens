@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import backend.backend.dto.ReceitaResumoDTO;
+import backend.backend.enums.StatusViagem;
 import backend.backend.exception.ValidacaoException;
 import backend.backend.model.Viagem;
 import backend.backend.repository.ViagemRepository;
@@ -118,6 +119,15 @@ class ReceitaServiceTest {
                 viagem(LocalDateTime.of(2026, 2, 2, 9, 0), "10.00"));
 
         assertEquals(new BigDecimal("10.00"), service.resumo(2026).totalAno());
+    }
+
+    @Test
+    void viagemCanceladaNaoContaComoReceita() {
+        Viagem cancelada = viagem(LocalDateTime.of(2026, 4, 1, 9, 0), "999.00");
+        cancelada.setStatus(StatusViagem.CANCELADA);
+        viagens(cancelada, viagem(LocalDateTime.of(2026, 4, 2, 9, 0), "100.00"));
+
+        assertEquals(new BigDecimal("100.00"), service.resumo(2026).totalAno());
     }
 
     @Test

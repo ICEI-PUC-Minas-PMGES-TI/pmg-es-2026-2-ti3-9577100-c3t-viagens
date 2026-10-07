@@ -18,6 +18,7 @@ import backend.backend.dto.MensagemEnvioDTO;
 import backend.backend.dto.VoucherDocumentoDTO;
 import backend.backend.enums.ModalTransporte;
 import backend.backend.enums.StatusEnvioVoucher;
+import backend.backend.enums.StatusViagem;
 import backend.backend.exception.EnvioIndisponivelException;
 import backend.backend.exception.RecursoNaoEncontradoException;
 import backend.backend.exception.ValidacaoException;
@@ -193,6 +194,19 @@ class VoucherServiceTest {
     void emitirAutomaticoNuncaLanca() {
         assertDoesNotThrow(() -> service.emitirAutomatico(999L));
         assertDoesNotThrow(() -> service.emitirAutomatico(null));
+    }
+
+    @Test
+    void viagemCanceladaNaoGeraNemEntregaNemReenviaVoucher() {
+        Viagem cancelada = viagem("Lisboa");
+        cancelada.setStatus(StatusViagem.CANCELADA);
+        when(viagemRepository.findById(VIAGEM)).thenReturn(Optional.of(cancelada));
+        when(voucherRepository.findById(10L)).thenReturn(Optional.of(voucherExistente(StatusEnvioVoucher.FALHA)));
+
+        assertThrows(ValidacaoException.class, () -> service.emitir(VIAGEM));
+        assertThrows(ValidacaoException.class, () -> service.baixar(10L, CLIENTE));
+        assertThrows(ValidacaoException.class, () -> service.reenviar(10L));
+        verify(canal, never()).enviar(any());
     }
 
     // ---- reenviar ----
