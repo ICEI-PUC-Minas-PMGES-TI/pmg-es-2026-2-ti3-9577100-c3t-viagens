@@ -16,6 +16,7 @@ function Footer() {
             <li><a href="/#destinos">América do Sul</a></li>
             <li><a href="/#destinos">Praias</a></li>
             <li><a href="/#destinos">Roteiros em grupo</a></li>
+            <li><a href="/destinos">Requisitos e dicas por destino</a></li>
           </ul>
         </div>
 

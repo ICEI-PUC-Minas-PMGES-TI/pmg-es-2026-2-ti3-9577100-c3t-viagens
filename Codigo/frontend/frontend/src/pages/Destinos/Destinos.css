@@ -1,0 +1,130 @@
+/* Página pública de destinos (consulta do cliente). */
+
+.destinos__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.destinos__label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-navy-900);
+}
+
+.destinos__linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.destinos__input {
+  flex: 1 1 240px;
+  min-width: 0;
+  padding: 11px 13px;
+  font-family: inherit;
+  font-size: 14.5px;
+  color: var(--color-ink);
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.destinos__input:hover {
+  border-color: var(--color-blue-600);
+}
+
+.destinos__input:focus-visible {
+  outline: none;
+  border-color: var(--color-blue-600);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.destinos__linha .btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.destinos__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.destinos__chip {
+  border: none;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+  border-radius: 999px;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.destinos__chip:hover {
+  background: var(--color-navy-900);
+  color: var(--color-white);
+}
+
+/* Texto do conteúdo: texto puro, com as quebras de linha como foram digitadas. */
+.destinos__texto {
+  margin: 0;
+  color: var(--color-ink);
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.destinos__atualizado {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-slate);
+}
+
+/* Destino sem conteúdo: faixa informativa (não é erro), em âmbar. */
+.destinos__aviso {
+  padding: 14px 18px;
+  font-size: 13.5px;
+  color: #8a5a00;
+  background: #fdf1d8;
+  border: 1px solid rgba(138, 90, 0, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+.destinos__aviso p {
+  margin: 0;
+  color: inherit;
+}
+
+.destinos__aviso p + p {
+  margin-top: 8px;
+}
+
+.destinos__aviso a {
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+}
+
+.destinos__erro {
+  margin: 16px 0 0;
+  padding: 14px 18px;
+  font-size: 13.5px;
+  color: var(--chart-negative);
+  background: #fbe5e3;
+  border: 1px solid rgba(179, 38, 30, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+.destinos__link {
+  padding: 0;
+  background: none;
+  border: none;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+}

@@ -102,6 +102,16 @@ function IconPlane() {
   )
 }
 
+function IconGlobe() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M3.5 12h17" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5S9.6 5.8 12 3.5Z" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  )
+}
+
 /* Cliente logado navega pela área do cliente; visitante (a rota /reserva é pública)
    vê os caminhos para entrar ou criar conta. */
 const NAV_CLIENTE = [
@@ -110,11 +120,13 @@ const NAV_CLIENTE = [
   { key: 'vouchers', label: 'Meus vouchers', to: '/area/vouchers', icon: <IconTicket /> },
   { key: 'perfil', label: 'Meu perfil', to: '/area/perfil', icon: <IconUser /> },
   { key: 'reserva', label: 'Solicitar reserva', to: '/reserva', icon: <IconSuitcase /> },
+  { key: 'destinos', label: 'Destinos', to: '/destinos', icon: <IconGlobe /> },
   { key: 'site', label: 'Voltar ao site', to: '/', icon: <IconHome /> },
 ]
 
 const NAV_VISITANTE = [
   { key: 'reserva', label: 'Solicitar reserva', to: '/reserva', icon: <IconSuitcase /> },
+  { key: 'destinos', label: 'Destinos', to: '/destinos', icon: <IconGlobe /> },
   { key: 'login', label: 'Entrar', to: '/login', icon: <IconLogin /> },
   { key: 'cadastro', label: 'Criar conta', to: '/cadastro', icon: <IconUserPlus /> },
   { key: 'site', label: 'Voltar ao site', to: '/', icon: <IconHome /> },
@@ -179,7 +191,7 @@ function ClienteSidebarContent({ navItems, activeKey, tagText, inicial, nome, pa
  * com botão de menu que abre um drawer com overlay.
  *
  * Diferente do admin, todos os itens de navegação têm rota implementada.
- * `activeKey` indica o item de menu da página atual ('solicitacoes', 'viagens', 'vouchers', 'perfil' ou 'reserva').
+ * `activeKey` indica o item de menu da página atual ('solicitacoes', 'viagens', 'vouchers', 'perfil', 'reserva' ou 'destinos').
  */
 function ClienteLayout({ nome, activeKey = 'solicitacoes', eyebrow, title, subtitle, actions, children }) {
   const autenticado = estaAutenticado()

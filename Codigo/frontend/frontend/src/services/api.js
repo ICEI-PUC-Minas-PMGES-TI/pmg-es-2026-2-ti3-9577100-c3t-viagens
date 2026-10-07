@@ -32,6 +32,8 @@ export async function request(path, { method = 'GET', body } = {}) {
   if (!response.ok) {
     const erro = new Error(dados?.mensagem ?? 'Nao foi possivel concluir a operacao.')
     erro.campo = dados?.campo ?? null
+    // Permite a quem chama distinguir, por exemplo, 404 (nao encontrado) de 500 (falha).
+    erro.status = response.status
     throw erro
   }
 
