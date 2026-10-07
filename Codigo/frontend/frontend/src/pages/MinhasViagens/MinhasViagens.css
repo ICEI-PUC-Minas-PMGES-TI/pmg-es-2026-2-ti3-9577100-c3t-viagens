@@ -1,0 +1,38 @@
+/* Área do cliente: lista de viagens. */
+
+.minhas-viagens__error {
+  padding: 14px 18px;
+  font-size: 13.5px;
+  color: var(--chart-negative);
+  background: #fbe5e3;
+  border: 1px solid rgba(179, 38, 30, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+.minhas-viagens__destino {
+  font-weight: 600;
+  color: var(--color-navy-900);
+}
+
+.minhas-viagens__preparo {
+  font-size: 12.5px;
+  color: var(--color-slate);
+}
+
+.minhas-viagens__baixar {
+  display: inline-block;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+  border-radius: 999px;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.minhas-viagens__baixar:hover {
+  background: var(--color-navy-900);
+  color: var(--color-white);
+}

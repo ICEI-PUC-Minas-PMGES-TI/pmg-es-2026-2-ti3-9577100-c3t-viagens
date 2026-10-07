@@ -6,6 +6,7 @@ import Login from '../pages/Login/Login'
 import Area from '../pages/Area/Area'
 import Perfil from '../pages/Perfil/Perfil'
 import Vouchers from '../pages/Vouchers/Vouchers'
+import MinhasViagens from '../pages/MinhasViagens/MinhasViagens'
 import AdminDashboard from '../pages/AdminDashboard/AdminDashboard'
 import AdminClientes from '../pages/AdminClientes/AdminClientes'
 import AdminReservaNova from '../pages/AdminReservaNova/AdminReservaNova'
@@ -27,6 +28,14 @@ function AppRoutes() {
         element={
           <RotaProtegida>
             <Area />
+          </RotaProtegida>
+        }
+      />
+      <Route
+        path="/area/viagens"
+        element={
+          <RotaProtegida>
+            <MinhasViagens />
           </RotaProtegida>
         }
       />
