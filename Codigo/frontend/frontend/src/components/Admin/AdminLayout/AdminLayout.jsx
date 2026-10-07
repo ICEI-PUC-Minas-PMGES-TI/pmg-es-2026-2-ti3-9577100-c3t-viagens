@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { encerrarSessaoAdmin, getAdminNome, getAdminTipo } from '../../../services/sessao'
 import { Sidebar, SidebarBody, SidebarLink, SidebarFade } from '../../ui/Sidebar/Sidebar'
@@ -97,15 +98,78 @@ function IconLogout() {
   )
 }
 
+function IconChevron() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/** Itens com `children` viram um grupo com submenu; os demais são links diretos. */
 const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', to: '/admin', icon: <IconGrid /> },
   { key: 'clientes', label: 'Clientes', to: '/admin/clientes', icon: <IconUsers /> },
-  { key: 'viagens', label: 'Viagens', to: '/admin/reservas/nova', icon: <IconSuitcase /> },
+  {
+    key: 'viagens',
+    label: 'Viagens',
+    icon: <IconSuitcase />,
+    children: [
+      { key: 'cadastrar-viagem', label: 'Cadastrar viagem', to: '/admin/reservas/nova' },
+      { key: 'ver-viagens', label: 'Ver viagens', to: '/admin/reservas/viagens' },
+    ],
+  },
   { key: 'solicitacoes', label: 'Solicitações', to: '/admin/reservas/solicitacoes', icon: <IconInbox /> },
   { key: 'financeiro', label: 'Financeiro', icon: <IconWallet /> },
   { key: 'fornecedores', label: 'Fornecedores', icon: <IconBuilding /> },
   { key: 'configuracoes', label: 'Configurações', icon: <IconSettings /> },
 ]
+
+/**
+ * Item de seção com submenu. Abre/fecha ao clicar e já nasce aberto quando a
+ * página atual é uma das filhas. Com a sidebar recolhida (só ícones) o submenu
+ * some junto com os rótulos, e reaparece ao expandir.
+ */
+function AdminNavGroup({ item, pathname }) {
+  const ativo = item.children.some((child) => child.to === pathname)
+  const [aberto, setAberto] = useState(ativo)
+
+  return (
+    <div className="admin__nav-group">
+      <button
+        type="button"
+        className={`admin__nav-item admin__nav-item--group${ativo ? ' is-active' : ''}`}
+        aria-expanded={aberto}
+        onClick={() => setAberto((valor) => !valor)}
+      >
+        <span className="ui-sidebar-link__icon" aria-hidden="true">
+          {item.icon}
+        </span>
+        <SidebarFade className="ui-sidebar-link__label" values={{ maxWidth: [170, 0] }}>
+          {item.label}
+        </SidebarFade>
+        <SidebarFade className={`admin__nav-chevron${aberto ? ' is-open' : ''}`} values={{ maxWidth: [16, 0] }}>
+          <IconChevron />
+        </SidebarFade>
+      </button>
+
+      {aberto && (
+        <SidebarFade as="div" className="admin__subnav" values={{ maxHeight: [120, 0] }}>
+          {item.children.map((child) => (
+            <SidebarLink
+              key={child.key}
+              to={child.to}
+              icon={<span className="admin__subnav-dot" />}
+              className={`admin__nav-item admin__subnav-item${pathname === child.to ? ' is-active' : ''}`}
+            >
+              {child.label}
+            </SidebarLink>
+          ))}
+        </SidebarFade>
+      )}
+    </div>
+  )
+}
 
 /** Marca "C3T Viagens": o sufixo some quando a sidebar está recolhida. */
 function AdminBrand() {
@@ -142,7 +206,9 @@ function AdminSidebarContent() {
 
       <nav className="admin__nav" aria-label="Navegação do painel">
         {NAV_ITEMS.map((item) =>
-          item.to ? (
+          item.children ? (
+            <AdminNavGroup key={item.key} item={item} pathname={location.pathname} />
+          ) : item.to ? (
             <SidebarLink
               key={item.key}
               to={item.to}
@@ -181,8 +247,9 @@ function AdminSidebarContent() {
 
 /**
  * Casca visual do painel administrativo: barra lateral de navegação + área de
- * conteúdo com a barra superior. "Dashboard", "Clientes", "Viagens" (cadastro
- * e lista de viagens, em /admin/reservas/nova) e "Solicitações" (mudança de
+ * conteúdo com a barra superior. "Dashboard", "Clientes", "Viagens" (submenu:
+ * "Cadastrar viagem", em /admin/reservas/nova, e "Ver viagens", em
+ * /admin/reservas/viagens) e "Solicitações" (mudança de
  * status das solicitações, em /admin/reservas/solicitacoes) têm rota implementada — os
  * demais itens ficam visíveis (para dar noção do produto completo) mas
  * desabilitados, com a marca "em breve".

@@ -1,11 +1,29 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
+import Badge from '../../components/Admin/Badge/Badge'
 import Modal from '../../components/Admin/Modal/Modal'
 import { listarClientes, excluirCliente } from '../../services/clientes'
-import { formatDateTime } from '../../utils/format'
+import { listarViagensDoCliente } from '../../services/viagens'
+import { listarSolicitacoesDoCliente } from '../../services/reservas'
+import { apenasDigitos, formatCpf, formatCurrencyCents, formatDateTime } from '../../utils/format'
 import './AdminClientes.css'
+
+const STATUS_LABEL = {
+  PENDENTE: 'Pendente',
+  EM_ANALISE: 'Em análise',
+  CONFIRMADA: 'Confirmada',
+  CANCELADA: 'Cancelada',
+}
+
+/** Formata uma data ISO ("YYYY-MM-DD") como "dd/mm/aaaa". */
+function formatarData(iso) {
+  if (!iso) return '—'
+  const [ano, mes, dia] = iso.split('-')
+  return `${dia}/${mes}/${ano}`
+}
 
 /**
  * Lista de Clientes do painel Admin.
@@ -20,16 +38,22 @@ import './AdminClientes.css'
  * que usa PUT /api/clientes/{id}). Aqui o Admin só visualiza e gerencia
  * (excluir), conforme as ações que a API expõe para esse papel.
  *
- * "Visualizar" não chama GET /api/clientes/{id} porque a listagem já traz
- * todos os campos do ClienteResponseDTO — evita uma requisição redundante.
+ * "Ver" abre a ficha do cliente (UC02): os dados vêm da própria listagem (que já
+ * traz o ClienteResponseDTO inteiro) e o histórico é carregado ao abrir, em
+ * GET /api/viagens?clienteId= e GET /api/solicitacoes-reserva?clienteId=.
+ * A ficha também oferece "Nova viagem", que abre /admin/reservas/nova com o
+ * cliente já selecionado.
  */
 function AdminClientes() {
+  const navigate = useNavigate()
   const [clientes, setClientes] = useState([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
   const [busca, setBusca] = useState('')
 
   const [clienteVisualizando, setClienteVisualizando] = useState(null)
+  const clienteAbertoRef = useRef(null)
+  const [historico, setHistorico] = useState({ carregando: false, erro: '', viagens: [], solicitacoes: [] })
   const [clienteExcluindo, setClienteExcluindo] = useState(null)
   const [excluindo, setExcluindo] = useState(false)
   const [erroExcluir, setErroExcluir] = useState('')
@@ -54,16 +78,37 @@ function AdminClientes() {
   const clientesFiltrados = useMemo(() => {
     const termo = busca.trim().toLowerCase()
     if (!termo) return clientes
+    // O CPF é guardado só com dígitos; compara assim para aceitar a máscara na busca.
+    const termoDigitos = apenasDigitos(termo)
     return clientes.filter(
       (cliente) =>
         cliente.nome?.toLowerCase().includes(termo) ||
         cliente.email?.toLowerCase().includes(termo) ||
-        cliente.telefone?.toLowerCase().includes(termo),
+        cliente.telefone?.toLowerCase().includes(termo) ||
+        (termoDigitos && cliente.documento?.includes(termoDigitos)),
     )
   }, [clientes, busca])
 
-  function abrirVisualizar(cliente) {
+  async function abrirVisualizar(cliente) {
+    clienteAbertoRef.current = cliente.id
     setClienteVisualizando(cliente)
+    setHistorico({ carregando: true, erro: '', viagens: [], solicitacoes: [] })
+    try {
+      const [viagens, solicitacoes] = await Promise.all([
+        listarViagensDoCliente(cliente.id),
+        listarSolicitacoesDoCliente(cliente.id),
+      ])
+      // Ignora a resposta se outra ficha foi aberta (ou esta fechada) enquanto carregava.
+      if (clienteAbertoRef.current !== cliente.id) return
+      setHistorico({ carregando: false, erro: '', viagens: viagens ?? [], solicitacoes: solicitacoes ?? [] })
+    } catch (erroHistorico) {
+      if (clienteAbertoRef.current !== cliente.id) return
+      setHistorico({ carregando: false, erro: erroHistorico.message, viagens: [], solicitacoes: [] })
+    }
+  }
+
+  function novaViagem(cliente) {
+    navigate(`/admin/reservas/nova?clienteId=${cliente.id}`)
   }
 
   function abrirExcluir(cliente) {
@@ -129,7 +174,7 @@ function AdminClientes() {
           </svg>
           <input
             type="search"
-            placeholder="Buscar por nome, e-mail ou telefone"
+            placeholder="Buscar por nome, e-mail, CPF ou telefone"
             value={busca}
             onChange={(event) => setBusca(event.target.value)}
             aria-label="Buscar cliente"
@@ -147,13 +192,32 @@ function AdminClientes() {
           columns={COLUNAS}
           rows={clientesFiltrados}
           emptyMessage={
-            carregando ? 'Carregando...' : busca ? 'Nenhum cliente encontrado para essa busca.' : 'Nenhum cliente cadastrado ainda.'
+            carregando ? (
+              'Carregando...'
+            ) : busca ? (
+              <>
+                Nenhum cliente encontrado para essa busca. <Link to="/cadastro">Iniciar um novo cadastro</Link>
+              </>
+            ) : (
+              'Nenhum cliente cadastrado ainda.'
+            )
           }
         />
       </ChartCard>
 
       {clienteVisualizando && (
-        <Modal title="Detalhes do cliente" onClose={() => setClienteVisualizando(null)}>
+        <Modal
+          title="Ficha do cliente"
+          onClose={() => {
+            clienteAbertoRef.current = null
+            setClienteVisualizando(null)
+          }}
+          footer={
+            <button type="button" className="btn btn--primary" onClick={() => novaViagem(clienteVisualizando)}>
+              Nova viagem
+            </button>
+          }
+        >
           <div className="admin-modal__details">
             <div className="admin-modal__detail-row">
               <span>Nome</span>
@@ -168,9 +232,67 @@ function AdminClientes() {
               <strong>{clienteVisualizando.telefone || '—'}</strong>
             </div>
             <div className="admin-modal__detail-row">
+              <span>CPF</span>
+              <strong>{formatCpf(clienteVisualizando.documento) || '—'}</strong>
+            </div>
+            <div className="admin-modal__detail-row">
+              <span>Preferências de viagem</span>
+              <strong>{clienteVisualizando.preferencias || '—'}</strong>
+            </div>
+            <div className="admin-modal__detail-row">
               <span>Cadastrado em</span>
               <strong>{formatDateTime(clienteVisualizando.dataCadastro)}</strong>
             </div>
+          </div>
+
+          <div className="admin-clientes__historico">
+            <h4>Histórico</h4>
+            {historico.carregando && <p className="admin-clientes__historico-vazio">Carregando histórico...</p>}
+            {historico.erro && (
+              <p className="admin-modal__error admin-modal__error--form">
+                Não foi possível carregar o histórico: {historico.erro}
+              </p>
+            )}
+            {!historico.carregando && !historico.erro && (
+              <>
+                <h5>Viagens</h5>
+                {historico.viagens.length === 0 ? (
+                  <p className="admin-clientes__historico-vazio">Nenhuma viagem registrada.</p>
+                ) : (
+                  <ul className="admin-clientes__historico-lista">
+                    {historico.viagens.map((viagem) => (
+                      <li key={viagem.id}>
+                        <strong>{viagem.destino}</strong>
+                        <span>
+                          {formatarData(viagem.dataIda)}
+                          {viagem.dataVolta ? ` a ${formatarData(viagem.dataVolta)}` : ''} · {viagem.companhia} ·{' '}
+                          {formatCurrencyCents(viagem.valor)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <h5>Solicitações de reserva</h5>
+                {historico.solicitacoes.length === 0 ? (
+                  <p className="admin-clientes__historico-vazio">Nenhuma solicitação registrada.</p>
+                ) : (
+                  <ul className="admin-clientes__historico-lista">
+                    {historico.solicitacoes.map((solicitacao) => (
+                      <li key={solicitacao.id}>
+                        <strong>{solicitacao.destino}</strong>
+                        <span>
+                          {formatarData(solicitacao.dataIda)} ·{' '}
+                          <Badge tone={solicitacao.status.toLowerCase()}>
+                            {STATUS_LABEL[solicitacao.status] ?? solicitacao.status}
+                          </Badge>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
           </div>
         </Modal>
       )}

@@ -8,6 +8,7 @@ import Perfil from '../pages/Perfil/Perfil'
 import AdminDashboard from '../pages/AdminDashboard/AdminDashboard'
 import AdminClientes from '../pages/AdminClientes/AdminClientes'
 import AdminReservaNova from '../pages/AdminReservaNova/AdminReservaNova'
+import AdminViagens from '../pages/AdminViagens/AdminViagens'
 import AdminSolicitacoes from '../pages/AdminSolicitacoes/AdminSolicitacoes'
 import RotaProtegida from './RotaProtegida'
 import RotaAdminProtegida from './RotaAdminProtegida'
@@ -61,6 +62,14 @@ function AppRoutes() {
         element={
           <RotaAdminProtegida>
             <AdminReservaNova />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/admin/reservas/viagens"
+        element={
+          <RotaAdminProtegida>
+            <AdminViagens />
           </RotaAdminProtegida>
         }
       />

@@ -72,3 +72,29 @@ export function formatDateTime(isoDateTime) {
   const minuto = String(data.getMinutes()).padStart(2, '0')
   return `${dia}/${mes}/${ano} às ${hora}:${minuto}`
 }
+
+/** Mantém só os dígitos de um texto (ex.: CPF digitado com máscara). */
+export function apenasDigitos(texto) {
+  return String(texto ?? '').replace(/\D/g, '')
+}
+
+/** Formata 11 dígitos como CPF ("000.000.000-00"); devolve o texto original se não tiver 11 dígitos. */
+export function formatCpf(valor) {
+  const digitos = apenasDigitos(valor)
+  if (digitos.length !== 11) return valor || ''
+  return digitos.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')
+}
+
+/** Valida o CPF (11 dígitos, sem sequência repetida, dígitos verificadores corretos). */
+export function cpfValido(valor) {
+  const cpf = apenasDigitos(valor)
+  if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false
+
+  const digito = (quantidade) => {
+    let soma = 0
+    for (let i = 0; i < quantidade; i++) soma += Number(cpf[i]) * (quantidade + 1 - i)
+    const resto = (soma * 10) % 11
+    return resto === 10 ? 0 : resto
+  }
+  return digito(9) === Number(cpf[9]) && digito(10) === Number(cpf[10])
+}

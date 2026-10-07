@@ -1,332 +1,1000 @@
-.auth-page {
+/* =========================================================
+   Cadastro — layout em duas colunas
+   Paleta herdada do sistema (somente variáveis existentes).
+   ========================================================= */
+
+.cad {
+  display: grid;
+  grid-template-columns: minmax(340px, 460px) 1fr;
   min-height: 100svh;
   background: var(--color-blue-100);
 }
 
-.auth-page__grid {
-  display: grid;
-  grid-template-columns: minmax(320px, 38%) 1fr;
-  min-height: 100svh;
+.cad a:focus-visible,
+.cad button:focus-visible {
+  outline: 2px solid var(--color-blue-600);
+  outline-offset: 2px;
 }
 
-/* ---------- Aside (boarding-pass stub) ---------- */
+.cad__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
 
-.auth-aside {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 40px;
-  padding: 40px 48px 36px;
-  background: var(--color-navy-950);
+/* ---------- Painel lateral ---------- */
+
+.cad__aside {
+  position: sticky;
+  top: 0;
+  height: 100svh;
   color: var(--color-white);
+  background:
+    radial-gradient(120% 70% at 0% 0%, rgba(37, 99, 235, 0.38), transparent 60%),
+    var(--color-navy-900);
   overflow: hidden;
 }
 
-.auth-aside::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 1px;
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.28) 2px, transparent 2.5px);
-  background-size: 14px 22px;
-  background-repeat: repeat-y;
-  background-position: center;
+.cad__aside-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 44px 48px 36px;
 }
 
-.auth-aside__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14.5px;
-  color: rgba(255, 255, 255, 0.86);
-  border-bottom: 1px solid transparent;
-  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
-}
-
-.auth-aside__back:hover {
+.cad__brand {
+  align-self: flex-start;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--color-white);
-  border-bottom-color: rgba(255, 255, 255, 0.55);
 }
 
-.auth-aside__body {
+.cad__brand span {
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.cad__pitch {
+  margin-top: clamp(36px, 8vh, 80px);
+}
+
+.cad__pitch h2 {
+  margin: 0 0 14px;
+  font-size: clamp(28px, 3.2vw, 38px);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--color-white);
+}
+
+.cad__pitch p {
+  margin: 0;
   max-width: 34ch;
-}
-
-.auth-aside__body h1 {
-  font-size: 28px;
-  line-height: 1.25;
-  color: var(--color-white);
-  margin-bottom: 14px;
-}
-
-.auth-aside__lead {
   font-size: 15px;
-  line-height: 1.6;
+  line-height: 1.55;
   color: rgba(255, 255, 255, 0.72);
 }
 
-.auth-aside__route {
-  width: 100%;
-  max-width: 300px;
-  margin: 34px 0 6px;
-}
+/* Linha do tempo vertical */
 
-.auth-aside__route svg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-.auth-aside__benefits {
+.cad__timeline {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-top: 8px;
+  margin: clamp(32px, 6vh, 56px) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.auth-aside__benefit {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.82);
+.cad__step {
+  position: relative;
+  padding-bottom: 22px;
 }
 
-.auth-aside__benefit svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-  color: var(--color-blue-600);
+.cad__step:last-child {
+  padding-bottom: 0;
 }
 
-.auth-aside__foot {
+.cad__step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 17px;
+  top: 38px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.16);
+  transition: background 0.3s var(--ease);
+}
+
+.cad__step--concluida:not(:last-child)::before {
+  background: var(--color-blue-600);
+}
+
+.cad__step > button,
+.cad__step > div {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 12.5px;
-  letter-spacing: 0.03em;
-  color: rgba(255, 255, 255, 0.45);
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  padding-top: 18px;
+  gap: 16px;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
 }
 
-/* ---------- Main / form panel ---------- */
+.cad__step > button {
+  cursor: pointer;
+}
 
-.auth-main {
-  display: flex;
+.cad__marker {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: var(--section-pad-y-sm) 32px;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.6);
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+  transition:
+    background 0.3s var(--ease),
+    border-color 0.3s var(--ease),
+    color 0.3s var(--ease),
+    box-shadow 0.3s var(--ease);
 }
 
-.auth__card {
+.cad__step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cad__step-text strong {
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.6);
+  transition: color 0.3s var(--ease);
+}
+
+.cad__step-text small {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.cad__step--atual .cad__marker {
+  color: var(--color-navy-900);
+  background: var(--color-white);
+  border-color: var(--color-white);
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.14);
+}
+
+.cad__step--atual .cad__step-text strong {
+  color: var(--color-white);
+}
+
+.cad__step--atual .cad__step-text small {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.cad__step--concluida .cad__marker {
+  color: var(--color-white);
+  background: var(--color-blue-600);
+  border-color: var(--color-blue-600);
+}
+
+.cad__step--concluida .cad__step-text strong {
+  color: var(--color-white);
+}
+
+.cad__step--concluida > button:hover .cad__step-text strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Rota decorativa */
+
+.cad__route {
   width: 100%;
-  max-width: 460px;
+  max-width: 360px;
+  margin-top: auto;
+  padding-top: 24px;
+  overflow: visible;
 }
 
-.auth__eyebrow {
+.cad__route-line {
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 3 8;
+  animation: cad-route 14s linear infinite;
+}
+
+.cad__route-dot {
+  fill: var(--color-navy-900);
+  stroke: rgba(255, 255, 255, 0.7);
+  stroke-width: 1.6;
+}
+
+.cad__route-pin {
+  fill: var(--color-blue-600);
+  stroke: var(--color-white);
+  stroke-width: 2;
+}
+
+@keyframes cad-route {
+  to {
+    stroke-dashoffset: -110;
+  }
+}
+
+/* ---------- Área principal ---------- */
+
+.cad__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cad__topbar {
+  display: none;
+}
+
+.cad__content {
+  width: 100%;
+  max-width: 500px;
+  margin: auto;
+  padding: 40px 32px 48px;
+}
+
+.cad__home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 36px;
+  font-size: 14px;
+  color: var(--color-slate);
+  transition: color 0.2s var(--ease);
+}
+
+.cad__home:hover {
+  color: var(--color-blue-700);
+}
+
+/* Cabeçalho da etapa */
+
+.cad__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  animation: cad-in-next 0.32s var(--ease) both;
+}
+
+.cad__panel--voltar {
+  animation-name: cad-in-prev;
+}
+
+@keyframes cad-in-next {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cad-in-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.cad__eyebrow {
   display: block;
+  margin-bottom: 12px;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-blue-600);
-  margin-bottom: 14px;
 }
 
-.auth__card h1 {
-  font-size: 27px;
-  margin-bottom: 10px;
-}
-
-.auth__lead {
-  font-size: 14.5px;
-  color: var(--color-slate);
-  margin-bottom: 30px;
-}
-
-.auth__notice {
-  padding: 12px 16px;
-  margin-bottom: 24px;
-  font-size: 14px;
+.cad__head h1 {
+  margin: 0 0 8px;
+  font-size: clamp(25px, 3vw, 31px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   color: var(--color-navy-900);
-  background: var(--color-blue-100);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
 }
 
-.auth__form {
+.cad__head h1:focus {
+  outline: none;
+}
+
+.cad__head p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-slate);
+}
+
+.cad__fields {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 22px;
 }
 
-.auth__row {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 18px;
-}
+/* ---------- Campos ---------- */
 
-.auth__row--2-1 {
-  grid-template-columns: 1.4fr 1fr;
-}
-
-.auth__field {
+.cad-field {
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
 }
 
-.auth__field label {
-  font-size: 13px;
+.cad-field__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cad-field__top label {
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.02em;
   color: var(--color-navy-900);
 }
 
-.auth__optional {
-  font-weight: 400;
+.cad-field__tag {
+  font-size: 12px;
   color: var(--color-slate);
 }
 
-.auth__field input {
+.cad-field__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.cad-field__icon {
+  position: absolute;
+  left: 15px;
+  display: inline-flex;
+  color: var(--color-slate);
+  pointer-events: none;
+  transition: color 0.2s var(--ease);
+}
+
+.cad-field__control input,
+.cad-field__control textarea {
   width: 100%;
-  padding: 12px 14px;
+  height: 54px;
+  padding: 0 46px 0 46px;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--color-ink);
   background: var(--color-white);
-  border: 1px solid var(--color-line);
+  border: 1.5px solid var(--color-line);
   border-radius: var(--radius-sm);
-  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+  transition:
+    border-color 0.2s var(--ease),
+    box-shadow 0.2s var(--ease);
 }
 
-.auth__field input:hover {
+.cad-field.is-multiline .cad-field__control textarea {
+  height: auto;
+  min-height: 96px;
+  padding: 14px 16px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.cad-field__control input::placeholder,
+.cad-field__control textarea::placeholder {
+  color: var(--color-slate);
+  opacity: 0.55;
+}
+
+.cad-field__control input:hover,
+.cad-field__control textarea:hover {
   border-color: var(--color-blue-600);
 }
 
-.auth__field input:focus-visible {
+.cad-field__control input:focus-visible,
+.cad-field__control textarea:focus-visible {
   outline: none;
   border-color: var(--color-blue-600);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.16);
 }
 
-.auth__field input[aria-invalid='true'] {
+.cad-field__control:focus-within .cad-field__icon {
+  color: var(--color-blue-600);
+}
+
+.cad-field__status,
+.cad-field__toggle {
+  position: absolute;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+}
+
+.cad-field__status {
+  pointer-events: none;
+  animation: cad-pop 0.25s var(--ease) both;
+}
+
+.cad-field__toggle {
+  padding: 0;
+  color: var(--color-slate);
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 0.2s var(--ease), background 0.2s var(--ease);
+}
+
+.cad-field__toggle:hover {
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+}
+
+@keyframes cad-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.cad-field.is-valid .cad-field__status {
+  color: var(--color-blue-600);
+}
+
+.cad-field.is-error .cad-field__control input,
+.cad-field.is-error .cad-field__control textarea {
   border-color: #b3261e;
+  background: #fffafa;
 }
 
-.auth__error {
-  font-size: 13px;
+.cad-field.is-error .cad-field__control input:focus-visible,
+.cad-field.is-error .cad-field__control textarea:focus-visible {
+  box-shadow: 0 0 0 4px rgba(179, 38, 30, 0.14);
+}
+
+.cad-field.is-error .cad-field__status,
+.cad-field.is-error .cad-field__icon {
   color: #b3261e;
 }
 
-.auth__actions {
+.cad-field.is-error .cad-field__control input {
+  animation: cad-shake 0.3s var(--ease);
+}
+
+@keyframes cad-shake {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+.cad-field__msg {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-slate);
+}
+
+.cad-field.is-error .cad-field__msg {
+  color: #b3261e;
+}
+
+.cad-sugestao {
+  margin-top: 8px;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--color-slate);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.cad-sugestao strong {
+  color: var(--color-blue-700);
+  border-bottom: 1px solid currentColor;
+}
+
+/* ---------- Chips de preferência ---------- */
+
+.cad-chips {
   display: flex;
   flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cad-chip {
+  display: inline-flex;
   align-items: center;
-  gap: 16px;
-  padding-top: 6px;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 18px;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--color-navy-900);
+  background: var(--color-white);
+  border: 1.5px solid var(--color-line);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease),
+    transform 0.15s var(--ease);
 }
 
-.auth__actions .btn {
-  width: 100%;
-  justify-content: center;
+.cad-chip:hover {
+  border-color: var(--color-blue-600);
 }
 
-.auth__actions .btn:disabled {
+.cad-chip:active {
+  transform: scale(0.97);
+}
+
+.cad-chip.is-active {
+  color: var(--color-white);
+  background: var(--color-blue-600);
+  border-color: var(--color-blue-600);
+}
+
+/* ---------- Senha ---------- */
+
+.cad-forca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.cad-forca__barras {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  width: 112px;
+  flex-shrink: 0;
+}
+
+.cad-forca__barras span {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--color-line);
+  transition: background 0.25s var(--ease);
+}
+
+.cad-forca--1 .cad-forca__barras span:nth-child(-n + 1) {
+  background: #b3261e;
+}
+
+.cad-forca--2 .cad-forca__barras span:nth-child(-n + 2),
+.cad-forca--3 .cad-forca__barras span:nth-child(-n + 3),
+.cad-forca--4 .cad-forca__barras span:nth-child(-n + 4) {
+  background: var(--color-blue-600);
+}
+
+.cad-forca--4 .cad-forca__barras span {
+  background: var(--color-navy-900);
+}
+
+.cad-forca__rotulo {
+  font-size: 13px;
+  color: var(--color-slate);
+}
+
+.cad-forca--0 .cad-forca__barras {
   opacity: 0.6;
+}
+
+/* ---------- Resumo ---------- */
+
+.cad-resumo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+}
+
+.cad-resumo__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-white);
+  background: var(--color-navy-900);
+  border-radius: 50%;
+}
+
+.cad-resumo__texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.cad-resumo__texto strong,
+.cad-resumo__texto span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cad-resumo__texto strong {
+  font-size: 15px;
+  color: var(--color-navy-900);
+}
+
+.cad-resumo__texto span {
+  font-size: 13px;
+  color: var(--color-slate);
+}
+
+.cad-resumo__editar {
+  padding: 6px 4px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-blue-700);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.cad-resumo__editar:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Ações ---------- */
+
+.cad__alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 22px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #b3261e;
+  background: #fdecea;
+  border: 1px solid rgba(179, 38, 30, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+.cad__alert svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.cad__actions {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.cad__back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 20px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-navy-900);
+  background: transparent;
+  border: 1.5px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease),
+    background 0.2s var(--ease);
+}
+
+.cad__back-btn:hover:not(:disabled) {
+  color: var(--color-blue-700);
+  border-color: var(--color-blue-600);
+  background: var(--color-white);
+}
+
+.cad__back-btn:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
-.auth__error--form {
-  max-width: 42ch;
+.cad__next {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
 }
 
-.auth__switch {
-  margin-top: 26px;
+.cad__next:disabled {
+  opacity: 0.75;
+  cursor: progress;
+}
+
+.cad__next svg {
+  transition: transform 0.2s var(--ease);
+}
+
+.cad__next:hover:not(:disabled) svg {
+  transform: translateX(3px);
+}
+
+.cad__spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: var(--color-white);
+  border-radius: 50%;
+  animation: cad-spin 0.7s linear infinite;
+}
+
+@keyframes cad-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cad__switch {
+  margin: 28px 0 0;
   font-size: 14px;
   text-align: center;
   color: var(--color-slate);
 }
 
-.auth__switch a {
-  color: var(--color-blue-700);
+.cad__switch a {
   font-weight: 600;
+  color: var(--color-blue-700);
   border-bottom: 1px solid currentColor;
 }
 
-a:focus-visible,
-button:focus-visible {
-  outline: 2px solid var(--color-blue-600);
-  outline-offset: 2px;
+/* ---------- Sucesso ---------- */
+
+.cad-sucesso {
+  padding: 24px 0;
+  text-align: center;
+  animation: cad-in-next 0.4s var(--ease) both;
 }
 
-/* ---------- Responsive ---------- */
+.cad-sucesso__selo {
+  display: inline-flex;
+  margin-bottom: 24px;
+}
+
+.cad-sucesso__selo svg {
+  width: 84px;
+  height: 84px;
+}
+
+.cad-sucesso__selo circle {
+  stroke: var(--color-blue-600);
+  stroke-width: 2.5;
+  fill: var(--color-white);
+  stroke-dasharray: 140;
+  stroke-dashoffset: 140;
+  animation: cad-draw 0.7s var(--ease) 0.05s forwards;
+}
+
+.cad-sucesso__selo path {
+  stroke: var(--color-blue-600);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: cad-draw 0.45s var(--ease) 0.6s forwards;
+}
+
+@keyframes cad-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.cad-sucesso h1 {
+  margin: 0 0 10px;
+  font-size: 28px;
+  letter-spacing: -0.02em;
+  color: var(--color-navy-900);
+}
+
+.cad-sucesso p {
+  max-width: 34ch;
+  margin: 0 auto;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--color-slate);
+}
+
+.cad-sucesso__barra {
+  display: block;
+  width: 160px;
+  height: 4px;
+  margin: 30px auto 0;
+  overflow: hidden;
+  background: var(--color-line);
+  border-radius: 4px;
+}
+
+.cad-sucesso__barra::after {
+  content: '';
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: var(--color-blue-600);
+  border-radius: 4px;
+  animation: cad-load 1.2s var(--ease) infinite;
+}
+
+@keyframes cad-load {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+
+/* ---------- Responsivo ---------- */
 
 @media (max-width: 960px) {
-  .auth-page__grid {
+  .cad {
     grid-template-columns: 1fr;
   }
 
-  .auth-aside {
-    padding: 28px 28px 24px;
-    gap: 24px;
-  }
-
-  .auth-aside::after {
-    top: auto;
-    right: 0;
-    left: 0;
-    bottom: 0;
-    width: auto;
-    height: 1px;
-    background-size: 22px 14px;
-    background-repeat: repeat-x;
-  }
-
-  .auth-aside__body {
-    max-width: none;
-  }
-
-  .auth-aside__body h1 {
-    font-size: 23px;
-  }
-
-  .auth-aside__route {
+  .cad__aside,
+  .cad__home {
     display: none;
   }
 
-  .auth-aside__benefits {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 8px 20px;
+  .cad__topbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 20px;
+    background: var(--color-navy-900);
+    color: var(--color-white);
   }
 
-  .auth-aside__foot {
-    display: none;
+  .cad__topbar-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    color: var(--color-white);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
   }
 
-  .auth-main {
-    padding: 36px 24px 56px;
+  .cad__topbar-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .cad__progress {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+
+  .cad__progress span {
+    height: 4px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.2);
+    transition: background 0.3s var(--ease);
+  }
+
+  .cad__progress span.is-on {
+    background: var(--color-white);
+  }
+
+  .cad__content {
+    margin: 0 auto;
+    padding: 28px 20px 40px;
   }
 }
 
 @media (max-width: 640px) {
-  .auth-aside__benefits {
+  .cad__eyebrow {
+    margin-bottom: 8px;
+  }
+
+  .cad__panel {
+    gap: 24px;
+  }
+
+  .cad-field__control input {
+    height: 56px;
+  }
+
+  .cad__actions {
+    position: sticky;
+    bottom: 0;
+    margin: 28px -20px 0;
+    padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
+    background: linear-gradient(
+      to top,
+      var(--color-blue-100) 72%,
+      rgba(255, 255, 255, 0)
+    );
+  }
+
+  .cad__back-btn span {
     display: none;
   }
 
-  .auth__row,
-  .auth__row--2-1 {
-    grid-template-columns: 1fr;
+  .cad__back-btn {
+    padding: 0 16px;
   }
 
-  .auth__card h1 {
-    font-size: 24px;
+  .cad-forca__barras {
+    width: 84px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cad *,
+  .cad *::before,
+  .cad *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
