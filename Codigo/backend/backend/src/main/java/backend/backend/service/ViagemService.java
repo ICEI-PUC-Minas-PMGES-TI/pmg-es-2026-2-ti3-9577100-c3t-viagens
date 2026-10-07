@@ -1,6 +1,8 @@
 package backend.backend.service;
 
 import backend.backend.dto.ViagemRequestDTO;
+import backend.backend.enums.StatusViagem;
+import backend.backend.exception.RecursoNaoEncontradoException;
 import backend.backend.exception.ValidacaoException;
 import backend.backend.model.Viagem;
 import backend.backend.repository.ViagemRepository;
@@ -8,15 +10,22 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.stereotype.Service;
 
 /**
  * Regras de negocio do cadastro de viagem/reserva feito pelo Atendente
- * (UC03 - Cadastrar Viagem/Reserva).
+ * (UC03 - Cadastrar Viagem/Reserva), incluindo consulta, edicao e cancelamento.
  *
  * O calculo automatico de comissao (UC09) e a emissao de voucher (UC06), que
  * o fluxo principal do UC03 inclui, ainda dependem de modulos que nao existem
  * no backend (Fornecedores e Financeiro) e por isso nao sao feitos aqui.
+ *
+ * Nao usa @Transactional (como a versao anterior). Tambem nao ha controle de concorrencia:
+ * se uma edicao e um cancelamento chegarem ao mesmo tempo, vale a ultima gravacao, e a
+ * edicao pode desfazer o cancelamento. A correcao e @Version na entidade (com default 0 na
+ * coluna, por causa das linhas antigas) ou um lock; nao foi aplicada por nao ser testavel
+ * sem o banco.
  */
 @Service
 public class ViagemService {
@@ -34,22 +43,19 @@ public class ViagemService {
     }
 
     public Viagem cadastrar(ViagemRequestDTO dto) {
-        validar(dto);
+        validar(dto, true);
 
         // Garante que o cliente selecionado existe (lanca 404 caso contrario).
         clienteService.buscarPorId(dto.clienteId());
 
         Viagem viagem = new Viagem();
         viagem.setClienteId(dto.clienteId());
-        viagem.setDestino(dto.destino().trim());
-        viagem.setDataIda(dto.dataIda());
-        viagem.setDataVolta(dto.dataVolta());
-        viagem.setModalTransporte(dto.modalTransporte());
-        viagem.setCompanhia(dto.companhia().trim());
-        viagem.setFornecedorNome(dto.fornecedorNome().trim());
-        viagem.setValor(dto.valor());
+        preencher(viagem, dto);
+        viagem.setStatus(StatusViagem.CONFIRMADA);
         viagem.setCriadaEm(LocalDateTime.now());
 
+        // Ponto de extensao UC06: emitir o voucher da viagem recem-cadastrada
+        // (voucherService.emitirAutomatico(salva.getId())) entra aqui, depois do save.
         return viagemRepository.save(viagem);
     }
 
@@ -64,7 +70,81 @@ public class ViagemService {
         return viagemRepository.findByClienteId(clienteId);
     }
 
-    private void validar(ViagemRequestDTO dto) {
+    public Viagem buscarPorId(Long id) {
+        if (id == null) {
+            throw new ValidacaoException("id", "Informe a viagem.");
+        }
+        return viagemRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Viagem não encontrada."));
+    }
+
+    /**
+     * Edita uma viagem. O cliente da viagem nao muda: clienteId pode vir nulo (mantem o atual),
+     * mas se vier diferente do atual e rejeitado. Viagem cancelada nao pode ser editada.
+     * A regra "ida nao pode ser anterior a hoje" so vale quando a data de ida foi alterada,
+     * senao nao seria possivel corrigir outros campos de uma viagem que ja comecou.
+     */
+    public Viagem atualizar(Long id, ViagemRequestDTO dto) {
+        if (dto == null) {
+            throw new ValidacaoException(null, "Nenhum dado foi enviado.");
+        }
+
+        Viagem viagem = buscarPorId(id);
+
+        if (viagem.getStatus() == StatusViagem.CANCELADA) {
+            throw new ValidacaoException("status", "Viagem cancelada não pode ser editada.");
+        }
+        if (dto.clienteId() != null && !dto.clienteId().equals(viagem.getClienteId())) {
+            throw new ValidacaoException("clienteId", "O cliente da viagem não pode ser alterado.");
+        }
+
+        ViagemRequestDTO completo = new ViagemRequestDTO(
+                viagem.getClienteId(),
+                dto.destino(),
+                dto.dataIda(),
+                dto.dataVolta(),
+                dto.modalTransporte(),
+                dto.companhia(),
+                dto.fornecedorNome(),
+                dto.valor());
+        boolean idaMudou = !Objects.equals(dto.dataIda(), viagem.getDataIda());
+        validar(completo, idaMudou);
+
+        preencher(viagem, completo);
+
+        // Ponto de extensao UC06: se os dados do voucher mudarem, reemitir/atualizar o voucher aqui.
+        return viagemRepository.save(viagem);
+    }
+
+    /**
+     * Cancela a viagem (o registro fica no historico do cliente com status CANCELADA).
+     * Cancelar uma viagem ja cancelada e erro.
+     */
+    public Viagem cancelar(Long id) {
+        Viagem viagem = buscarPorId(id);
+
+        if (viagem.getStatus() == StatusViagem.CANCELADA) {
+            throw new ValidacaoException("status", "A viagem já está cancelada.");
+        }
+
+        viagem.setStatus(StatusViagem.CANCELADA);
+
+        // Ponto de extensao UC06/UC11: o voucher e o lembrete de check-in desta viagem devem
+        // passar a ignorar viagens CANCELADAS.
+        return viagemRepository.save(viagem);
+    }
+
+    private void preencher(Viagem viagem, ViagemRequestDTO dto) {
+        viagem.setDestino(dto.destino().trim());
+        viagem.setDataIda(dto.dataIda());
+        viagem.setDataVolta(dto.dataVolta());
+        viagem.setModalTransporte(dto.modalTransporte());
+        viagem.setCompanhia(dto.companhia().trim());
+        viagem.setFornecedorNome(dto.fornecedorNome().trim());
+        viagem.setValor(dto.valor());
+    }
+
+    private void validar(ViagemRequestDTO dto, boolean verificarIdaNoPassado) {
         if (dto == null) {
             throw new ValidacaoException(null, "Nenhum dado foi enviado.");
         }
@@ -84,7 +164,7 @@ public class ViagemService {
         if (dto.dataIda() == null) {
             throw new ValidacaoException("dataIda", "Informe a data de ida.");
         }
-        if (dto.dataIda().isBefore(LocalDate.now())) {
+        if (verificarIdaNoPassado && dto.dataIda().isBefore(LocalDate.now())) {
             throw new ValidacaoException("dataIda", "A data de ida não pode ser anterior a hoje.");
         }
 

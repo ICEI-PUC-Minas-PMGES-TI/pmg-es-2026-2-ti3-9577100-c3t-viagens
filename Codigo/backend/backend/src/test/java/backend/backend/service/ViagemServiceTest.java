@@ -1,0 +1,227 @@
+package backend.backend.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import backend.backend.dto.ViagemRequestDTO;
+import backend.backend.dto.ViagemResponseDTO;
+import backend.backend.enums.ModalTransporte;
+import backend.backend.enums.StatusViagem;
+import backend.backend.exception.RecursoNaoEncontradoException;
+import backend.backend.exception.ValidacaoException;
+import backend.backend.model.Viagem;
+import backend.backend.repository.ViagemRepository;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Testes unitarios (sem Spring/banco) do cadastro, edicao e cancelamento de viagem (UC03).
+ */
+class ViagemServiceTest {
+
+    private static final Long CLIENTE = 1L;
+
+    private ViagemRepository repository;
+    private ClienteService clienteService;
+    private ViagemService service;
+
+    @BeforeEach
+    void preparar() {
+        repository = mock(ViagemRepository.class);
+        clienteService = mock(ClienteService.class);
+        when(repository.save(any(Viagem.class))).thenAnswer(inv -> inv.getArgument(0));
+        service = new ViagemService(repository, clienteService);
+    }
+
+    private ViagemRequestDTO pedido(Long clienteId, LocalDate ida, LocalDate volta, BigDecimal valor) {
+        return new ViagemRequestDTO(clienteId, " Lisboa ", ida, volta, ModalTransporte.AEREO, "LATAM", "Consolidadora X", valor);
+    }
+
+    private ViagemRequestDTO pedidoValido() {
+        LocalDate ida = LocalDate.now().plusDays(30);
+        return pedido(CLIENTE, ida, ida.plusDays(7), new BigDecimal("2500.00"));
+    }
+
+    private Viagem existente(StatusViagem status, LocalDate ida) {
+        Viagem viagem = new Viagem();
+        viagem.setId(5L);
+        viagem.setClienteId(CLIENTE);
+        viagem.setDestino("Paris");
+        viagem.setDataIda(ida);
+        viagem.setDataVolta(ida.plusDays(5));
+        viagem.setModalTransporte(ModalTransporte.AEREO);
+        viagem.setCompanhia("Azul");
+        viagem.setFornecedorNome("Consolidadora Y");
+        viagem.setValor(new BigDecimal("1000.00"));
+        viagem.setStatus(status);
+        return viagem;
+    }
+
+    private String campoDoErro(Runnable acao) {
+        return assertThrows(ValidacaoException.class, acao::run).getCampo();
+    }
+
+    // ---- cadastrar ----
+
+    @Test
+    void cadastraComoConfirmadaESemEspacosSobrando() {
+        Viagem salva = service.cadastrar(pedidoValido());
+
+        assertEquals(StatusViagem.CONFIRMADA, salva.getStatus());
+        assertEquals("Lisboa", salva.getDestino());
+        assertNotNull(salva.getCriadaEm());
+    }
+
+    @Test
+    void cadastroRejeitaDadosInvalidos() {
+        LocalDate hoje = LocalDate.now();
+
+        assertEquals("dataIda", campoDoErro(() ->
+                service.cadastrar(pedido(CLIENTE, hoje.minusDays(1), null, BigDecimal.TEN))));
+        assertEquals("dataVolta", campoDoErro(() ->
+                service.cadastrar(pedido(CLIENTE, hoje.plusDays(5), hoje.plusDays(5), BigDecimal.TEN))));
+        assertEquals("valor", campoDoErro(() ->
+                service.cadastrar(pedido(CLIENTE, hoje.plusDays(5), null, BigDecimal.ZERO))));
+    }
+
+    @Test
+    void cadastroComClienteInexistenteNaoSalva() {
+        when(clienteService.buscarPorId(CLIENTE)).thenThrow(new RecursoNaoEncontradoException("Cliente não encontrado."));
+
+        assertThrows(RecursoNaoEncontradoException.class, () -> service.cadastrar(pedidoValido()));
+        verify(repository, never()).save(any());
+    }
+
+    // ---- buscarPorId ----
+
+    @Test
+    void buscaViagemExistente() {
+        Viagem viagem = existente(StatusViagem.CONFIRMADA, LocalDate.now().plusDays(10));
+        when(repository.findById(5L)).thenReturn(Optional.of(viagem));
+
+        assertEquals(viagem, service.buscarPorId(5L));
+    }
+
+    @Test
+    void buscaInexistenteDa404ENuloDaErroDeValidacao() {
+        when(repository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(RecursoNaoEncontradoException.class, () -> service.buscarPorId(999L));
+        assertThrows(ValidacaoException.class, () -> service.buscarPorId(null));
+    }
+
+    // ---- atualizar ----
+
+    @Test
+    void atualizaOsCamposEMantemOCliente() {
+        Viagem viagem = existente(StatusViagem.CONFIRMADA, LocalDate.now().plusDays(10));
+        when(repository.findById(5L)).thenReturn(Optional.of(viagem));
+        ViagemRequestDTO novo = pedido(null, LocalDate.now().plusDays(40), LocalDate.now().plusDays(50), new BigDecimal("3000"));
+
+        Viagem salva = service.atualizar(5L, novo);
+
+        assertEquals("Lisboa", salva.getDestino());
+        assertEquals(new BigDecimal("3000"), salva.getValor());
+        assertEquals(CLIENTE, salva.getClienteId());
+        verify(repository).save(viagem);
+    }
+
+    @Test
+    void idaNoPassadoMantidaEhAceitaMasNovaIdaNoPassadoNao() {
+        LocalDate passada = LocalDate.now().minusDays(3);
+        Viagem viagem = existente(StatusViagem.CONFIRMADA, passada);
+        when(repository.findById(5L)).thenReturn(Optional.of(viagem));
+
+        // Mesma data de ida (ja no passado): editar outros campos funciona.
+        Viagem salva = service.atualizar(5L, pedido(CLIENTE, passada, passada.plusDays(5), new BigDecimal("900")));
+        assertEquals(new BigDecimal("900"), salva.getValor());
+
+        // Outra data no passado: rejeitada.
+        assertEquals("dataIda", campoDoErro(() ->
+                service.atualizar(5L, pedido(CLIENTE, LocalDate.now().minusDays(1), null, BigDecimal.TEN))));
+    }
+
+    @Test
+    void edicaoRejeitaVoltaAnteriorAIda() {
+        when(repository.findById(5L)).thenReturn(Optional.of(existente(StatusViagem.CONFIRMADA, LocalDate.now().plusDays(10))));
+        LocalDate ida = LocalDate.now().plusDays(20);
+
+        assertEquals("dataVolta", campoDoErro(() ->
+                service.atualizar(5L, pedido(CLIENTE, ida, ida.minusDays(1), BigDecimal.TEN))));
+    }
+
+    @Test
+    void naoEditaViagemCancelada() {
+        when(repository.findById(5L)).thenReturn(Optional.of(existente(StatusViagem.CANCELADA, LocalDate.now().plusDays(10))));
+
+        assertEquals("status", campoDoErro(() -> service.atualizar(5L, pedidoValido())));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void naoTrocaOClienteDaViagem() {
+        when(repository.findById(5L)).thenReturn(Optional.of(existente(StatusViagem.CONFIRMADA, LocalDate.now().plusDays(10))));
+        LocalDate ida = LocalDate.now().plusDays(20);
+
+        assertEquals("clienteId", campoDoErro(() ->
+                service.atualizar(5L, pedido(99L, ida, ida.plusDays(2), BigDecimal.TEN))));
+    }
+
+    @Test
+    void atualizarInexistenteDa404() {
+        when(repository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(RecursoNaoEncontradoException.class, () -> service.atualizar(999L, pedidoValido()));
+    }
+
+    // ---- cancelar ----
+
+    @Test
+    void cancelaViagemConfirmada() {
+        Viagem viagem = existente(StatusViagem.CONFIRMADA, LocalDate.now().plusDays(10));
+        when(repository.findById(5L)).thenReturn(Optional.of(viagem));
+
+        assertEquals(StatusViagem.CANCELADA, service.cancelar(5L).getStatus());
+        verify(repository).save(viagem);
+    }
+
+    @Test
+    void cancelarDeNovoDaErroSemSalvar() {
+        when(repository.findById(5L)).thenReturn(Optional.of(existente(StatusViagem.CANCELADA, LocalDate.now().plusDays(10))));
+
+        assertEquals("status", campoDoErro(() -> service.cancelar(5L)));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void cancelarInexistenteDa404() {
+        when(repository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(RecursoNaoEncontradoException.class, () -> service.cancelar(999L));
+    }
+
+    @Test
+    void viagemAntigaSemStatusContaComoConfirmadaEPodeSerCancelada() {
+        Viagem legada = existente(null, LocalDate.now().plusDays(10));
+        when(repository.findById(5L)).thenReturn(Optional.of(legada));
+
+        assertEquals(StatusViagem.CONFIRMADA, legada.getStatus());
+        assertEquals(StatusViagem.CANCELADA, service.cancelar(5L).getStatus());
+    }
+
+    @Test
+    void respostaDaApiNuncaTemStatusNulo() {
+        Viagem legada = existente(null, LocalDate.now().plusDays(10));
+
+        assertEquals(StatusViagem.CONFIRMADA, ViagemResponseDTO.de(legada).status());
+    }
+}

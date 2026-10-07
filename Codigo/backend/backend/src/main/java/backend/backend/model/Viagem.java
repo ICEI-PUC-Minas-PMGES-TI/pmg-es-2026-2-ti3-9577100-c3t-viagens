@@ -1,6 +1,7 @@
 package backend.backend.model;
 
 import backend.backend.enums.ModalTransporte;
+import backend.backend.enums.StatusViagem;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -23,7 +24,9 @@ import java.time.LocalDateTime;
  *
  * O fornecedor/consolidadora ainda e um campo livre (fornecedorNome) porque o
  * modulo de cadastro de Fornecedores (UC13) e o calculo automatico de
- * comissao (UC09) ainda nao existem no backend.
+ * comissao (UC09) ainda nao existem no backend. Quando o UC13 existir, o vinculo
+ * por id entra como uma nova coluna fornecedor_id (anulavel), mantendo
+ * fornecedorNome para nao quebrar as viagens ja gravadas.
  */
 @Entity
 @Table(name = "viagem")
@@ -60,6 +63,15 @@ public class Viagem {
 
     @Column(name = "criada_em", nullable = false)
     private LocalDateTime criadaEm;
+
+    /**
+     * Situacao da viagem. A coluna aceita nulo de proposito: viagens gravadas antes deste
+     * campo existir ficam com nulo (o ddl-auto=update nao consegue adicionar coluna NOT NULL
+     * em tabela com linhas) e o getter trata nulo como CONFIRMADA.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private StatusViagem status;
 
     public Long getId() {
         return id;
@@ -139,5 +151,14 @@ public class Viagem {
 
     public void setCriadaEm(LocalDateTime criadaEm) {
         this.criadaEm = criadaEm;
+    }
+
+    /** Nunca devolve nulo: viagem sem status gravado (dado antigo) conta como CONFIRMADA. */
+    public StatusViagem getStatus() {
+        return status == null ? StatusViagem.CONFIRMADA : status;
+    }
+
+    public void setStatus(StatusViagem status) {
+        this.status = status;
     }
 }
