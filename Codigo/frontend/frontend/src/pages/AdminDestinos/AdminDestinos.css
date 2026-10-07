@@ -1,0 +1,128 @@
+/* Tela de destinos do admin (cadastro do conteúdo informativo). */
+
+.admin-destinos__nome {
+  font-weight: 600;
+  color: var(--color-navy-900);
+}
+
+.admin-destinos__row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.admin-destinos__action {
+  border: none;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.admin-destinos__action:hover {
+  background: var(--color-navy-900);
+  color: var(--color-white);
+}
+
+.admin-destinos__action--danger {
+  color: var(--chart-negative);
+  background: #fbe5e3;
+}
+
+.admin-destinos__action--danger:hover {
+  background: var(--chart-negative);
+  color: var(--color-white);
+}
+
+.admin-destinos__btn-danger {
+  background: var(--chart-negative);
+}
+
+.admin-destinos__btn-danger:hover {
+  background: #8f1e18;
+}
+
+.admin-destinos__error {
+  padding: 14px 18px;
+  font-size: 13.5px;
+  color: var(--chart-negative);
+  background: #fbe5e3;
+  border: 1px solid rgba(179, 38, 30, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+.admin-destinos__notice {
+  margin-bottom: 16px;
+  padding: 14px 18px;
+  font-size: 13.5px;
+  color: var(--chart-positive);
+  background: #e1f3e7;
+  border: 1px solid rgba(28, 122, 62, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+/* Modal de criar/editar: o modal base tem 460px, aqui precisa de mais largura. */
+.admin-modal:has(.admin-destinos__form) {
+  max-width: 640px;
+}
+
+/* O Modal.css só estiliza <input>; aqui o <textarea> segue o mesmo visual. */
+.admin-destinos__form .admin-modal__field textarea {
+  width: 100%;
+  padding: 11px 13px;
+  font-family: inherit;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--color-ink);
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  resize: vertical;
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.admin-destinos__form .admin-modal__field textarea:hover {
+  border-color: var(--color-blue-600);
+}
+
+.admin-destinos__form .admin-modal__field textarea:focus-visible {
+  outline: none;
+  border-color: var(--color-blue-600);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.admin-destinos__form .admin-modal__field textarea[aria-invalid='true'] {
+  border-color: var(--chart-negative);
+}
+
+/* O fieldset só serve para desabilitar o formulário inteiro enquanto os textos carregam. */
+.admin-destinos__fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.admin-destinos__count {
+  align-self: flex-end;
+  font-size: 12px;
+  color: var(--color-slate);
+}
+
+.admin-destinos__dica {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-slate);
+}
+
+.admin-modal__foot .btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

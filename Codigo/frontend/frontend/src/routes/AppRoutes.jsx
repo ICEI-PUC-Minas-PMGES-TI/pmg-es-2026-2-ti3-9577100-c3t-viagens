@@ -6,12 +6,14 @@ import Login from '../pages/Login/Login'
 import Area from '../pages/Area/Area'
 import Perfil from '../pages/Perfil/Perfil'
 import Vouchers from '../pages/Vouchers/Vouchers'
+import Destinos from '../pages/Destinos/Destinos'
 import AdminDashboard from '../pages/AdminDashboard/AdminDashboard'
 import AdminClientes from '../pages/AdminClientes/AdminClientes'
 import AdminReservaNova from '../pages/AdminReservaNova/AdminReservaNova'
 import AdminViagens from '../pages/AdminViagens/AdminViagens'
 import AdminSolicitacoes from '../pages/AdminSolicitacoes/AdminSolicitacoes'
 import AdminVouchers from '../pages/AdminVouchers/AdminVouchers'
+import AdminDestinos from '../pages/AdminDestinos/AdminDestinos'
 import RotaProtegida from './RotaProtegida'
 import RotaAdminProtegida from './RotaAdminProtegida'
 
@@ -20,6 +22,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/reserva" element={<Reserva />} />
+      <Route path="/destinos" element={<Destinos />} />
       <Route path="/cadastro" element={<Cadastro />} />
       <Route path="/login" element={<Login />} />
       <Route
@@ -96,6 +99,14 @@ function AppRoutes() {
         element={
           <RotaAdminProtegida>
             <AdminVouchers />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/admin/destinos"
+        element={
+          <RotaAdminProtegida>
+            <AdminDestinos />
           </RotaAdminProtegida>
         }
       />
