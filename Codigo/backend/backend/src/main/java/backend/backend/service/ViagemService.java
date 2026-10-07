@@ -18,11 +18,12 @@ import org.springframework.stereotype.Service;
  * (UC03 - Cadastrar Viagem/Reserva), incluindo consulta, edicao e cancelamento.
  *
  * O calculo automatico de comissao (UC09) depende de modulos que ainda nao existem
- * (Fornecedores e Financeiro) e nao e feito aqui. A emissao de voucher (UC06) existe em
- * VoucherService, mas nao e chamada automaticamente no cadastro: hoje o voucher e emitido
- * pelo Atendente (POST /api/vouchers). Ligar o cadastro ao voucher e uma decisao pendente.
+ * (Fornecedores e Financeiro) e nao e feito aqui. A emissao de voucher (UC06) e automatica:
+ * logo depois de gravar a viagem, o cadastro chama VoucherService.emitirAutomatico, que nunca
+ * lanca. Falha ao emitir ou enviar o voucher nao desfaz o cadastro da viagem.
  *
- * Nao usa @Transactional (como a versao anterior). Tambem nao ha controle de concorrencia:
+ * Nao usa @Transactional (como a versao anterior); isso tambem garante que um erro no voucher
+ * nao marque a gravacao da viagem para rollback. Tambem nao ha controle de concorrencia:
  * se uma edicao e um cancelamento chegarem ao mesmo tempo, vale a ultima gravacao, e a
  * edicao pode desfazer o cancelamento. A correcao e @Version na entidade (com default 0 na
  * coluna, por causa das linhas antigas) ou um lock; nao foi aplicada por nao ser testavel
@@ -37,10 +38,15 @@ public class ViagemService {
 
     private final ViagemRepository viagemRepository;
     private final ClienteService clienteService;
+    private final VoucherService voucherService;
 
-    public ViagemService(ViagemRepository viagemRepository, ClienteService clienteService) {
+    public ViagemService(
+            ViagemRepository viagemRepository,
+            ClienteService clienteService,
+            VoucherService voucherService) {
         this.viagemRepository = viagemRepository;
         this.clienteService = clienteService;
+        this.voucherService = voucherService;
     }
 
     public Viagem cadastrar(ViagemRequestDTO dto) {
@@ -55,9 +61,12 @@ public class ViagemService {
         viagem.setStatus(StatusViagem.CONFIRMADA);
         viagem.setCriadaEm(LocalDateTime.now());
 
-        // Ponto de extensao UC06: emitir o voucher da viagem recem-cadastrada
-        // (voucherService.emitirAutomatico(salva.getId())) entra aqui, depois do save.
-        return viagemRepository.save(viagem);
+        Viagem salva = viagemRepository.save(viagem);
+
+        // UC03 inclui UC06: emite o voucher da viagem recem-cadastrada. Nunca lanca.
+        voucherService.emitirAutomatico(salva.getId());
+
+        return salva;
     }
 
     public List<Viagem> listar() {

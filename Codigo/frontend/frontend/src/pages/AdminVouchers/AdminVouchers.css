@@ -1,0 +1,87 @@
+/* Tela de vouchers do admin. */
+
+.admin-vouchers__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-vouchers__codigo {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-navy-900);
+  white-space: nowrap;
+}
+
+/* Faixa informativa (não é erro): âmbar, como o selo "Não enviado". */
+.admin-vouchers__info {
+  padding: 14px 18px;
+  font-size: 13.5px;
+  color: #8a5a00;
+  background: #fdf1d8;
+  border: 1px solid rgba(138, 90, 0, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+.admin-vouchers__row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.admin-vouchers__action {
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.admin-vouchers__action:hover:not(:disabled) {
+  background: var(--color-navy-900);
+  color: var(--color-white);
+}
+
+.admin-vouchers__action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Campo do modal de emissão. */
+.admin-vouchers__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin-vouchers__field label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-navy-900);
+}
+
+.admin-vouchers__field select {
+  width: 100%;
+  padding: 11px 13px;
+  font-family: inherit;
+  font-size: 14.5px;
+  color: var(--color-ink);
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+}
+
+.admin-vouchers__field select[aria-invalid='true'] {
+  border-color: var(--chart-negative);
+}
+
+.admin-vouchers__hint {
+  font-size: 12.5px;
+  color: var(--color-slate);
+}
