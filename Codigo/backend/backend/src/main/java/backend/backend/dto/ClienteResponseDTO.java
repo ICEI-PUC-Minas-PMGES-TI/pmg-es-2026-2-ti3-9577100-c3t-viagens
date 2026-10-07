@@ -11,6 +11,8 @@ public record ClienteResponseDTO(
         String nome,
         String email,
         String telefone,
+        String documento,
+        String preferencias,
         LocalDateTime dataCadastro) {
 
     public static ClienteResponseDTO de(Cliente cliente) {
@@ -19,6 +21,8 @@ public record ClienteResponseDTO(
                 cliente.getNome(),
                 cliente.getEmail(),
                 cliente.getTelefone(),
+                cliente.getDocumento(),
+                cliente.getPreferencias(),
                 cliente.getDataCadastro());
     }
 }
