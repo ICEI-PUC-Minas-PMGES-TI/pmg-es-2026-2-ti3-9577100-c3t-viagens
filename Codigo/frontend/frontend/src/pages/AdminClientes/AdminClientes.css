@@ -70,3 +70,48 @@
     width: 100%;
   }
 }
+
+.admin-clientes__historico {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-line);
+}
+
+.admin-clientes__historico h4 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--color-ink);
+}
+
+.admin-clientes__historico h5 {
+  margin: 14px 0 6px;
+  font-size: 13px;
+  color: var(--color-slate);
+}
+
+.admin-clientes__historico-vazio {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-slate);
+}
+
+.admin-clientes__historico-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-clientes__historico-lista li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--color-slate);
+}
+
+.admin-clientes__historico-lista strong {
+  color: var(--color-ink);
+}

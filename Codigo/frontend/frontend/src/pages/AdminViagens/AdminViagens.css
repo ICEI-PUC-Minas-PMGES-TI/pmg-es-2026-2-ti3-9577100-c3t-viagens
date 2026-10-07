@@ -1,0 +1,112 @@
+/*
+ * O cartão da tabela vem do ChartCard e a casca da página do AdminLayout —
+ * aqui ficam só as ações da tabela (Atualizar / Excluir) e os modais de
+ * atualização e exclusão.
+ */
+
+.admin-viagens__row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.admin-viagens__row-action {
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.admin-viagens__row-action:hover {
+  background: var(--color-navy-900);
+  color: var(--color-white);
+}
+
+.admin-viagens__row-action--danger {
+  color: var(--chart-negative);
+  background: #fbe5e3;
+}
+
+.admin-viagens__row-action--danger:hover {
+  background: var(--chart-negative);
+  color: var(--color-white);
+}
+
+.admin-viagens__sem-acoes {
+  color: var(--color-slate);
+}
+
+/* Aviso de sucesso após atualizar/excluir */
+
+.admin-viagens__notice {
+  margin-bottom: 16px;
+  padding: 14px 18px;
+  font-size: 13.5px;
+  color: var(--chart-positive);
+  background: #e1f3e7;
+  border: 1px solid rgba(28, 122, 62, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+/* Modal de atualização (o modal base tem 460px; este precisa de mais largura) */
+
+.admin-modal:has(.admin-viagens__modal-form) {
+  max-width: 640px;
+}
+
+.admin-viagens__modal-cliente {
+  font-size: 13.5px;
+  color: var(--color-slate);
+}
+
+.admin-viagens__modal-cliente strong {
+  color: var(--color-navy-900);
+}
+
+.admin-viagens__modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.admin-modal__field select {
+  width: 100%;
+  padding: 11px 13px;
+  font-family: inherit;
+  font-size: 14.5px;
+  color: var(--color-ink);
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  appearance: auto;
+}
+
+.admin-modal__field select:hover {
+  border-color: var(--color-blue-600);
+}
+
+.admin-modal__field select[aria-invalid='true'] {
+  border-color: var(--chart-negative);
+}
+
+.admin-viagens__modal-form {
+  padding-bottom: 8px;
+}
+
+.admin-viagens__btn-danger {
+  background: var(--chart-negative);
+}
+
+.admin-viagens__btn-danger:hover {
+  background: #8f1e18;
+}
+
+@media (max-width: 720px) {
+  .admin-viagens__modal-grid {
+    grid-template-columns: 1fr;
+  }
+}

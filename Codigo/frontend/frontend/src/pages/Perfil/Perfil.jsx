@@ -3,7 +3,7 @@ import ClienteLayout from '../../components/Cliente/ClienteLayout/ClienteLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import { buscarClientePorId, atualizarCliente } from '../../services/clientes'
 import { getClienteId, getClienteNome, iniciarSessao } from '../../services/sessao'
-import { formatDateTime } from '../../utils/format'
+import { apenasDigitos, cpfValido, formatCpf, formatDateTime } from '../../utils/format'
 import './Perfil.css'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -13,6 +13,8 @@ function formInicialDe(cliente) {
     nome: cliente?.nome ?? '',
     email: cliente?.email ?? '',
     telefone: cliente?.telefone ?? '',
+    documento: formatCpf(cliente?.documento),
+    preferencias: cliente?.preferencias ?? '',
     senha: '',
     confirmarSenha: '',
   }
@@ -32,6 +34,14 @@ function validar(form) {
     erros.email = 'Informe o e-mail.'
   } else if (!EMAIL_REGEX.test(form.email.trim())) {
     erros.email = 'Informe um e-mail válido.'
+  }
+
+  if (form.documento.trim() && !cpfValido(form.documento)) {
+    erros.documento = 'Informe um CPF válido.'
+  }
+
+  if (form.preferencias.trim().length > 500) {
+    erros.preferencias = 'As preferências devem ter no máximo 500 caracteres.'
   }
 
   if (form.senha || form.confirmarSenha) {
@@ -135,6 +145,9 @@ function Perfil() {
         nome: form.nome.trim(),
         email: form.email.trim(),
         telefone: form.telefone.trim() || null,
+        // O PUT regrava estes campos: sempre enviar o valor atual, senão o backend os limpa.
+        documento: apenasDigitos(form.documento) || null,
+        preferencias: form.preferencias.trim() || null,
         senha: form.senha || null,
       })
 
@@ -222,6 +235,49 @@ function Perfil() {
 
             <div className="perfil__row">
               <div className="perfil__field">
+                <label htmlFor="perfil-documento">
+                  CPF <span className="perfil__optional">(opcional)</span>
+                </label>
+                <input
+                  id="perfil-documento"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={14}
+                  value={form.documento}
+                  onChange={alterarCampo('documento')}
+                  aria-invalid={Boolean(erros.documento)}
+                  aria-describedby={erros.documento ? 'perfil-erro-documento' : undefined}
+                />
+                {erros.documento && (
+                  <span className="perfil__error" id="perfil-erro-documento">
+                    {erros.documento}
+                  </span>
+                )}
+              </div>
+
+              <div className="perfil__field">
+                <label htmlFor="perfil-preferencias">
+                  Preferências de viagem <span className="perfil__optional">(opcional)</span>
+                </label>
+                <input
+                  id="perfil-preferencias"
+                  type="text"
+                  maxLength={500}
+                  value={form.preferencias}
+                  onChange={alterarCampo('preferencias')}
+                  aria-invalid={Boolean(erros.preferencias)}
+                  aria-describedby={erros.preferencias ? 'perfil-erro-preferencias' : undefined}
+                />
+                {erros.preferencias && (
+                  <span className="perfil__error" id="perfil-erro-preferencias">
+                    {erros.preferencias}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="perfil__row">
+              <div className="perfil__field">
                 <label htmlFor="perfil-senha">
                   Nova senha <span className="perfil__optional">(opcional)</span>
                 </label>
@@ -290,6 +346,14 @@ function Perfil() {
             <div className="perfil__detail-row">
               <span>Telefone</span>
               <strong>{cliente.telefone || '—'}</strong>
+            </div>
+            <div className="perfil__detail-row">
+              <span>CPF</span>
+              <strong>{formatCpf(cliente.documento) || '—'}</strong>
+            </div>
+            <div className="perfil__detail-row">
+              <span>Preferências de viagem</span>
+              <strong>{cliente.preferencias || '—'}</strong>
             </div>
             <div className="perfil__detail-row">
               <span>Cliente desde</span>

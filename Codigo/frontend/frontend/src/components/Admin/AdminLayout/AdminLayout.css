@@ -1,3 +1,4 @@
+
 .admin {
   --admin-bg: #f2f5f8;
   --admin-sidebar-w: 248px;
@@ -113,6 +114,53 @@
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
   color: rgba(255, 255, 255, 0.55);
+}
+
+.admin__nav-item--group {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+}
+
+.admin__nav-item--group.is-active {
+  background: transparent;
+}
+
+.admin__nav-chevron {
+  display: inline-flex;
+  margin-left: auto;
+  transition: transform 0.2s var(--ease);
+}
+
+.admin__nav-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+/* ---------- Submenu de seção ---------- */
+
+.admin__subnav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+.admin__subnav-item {
+  padding: 8px 12px;
+  font-size: 13.5px;
+}
+
+.admin__subnav-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.admin__subnav-item .ui-sidebar-link__icon {
+  width: 18px;
 }
 
 .admin__account {

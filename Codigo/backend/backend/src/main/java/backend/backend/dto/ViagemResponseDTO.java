@@ -1,6 +1,7 @@
 package backend.backend.dto;
 
 import backend.backend.enums.ModalTransporte;
+import backend.backend.enums.StatusViagem;
 import backend.backend.model.Viagem;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -8,7 +9,10 @@ import java.time.LocalDateTime;
 
 /**
  * Representacao da viagem/reserva devolvida pela API, para nao expor a
- * entidade diretamente.
+ * entidade diretamente. O status e o ultimo campo e nunca vem nulo.
+ *
+ * Quando o UC13 (Fornecedores) existir, um fornecedorId pode ser acrescentado aqui,
+ * mantendo fornecedorNome.
  */
 public record ViagemResponseDTO(
         Long id,
@@ -20,7 +24,8 @@ public record ViagemResponseDTO(
         String companhia,
         String fornecedorNome,
         BigDecimal valor,
-        LocalDateTime criadaEm) {
+        LocalDateTime criadaEm,
+        StatusViagem status) {
 
     public static ViagemResponseDTO de(Viagem viagem) {
         return new ViagemResponseDTO(
@@ -33,6 +38,7 @@ public record ViagemResponseDTO(
                 viagem.getCompanhia(),
                 viagem.getFornecedorNome(),
                 viagem.getValor(),
-                viagem.getCriadaEm());
+                viagem.getCriadaEm(),
+                viagem.getStatus());
     }
 }
