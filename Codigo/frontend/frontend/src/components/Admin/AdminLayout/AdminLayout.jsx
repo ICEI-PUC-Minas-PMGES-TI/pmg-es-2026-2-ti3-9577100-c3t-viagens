@@ -104,6 +104,16 @@ function IconTicket() {
   )
 }
 
+function IconGlobe() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M3.5 12h17" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5S9.6 5.8 12 3.5Z" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  )
+}
+
 function IconLogout() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -136,6 +146,7 @@ const NAV_ITEMS = [
   },
   { key: 'solicitacoes', label: 'Solicitações', to: '/admin/reservas/solicitacoes', icon: <IconInbox /> },
   { key: 'vouchers', label: 'Vouchers', to: '/admin/reservas/vouchers', icon: <IconTicket /> },
+  { key: 'destinos', label: 'Destinos', to: '/admin/destinos', icon: <IconGlobe /> },
   { key: 'financeiro', label: 'Financeiro', icon: <IconWallet /> },
   { key: 'fornecedores', label: 'Fornecedores', icon: <IconBuilding /> },
   { key: 'configuracoes', label: 'Configurações', icon: <IconSettings /> },

@@ -31,6 +31,7 @@
 }
 
 .admin-vouchers__action {
+  border: none;
   padding: 5px 11px;
   font-size: 12px;
   font-weight: 600;
