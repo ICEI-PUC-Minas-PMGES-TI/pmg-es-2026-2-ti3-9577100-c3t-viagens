@@ -4,9 +4,10 @@ import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
+import Modal from '../../components/Admin/Modal/Modal'
 import DestinoAutocomplete from '../../components/BookingRequest/DestinoAutocomplete'
 import { listarClientes } from '../../services/clientes'
-import { cadastrarViagem, listarViagens } from '../../services/viagens'
+import { atualizarViagem, cadastrarViagem, cancelarViagem, listarViagens } from '../../services/viagens'
 import { formatCurrencyCents } from '../../utils/format'
 import './AdminReservaNova.css'
 
@@ -40,10 +41,16 @@ function hoje() {
   return new Date().toISOString().slice(0, 10)
 }
 
-function validar(form, clienteSelecionado) {
+/**
+ * Validação do formulário. Na edição (`idaOriginal` informada), a regra "ida não pode ser
+ * anterior a hoje" só vale se a data de ida foi alterada (mesma regra do backend), e o
+ * cliente não é exigido porque não pode ser trocado.
+ */
+function validar(form, clienteSelecionado, idaOriginal = null) {
   const erros = {}
+  const edicao = idaOriginal !== null
 
-  if (!clienteSelecionado) {
+  if (!edicao && !clienteSelecionado) {
     erros.clienteId = 'Selecione o cliente da viagem.'
   }
 
@@ -55,7 +62,7 @@ function validar(form, clienteSelecionado) {
 
   if (!form.dataIda) {
     erros.dataIda = 'Informe a data de ida.'
-  } else if (form.dataIda < hoje()) {
+  } else if (form.dataIda < hoje() && !(edicao && form.dataIda === idaOriginal)) {
     erros.dataIda = 'A data de ida não pode ser anterior a hoje.'
   }
 
@@ -119,6 +126,18 @@ function AdminReservaNova() {
   const [carregandoViagens, setCarregandoViagens] = useState(true)
   const [erroViagens, setErroViagens] = useState('')
 
+  // Edição (modal de atualizar) e exclusão (modal de confirmação) de viagens.
+  const [viagemEditando, setViagemEditando] = useState(null)
+  const [formEdicao, setFormEdicao] = useState(FORM_INICIAL)
+  const [errosEdicao, setErrosEdicao] = useState({})
+  const [erroEdicao, setErroEdicao] = useState('')
+  const [salvando, setSalvando] = useState(false)
+
+  const [viagemExcluindo, setViagemExcluindo] = useState(null)
+  const [erroExcluir, setErroExcluir] = useState('')
+  const [excluindo, setExcluindo] = useState(false)
+  const [avisoTabela, setAvisoTabela] = useState('')
+
   async function carregarViagens() {
     try {
       const dados = await listarViagens()
@@ -129,6 +148,101 @@ function AdminReservaNova() {
       setErroViagens(erro.message)
     } finally {
       setCarregandoViagens(false)
+    }
+  }
+
+  function abrirEditar(viagem) {
+    setViagemEditando(viagem)
+    setFormEdicao({
+      destino: viagem.destino ?? '',
+      dataIda: viagem.dataIda ?? '',
+      dataVolta: viagem.dataVolta ?? '',
+      modalTransporte: viagem.modalTransporte ?? '',
+      companhia: viagem.companhia ?? '',
+      fornecedorNome: viagem.fornecedorNome ?? '',
+      valor: viagem.valor != null ? String(viagem.valor) : '',
+    })
+    setErrosEdicao({})
+    setErroEdicao('')
+    setAvisoTabela('')
+  }
+
+  function fecharEditar() {
+    if (salvando) return
+    setViagemEditando(null)
+  }
+
+  const alterarCampoEdicao = (campo) => (event) => {
+    const { value } = event.target
+    setFormEdicao((atual) => ({ ...atual, [campo]: value }))
+    setErrosEdicao((atual) => ({ ...atual, [campo]: undefined }))
+  }
+
+  const alterarDestinoEdicao = (valor) => {
+    setFormEdicao((atual) => ({ ...atual, destino: valor }))
+    setErrosEdicao((atual) => ({ ...atual, destino: undefined }))
+  }
+
+  async function salvarEdicao(event) {
+    event.preventDefault()
+    setErroEdicao('')
+
+    const errosEncontrados = validar(formEdicao, null, viagemEditando.dataIda ?? '')
+    if (Object.keys(errosEncontrados).length > 0) {
+      setErrosEdicao(errosEncontrados)
+      return
+    }
+
+    setSalvando(true)
+    try {
+      const atualizada = await atualizarViagem(viagemEditando.id, {
+        clienteId: viagemEditando.clienteId,
+        destino: formEdicao.destino.trim(),
+        dataIda: formEdicao.dataIda,
+        dataVolta: formEdicao.dataVolta || null,
+        modalTransporte: formEdicao.modalTransporte,
+        companhia: formEdicao.companhia.trim(),
+        fornecedorNome: formEdicao.fornecedorNome.trim(),
+        valor: Number(formEdicao.valor),
+      })
+      setViagens((atual) => atual.map((v) => (v.id === atualizada.id ? atualizada : v)))
+      setAvisoTabela(`A viagem #${atualizada.id} para ${atualizada.destino} foi atualizada.`)
+      setViagemEditando(null)
+    } catch (erro) {
+      if (erro.campo) {
+        setErrosEdicao({ [erro.campo]: erro.message })
+      } else {
+        setErroEdicao(erro.message)
+      }
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  function abrirExcluir(viagem) {
+    setViagemExcluindo(viagem)
+    setErroExcluir('')
+    setAvisoTabela('')
+  }
+
+  function fecharExcluir() {
+    if (excluindo) return
+    setViagemExcluindo(null)
+  }
+
+  async function confirmarExclusao() {
+    setExcluindo(true)
+    setErroExcluir('')
+    try {
+      // O backend não tem DELETE: "excluir" cancela a viagem (status CANCELADA).
+      const cancelada = await cancelarViagem(viagemExcluindo.id)
+      setViagens((atual) => atual.map((v) => (v.id === cancelada.id ? cancelada : v)))
+      setAvisoTabela(`A viagem #${cancelada.id} para ${cancelada.destino} foi excluída (cancelada).`)
+      setViagemExcluindo(null)
+    } catch (erro) {
+      setErroExcluir(erro.message)
+    } finally {
+      setExcluindo(false)
     }
   }
 
@@ -180,6 +294,38 @@ function AdminReservaNova() {
       { key: 'companhia', label: 'Companhia' },
       { key: 'fornecedorNome', label: 'Fornecedor' },
       { key: 'valor', label: 'Valor', align: 'right', render: (row) => formatCurrencyCents(row.valor) },
+      {
+        key: 'status',
+        label: 'Status',
+        render: (row) =>
+          row.status === 'CANCELADA' ? (
+            <Badge tone="cancelada">Cancelada</Badge>
+          ) : (
+            <Badge tone="confirmada">Confirmada</Badge>
+          ),
+      },
+      {
+        key: 'acoes',
+        label: 'Ações',
+        align: 'right',
+        render: (row) =>
+          row.status === 'CANCELADA' ? (
+            <span className="reserva-nova__sem-acoes">—</span>
+          ) : (
+            <div className="reserva-nova__row-actions">
+              <button type="button" className="reserva-nova__row-action" onClick={() => abrirEditar(row)}>
+                Atualizar
+              </button>
+              <button
+                type="button"
+                className="reserva-nova__row-action reserva-nova__row-action--danger"
+                onClick={() => abrirExcluir(row)}
+              >
+                Excluir
+              </button>
+            </div>
+          ),
+      },
     ],
     [nomePorClienteId],
   )
@@ -495,6 +641,11 @@ function AdminReservaNova() {
           title="Viagens cadastradas"
           subtitle={carregandoViagens ? 'Carregando...' : `${viagens.length} viagem(ns) registrada(s)`}
         >
+          {avisoTabela && (
+            <p className="reserva-nova__notice reserva-nova__notice--tabela" role="status">
+              {avisoTabela}
+            </p>
+          )}
           {erroViagens && (
             <p className="admin-dashboard__error">Não foi possível carregar as viagens: {erroViagens}</p>
           )}
@@ -507,6 +658,177 @@ function AdminReservaNova() {
           )}
         </ChartCard>
       </div>
+
+      {viagemEditando && (
+        <Modal
+          title={`Atualizar viagem #${viagemEditando.id}`}
+          onClose={fecharEditar}
+          footer={
+            <>
+              <button type="button" className="btn btn--outline" onClick={fecharEditar} disabled={salvando}>
+                Cancelar
+              </button>
+              <button type="submit" form="form-editar-viagem" className="btn btn--primary" disabled={salvando}>
+                {salvando ? 'Salvando...' : 'Salvar alterações'}
+              </button>
+            </>
+          }
+        >
+          <form id="form-editar-viagem" className="admin-modal__form reserva-nova__modal-form" onSubmit={salvarEdicao} noValidate>
+            <p className="reserva-nova__modal-cliente">
+              Cliente: <strong>{nomePorClienteId[viagemEditando.clienteId] ?? `Cliente #${viagemEditando.clienteId}`}</strong>
+            </p>
+
+            <div className="admin-modal__field">
+              <label htmlFor="edit-destino">Destino</label>
+              <DestinoAutocomplete
+                id="edit-destino"
+                placeholder="Busque um lugar. Ex.: Santiago, Paris"
+                value={formEdicao.destino}
+                onChange={alterarDestinoEdicao}
+                invalid={Boolean(errosEdicao.destino)}
+                describedBy={errosEdicao.destino ? 'edit-erro-destino' : undefined}
+              />
+              {errosEdicao.destino && (
+                <span className="admin-modal__error" id="edit-erro-destino">
+                  {errosEdicao.destino}
+                </span>
+              )}
+            </div>
+
+            <div className="reserva-nova__modal-grid">
+              <div className="admin-modal__field">
+                <label htmlFor="edit-dataIda">Data de ida</label>
+                <input
+                  id="edit-dataIda"
+                  type="date"
+                  value={formEdicao.dataIda}
+                  onChange={alterarCampoEdicao('dataIda')}
+                  aria-invalid={Boolean(errosEdicao.dataIda)}
+                />
+                {errosEdicao.dataIda && <span className="admin-modal__error">{errosEdicao.dataIda}</span>}
+              </div>
+
+              <div className="admin-modal__field">
+                <label htmlFor="edit-dataVolta">
+                  Data de volta <span className="admin-modal__optional">(opcional)</span>
+                </label>
+                <input
+                  id="edit-dataVolta"
+                  type="date"
+                  min={formEdicao.dataIda || undefined}
+                  value={formEdicao.dataVolta}
+                  onChange={alterarCampoEdicao('dataVolta')}
+                  aria-invalid={Boolean(errosEdicao.dataVolta)}
+                />
+                {errosEdicao.dataVolta && <span className="admin-modal__error">{errosEdicao.dataVolta}</span>}
+              </div>
+
+              <div className="admin-modal__field">
+                <label htmlFor="edit-modalTransporte">Modal de transporte</label>
+                <select
+                  id="edit-modalTransporte"
+                  value={formEdicao.modalTransporte}
+                  onChange={alterarCampoEdicao('modalTransporte')}
+                  aria-invalid={Boolean(errosEdicao.modalTransporte)}
+                >
+                  <option value="">Selecione...</option>
+                  {MODALIDADES.map((modalidade) => (
+                    <option key={modalidade.value} value={modalidade.value}>
+                      {modalidade.label}
+                    </option>
+                  ))}
+                </select>
+                {errosEdicao.modalTransporte && (
+                  <span className="admin-modal__error">{errosEdicao.modalTransporte}</span>
+                )}
+              </div>
+
+              <div className="admin-modal__field">
+                <label htmlFor="edit-companhia">Companhia</label>
+                <input
+                  id="edit-companhia"
+                  type="text"
+                  maxLength={120}
+                  value={formEdicao.companhia}
+                  onChange={alterarCampoEdicao('companhia')}
+                  aria-invalid={Boolean(errosEdicao.companhia)}
+                />
+                {errosEdicao.companhia && <span className="admin-modal__error">{errosEdicao.companhia}</span>}
+              </div>
+
+              <div className="admin-modal__field">
+                <label htmlFor="edit-fornecedorNome">Fornecedor/Consolidadora</label>
+                <input
+                  id="edit-fornecedorNome"
+                  type="text"
+                  maxLength={150}
+                  value={formEdicao.fornecedorNome}
+                  onChange={alterarCampoEdicao('fornecedorNome')}
+                  aria-invalid={Boolean(errosEdicao.fornecedorNome)}
+                />
+                {errosEdicao.fornecedorNome && (
+                  <span className="admin-modal__error">{errosEdicao.fornecedorNome}</span>
+                )}
+              </div>
+
+              <div className="admin-modal__field">
+                <label htmlFor="edit-valor">Valor final (R$)</label>
+                <input
+                  id="edit-valor"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={formEdicao.valor}
+                  onChange={alterarCampoEdicao('valor')}
+                  aria-invalid={Boolean(errosEdicao.valor)}
+                />
+                {errosEdicao.valor && <span className="admin-modal__error">{errosEdicao.valor}</span>}
+              </div>
+            </div>
+
+            {erroEdicao && (
+              <p className="admin-modal__error admin-modal__error--form" role="alert">
+                {erroEdicao}
+              </p>
+            )}
+          </form>
+        </Modal>
+      )}
+
+      {viagemExcluindo && (
+        <Modal
+          title="Excluir viagem"
+          onClose={fecharExcluir}
+          footer={
+            <>
+              <button type="button" className="btn btn--outline" onClick={fecharExcluir} disabled={excluindo}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn btn--primary reserva-nova__btn-danger"
+                onClick={confirmarExclusao}
+                disabled={excluindo}
+              >
+                {excluindo ? 'Excluindo...' : 'Excluir viagem'}
+              </button>
+            </>
+          }
+        >
+          <p className="admin-modal__warning">
+            Tem certeza de que deseja excluir a viagem <strong>#{viagemExcluindo.id}</strong> para{' '}
+            <strong>{viagemExcluindo.destino}</strong> (
+            {nomePorClienteId[viagemExcluindo.clienteId] ?? `Cliente #${viagemExcluindo.clienteId}`})? Ela será marcada
+            como cancelada e permanecerá no histórico do cliente. Essa ação não pode ser desfeita.
+          </p>
+          {erroExcluir && (
+            <p className="admin-modal__error admin-modal__error--form" style={{ marginTop: 12 }} role="alert">
+              {erroExcluir}
+            </p>
+          )}
+        </Modal>
+      )}
     </AdminLayout>
   )
 }
