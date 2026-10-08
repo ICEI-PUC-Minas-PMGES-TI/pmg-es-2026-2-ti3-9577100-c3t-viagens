@@ -4,9 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import backend.backend.dto.ViagemRequestDTO;
@@ -22,6 +24,7 @@ import java.time.LocalDate;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 /**
  * Testes unitarios (sem Spring/banco) do cadastro, edicao e cancelamento de viagem (UC03).
@@ -32,14 +35,23 @@ class ViagemServiceTest {
 
     private ViagemRepository repository;
     private ClienteService clienteService;
+    private VoucherService voucherService;
     private ViagemService service;
 
     @BeforeEach
     void preparar() {
         repository = mock(ViagemRepository.class);
         clienteService = mock(ClienteService.class);
-        when(repository.save(any(Viagem.class))).thenAnswer(inv -> inv.getArgument(0));
-        service = new ViagemService(repository, clienteService);
+        voucherService = mock(VoucherService.class);
+        // Simula o banco: a viagem salva ganha um id.
+        when(repository.save(any(Viagem.class))).thenAnswer(inv -> {
+            Viagem viagem = inv.getArgument(0);
+            if (viagem.getId() == null) {
+                viagem.setId(10L);
+            }
+            return viagem;
+        });
+        service = new ViagemService(repository, clienteService, voucherService);
     }
 
     private ViagemRequestDTO pedido(Long clienteId, LocalDate ida, LocalDate volta, BigDecimal valor) {
@@ -82,7 +94,40 @@ class ViagemServiceTest {
     }
 
     @Test
-    void cadastroRejeitaDadosInvalidos() {
+    void cadastroEmiteOVoucherDepoisDeSalvarAViagem() {
+        Viagem salva = service.cadastrar(pedidoValido());
+
+        InOrder ordem = inOrder(repository, voucherService);
+        ordem.verify(repository).save(any(Viagem.class));
+        ordem.verify(voucherService).emitirAutomatico(10L);
+        assertEquals(10L, salva.getId());
+        assertEquals(StatusViagem.CONFIRMADA, salva.getStatus());
+    }
+
+    @Test
+    void cadastroInvalidoOuComClienteInexistenteNaoEmiteVoucher() {
+        assertThrows(ValidacaoException.class, () ->
+                service.cadastrar(pedido(CLIENTE, LocalDate.now().minusDays(1), null, BigDecimal.TEN)));
+
+        when(clienteService.buscarPorId(CLIENTE)).thenThrow(new RecursoNaoEncontradoException("Cliente não encontrado."));
+        assertThrows(RecursoNaoEncontradoException.class, () -> service.cadastrar(pedidoValido()));
+
+        verifyNoInteractions(voucherService);
+    }
+
+    @Test
+    void editarECancelarNaoEmitemVoucher() {
+        Viagem viagem = existente(StatusViagem.CONFIRMADA, LocalDate.now().plusDays(10));
+        when(repository.findById(5L)).thenReturn(Optional.of(viagem));
+
+        service.atualizar(5L, pedidoValido());
+        service.cancelar(5L);
+
+        verifyNoInteractions(voucherService);
+    }
+
+    @Test
+    void cadastroDeDadosInvalidosRejeitaAntesDeSalvar() {
         LocalDate hoje = LocalDate.now();
 
         assertEquals("dataIda", campoDoErro(() ->

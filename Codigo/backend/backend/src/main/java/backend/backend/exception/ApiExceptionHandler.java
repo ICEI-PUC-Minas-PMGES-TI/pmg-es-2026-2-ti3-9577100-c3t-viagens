@@ -14,6 +14,15 @@ public class ApiExceptionHandler {
         return ResponseEntity.badRequest().body(new ErroResposta(ex.getCampo(), ex.getMessage()));
     }
 
+    /**
+     * Recurso inexistente (cliente, viagem, solicitacao etc.): 404 em vez de 500. Alguns
+     * controllers tem um handler local equivalente, que tem precedencia e pode ser removido.
+     */
+    @ExceptionHandler(RecursoNaoEncontradoException.class)
+    public ResponseEntity<ErroResposta> tratarNaoEncontrado(RecursoNaoEncontradoException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErroResposta(null, ex.getMessage()));
+    }
+
     /** Corpo JSON malformado ou data fora do formato aaaa-MM-dd. */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErroResposta> tratarCorpoInvalido(HttpMessageNotReadableException ex) {
