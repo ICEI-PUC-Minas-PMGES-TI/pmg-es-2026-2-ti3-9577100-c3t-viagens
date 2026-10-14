@@ -4,7 +4,8 @@ import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import { listarViagensDoCliente } from '../../services/viagens'
-import { listarVouchersDoCliente, urlDocumentoVoucher } from '../../services/vouchers'
+import BotaoVoucherPdf from '../../components/Cliente/BotaoVoucherPdf/BotaoVoucherPdf'
+import { listarVouchersDoCliente } from '../../services/vouchers'
 import { getClienteId, getClienteNome } from '../../services/sessao'
 import { formatCurrencyCents, formatDate } from '../../utils/format'
 import { MODAL_LABEL } from '../../utils/viagem'
@@ -112,14 +113,7 @@ function MinhasViagens() {
           )
         }
         return (
-          <a
-            className="minhas-viagens__baixar"
-            href={urlDocumentoVoucher(row.voucher.id, clienteId)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Baixar voucher
-          </a>
+          <BotaoVoucherPdf voucher={row.voucher} viagem={row} passageiro={nome} />
         )
       },
     },

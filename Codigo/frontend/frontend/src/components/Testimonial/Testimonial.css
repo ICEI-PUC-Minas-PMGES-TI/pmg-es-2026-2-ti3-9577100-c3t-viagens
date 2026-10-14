@@ -223,3 +223,37 @@
     margin-bottom: 40px;
   }
 }
+
+.testimonial__google {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 8px 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-white);
+  font-size: 13.5px;
+  color: var(--color-slate);
+  text-decoration: none;
+  transition: border-color 0.25s ease;
+}
+
+.testimonial__google:hover {
+  border-color: var(--color-blue-600);
+}
+
+.testimonial__google strong {
+  font-size: 15px;
+  color: var(--color-navy-900);
+}
+
+.testimonial__avatar {
+  overflow: hidden;
+}
+
+.testimonial__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
