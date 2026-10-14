@@ -10,7 +10,7 @@ import java.time.LocalDate;
  */
 public record ViagemRequestDTO(
         Long clienteId,
-        String destino,
+        String destino,      
         LocalDate dataIda,
         LocalDate dataVolta,
         ModalTransporte modalTransporte,
