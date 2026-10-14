@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom'
-import { estaAutenticado } from '../../../services/sessao'
+import { Link, useNavigate } from 'react-router-dom'
+import { encerrarSessao, estaAutenticado } from '../../../services/sessao'
 import { Sidebar, SidebarBody, SidebarLink, SidebarFade } from '../../ui/Sidebar/Sidebar'
 import '../../Admin/AdminLayout/AdminLayout.css'
 import './ClienteLayout.css'
@@ -44,6 +44,15 @@ function IconLogin() {
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
       <path d="M14 4.5h4.5A1.5 1.5 0 0 1 20 6v12a1.5 1.5 0 0 1-1.5 1.5H14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       <path d="M4 12h10M10.5 8.5 14 12l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function IconLogout() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path d="M10 4.5H5.5A1.5 1.5 0 0 0 4 6v12a1.5 1.5 0 0 0 1.5 1.5H10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M20 12H10M16.5 8.5 20 12l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }
@@ -145,7 +154,14 @@ function ClienteBrand() {
 }
 
 /** Conteúdo da sidebar, compartilhado entre a versão desktop e a versão mobile (drawer). */
-function ClienteSidebarContent({ navItems, activeKey, tagText, inicial, nome, papel }) {
+function ClienteSidebarContent({ navItems, activeKey, tagText, inicial, nome, papel, autenticado }) {
+  const navigate = useNavigate()
+
+  const sair = () => {
+    encerrarSessao()
+    navigate('/login', { replace: true })
+  }
+
   return (
     <>
       <ClienteBrand />
@@ -176,6 +192,15 @@ function ClienteSidebarContent({ navItems, activeKey, tagText, inicial, nome, pa
           <span>{papel}</span>
         </SidebarFade>
       </div>
+
+      {autenticado && (
+        <button type="button" className="admin__logout" onClick={sair}>
+          <IconLogout />
+          <SidebarFade as="span" values={{ maxWidth: [96, 0] }}>
+            Sair
+          </SidebarFade>
+        </button>
+      )}
     </>
   )
 }
@@ -219,6 +244,7 @@ function ClienteLayout({ nome, activeKey = 'solicitacoes', eyebrow, title, subti
             inicial={inicial}
             nome={primeiroNome || 'Viajante'}
             papel={autenticado ? 'Cliente' : 'Visitante'}
+            autenticado={autenticado}
           />
         </SidebarBody>
       </Sidebar>

@@ -4,6 +4,7 @@ import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import Modal from '../../components/Admin/Modal/Modal'
+import BotaoVoucherPdf from '../../components/Cliente/BotaoVoucherPdf/BotaoVoucherPdf'
 import { listarClientes } from '../../services/clientes'
 import { listarViagens } from '../../services/viagens'
 import { emitirVoucher, listarVouchersPorStatus, reenviarVoucher } from '../../services/vouchers'
@@ -36,8 +37,9 @@ function situacaoDoEnvio(voucher) {
  *
  * O backend exige um filtro de situação para listar, então carregamos as três situações e
  * juntamos. O voucher da API não traz cliente nem destino: cruzamos com as viagens e os
- * clientes pelo viagemId. O download do documento é do cliente (exige o clienteId dele), por
- * isso não há botão de download aqui.
+ * clientes pelo viagemId. O PDF do voucher é gerado no navegador (BotaoVoucherPdf) com os dados
+ * da viagem e o nome do cliente, então o atendente também pode baixá-lo aqui. Voucher de viagem
+ * cancelada não tem download, por isso o botão some.
  */
 function AdminVouchers() {
   const [vouchers, setVouchers] = useState([])
@@ -209,6 +211,7 @@ function AdminVouchers() {
               : undefined
         return (
           <div className="admin-vouchers__row-actions">
+            {!cancelada && <BotaoVoucherPdf voucher={row} viagem={row.viagem} passageiro={row.cliente} />}
             <button
               type="button"
               className="admin-vouchers__action"

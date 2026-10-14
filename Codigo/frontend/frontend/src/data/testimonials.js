@@ -1,37 +1,79 @@
+// ============================================================
+// AVALIAÇÕES DO GOOGLE (manual, grátis, sem API nem backend)
+//
+// Para atualizar: copie novas avaliações do Google Maps e cole em
+// TESTIMONIALS. Para mostrar o selo "X avaliações no Google" com link,
+// preencha GOOGLE_PROFILE (rating, total e url). Se url ficar vazio,
+// o selo não aparece.
+// ============================================================
+
+export const GOOGLE_PROFILE = {
+  rating: null, // ex.: 4.9 (nota média que aparece no Google)
+  total: null, // ex.: 120 (total de avaliações)
+  url: '', // link do perfil no Google Maps ("Compartilhar" > copiar link)
+}
+
 export const TESTIMONIALS = [
   {
-    name: 'Marina Alencar',
-    role: 'Viajante C3T desde 2021',
+    name: 'Renata Williams',
+    role: 'há 1 mês',
     rating: 5,
+    photo: null, // opcional: '/avatars/renata.jpg' (arquivo em public/avatars)
     quote:
-      'Depois de anos organizando viagens sozinha, foi um alívio ter alguém entendendo o que realmente importava para mim. Cada detalhe do roteiro parecia pensado a dedo.',
+      'Como sempre atendimento e profissionalismo sensacionais! Ótimas recomendações, visando sempre os melhores passeios para a nossa família! Amamos!',
   },
   {
-    name: 'Thiago Nunes',
-    role: 'Viajante C3T desde 2021',
+    name: 'Lia Lopes',
+    role: 'há 1 mês',
     rating: 5,
+    photo: null,
     quote:
-      'O que mais me surpreendeu foi o acompanhamento durante a viagem. Tivemos um imprevisto no meio do caminho e a equipe resolveu tudo antes mesmo de eu perceber o problema.',
+      'Adorei Natal, praias lindas, pessoal educado, comida gostosa, paisagem de tirar o fôlego, lugar muito bem estruturado.',
   },
   {
-    name: 'Camila Rezende',
-    role: 'Viajante C3T desde 2019',
+    name: 'Reijane Teixeira',
+    role: 'há 3 meses',
     rating: 5,
+    photo: null,
     quote:
-      'Já tentei montar roteiro por conta própria e nunca ficou tão redondo. Aqui senti que estava falando com gente que realmente conhece os lugares, não só revende pacotes.',
+      'A C3T sempre prestativa. Trabalho impecável. Tudo sobre uma viagem ela resolve com prontidão. Obrigada pelas viagens que já me proporcionou.',
   },
   {
-    name: 'Felipe Duarte',
-    role: 'Viajante C3T desde 2023',
-    rating: 4,
+    name: 'Julibete Vieira',
+    role: 'há 3 meses',
+    rating: 5,
+    photo: null,
     quote:
-      'Recomendo de olhos fechados. O roteiro respeitou nosso ritmo de viagem, sem aquela correria de turismo em massa, e ainda cabia no orçamento que passamos no início.',
+      'Atendimento perfeito, agilidade, preço ótimos. Eu só viajo com a C3T Viagens.',
   },
   {
-    name: 'Renata Prado',
-    role: 'Viajante C3T desde 2022',
+    name: 'Karol Thomaz',
+    role: 'há 3 meses',
     rating: 5,
+    photo: null,
     quote:
-      'Viajei sozinha pela primeira vez em anos e me senti segura do início ao fim. A comunicação foi clara em cada etapa, sem aquela sensação de estar só mais um número.',
+      'Ótima… Sempre muito prestativa e cuidadosa com cada detalhe.',
+  },
+  {
+    name: 'Beatriz Madureira',
+    role: 'há 3 meses',
+    rating: 5,
+    photo: null,
+    quote: 'Maravilhoso! Tudo que é preciso na viagem a C3T resolve.',
+  },
+  {
+    name: 'Fabrício Berger',
+    role: 'há 3 meses',
+    rating: 5,
+    photo: null,
+    quote: 'Atendimento excelente, profissional com muito conhecimento.',
+  },
+  {
+    name: 'Lúcio Moura',
+    role: 'há 5 anos',
+    rating: 5,
+    photo: null,
+    quote:
+      'Já fizemos pelo menos três pacotes com a Fernanda da C3T, ela é muito educada e prestativa, conhece bem vários destinos e sempre nos apresentou excelentes opções de passeios.',
   },
 ]
