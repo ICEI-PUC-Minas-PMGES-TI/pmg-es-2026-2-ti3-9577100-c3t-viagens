@@ -3,7 +3,8 @@ import ClienteLayout from '../../components/Cliente/ClienteLayout/ClienteLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
-import { listarVouchersDoCliente, urlDocumentoVoucher } from '../../services/vouchers'
+import BotaoVoucherPdf from '../../components/Cliente/BotaoVoucherPdf/BotaoVoucherPdf'
+import { listarVouchersDoCliente } from '../../services/vouchers'
 import { listarViagensDoCliente } from '../../services/viagens'
 import { getClienteId, getClienteNome } from '../../services/sessao'
 import { formatDate, formatDateTime } from '../../utils/format'
@@ -21,9 +22,9 @@ function formatarPeriodo(viagem) {
  * aparece aqui, e nenhum status de voo é exibido (RNF1).
  *
  * O voucher da API não traz destino nem datas, então cruzamos com as viagens do cliente
- * (GET /api/viagens?clienteId=) pelo viagemId. O download é um link para o backend: o
- * documento é um HTML anexo. Voucher de viagem cancelada não tem download (o backend
- * responde 400), por isso o link some.
+ * (GET /api/viagens?clienteId=) pelo viagemId. O download é um PDF gerado no navegador
+ * (BotaoVoucherPdf) com os dados do voucher e da viagem. Voucher de viagem cancelada não tem
+ * download, por isso o botão some.
  */
 function Vouchers() {
   const clienteId = getClienteId()
@@ -90,14 +91,7 @@ function Vouchers() {
         }
         return (
           <div className="vouchers__acao">
-            <a
-              className="vouchers__baixar"
-              href={urlDocumentoVoucher(row.id, clienteId)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Baixar voucher
-            </a>
+            <BotaoVoucherPdf voucher={row} viagem={row.viagem} passageiro={nome} />
             {row.statusEnvio === 'ENVIADO' && row.enviadoEm && (
               <span className="vouchers__enviado">Enviado por e-mail em {formatDateTime(row.enviadoEm)}</span>
             )}
