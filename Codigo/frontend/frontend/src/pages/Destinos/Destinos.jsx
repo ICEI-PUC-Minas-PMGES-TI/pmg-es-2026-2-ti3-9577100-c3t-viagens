@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import ClienteLayout from '../../components/Cliente/ClienteLayout/ClienteLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import { buscarConteudoDestino, listarDestinosComConteudo, urlFotoDestino } from '../../services/conteudoDestinos'
@@ -18,21 +18,6 @@ const BLOCOS = [
   { campo: 'dicas', titulo: 'Dicas' },
 ]
 
-/**
- * Página pública de consulta do conteúdo informativo de destinos (UC15): o cliente (ou visitante)
- * escolhe o destino e vê requisitos documentais, vistos e dicas cadastrados pela agência.
- *
- * São três situações diferentes, e a tela não as mistura:
- *  - destino com conteúdo: mostra só os blocos preenchidos;
- *  - destino sem conteúdo (backend responde 404): mostra o aviso e sugere falar com a agência;
- *  - falha ao carregar (rede, 500 etc.): mensagem genérica com "Tentar novamente".
- * O conteúdo é texto puro: aparece como texto (com quebras de linha), nunca como HTML.
- *
- * Fotos: cada destino pode ter uma foto de capa (cadastrada pelo admin). Os destinos ficam num
- * carrossel de cartões (setas, rolagem por toque/trackpad e animação ao passar o mouse); a foto
- * também aparece em destaque no topo do resultado. Sem foto, o cartão usa um fundo em degradê.
- */
-
 function IconSeta({ direcao }) {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -47,7 +32,28 @@ function IconSeta({ direcao }) {
     </svg>
   )
 }
+
+/**
+ * Página pública de consulta do conteúdo informativo de destinos (UC15): o cliente (ou visitante)
+ * escolhe o destino e vê requisitos documentais, vistos e dicas cadastrados pela agência.
+ *
+ * São três situações diferentes, e a tela não as mistura:
+ *  - destino com conteúdo: mostra só os blocos preenchidos;
+ *  - destino sem conteúdo (backend responde 404): mostra o aviso e sugere falar com a agência;
+ *  - falha ao carregar (rede, 500 etc.): mensagem genérica com "Tentar novamente".
+ * O conteúdo é texto puro: aparece como texto (com quebras de linha), nunca como HTML.
+ *
+ * Fotos: cada destino pode ter uma foto de capa (cadastrada pelo admin). Os destinos ficam num
+ * carrossel de cartões (setas, rolagem por toque/trackpad e animação ao passar o mouse); a foto
+ * também aparece em destaque no topo do resultado. Sem foto, o cartão usa um fundo em degradê.
+ *
+ * Link direto: /destinos?destino=Lisboa já abre a consulta desse destino (usado pela vitrine da home).
+ */
+
 function Destinos() {
+  const [searchParams] = useSearchParams()
+  const destinoDaUrl = searchParams.get('destino')
+
   const [destinos, setDestinos] = useState([])
   const [erroLista, setErroLista] = useState(false)
   const [recargaLista, setRecargaLista] = useState(0)
@@ -142,6 +148,14 @@ function Destinos() {
       if (numero === buscaAtual.current) setBuscando(false)
     }
   }
+
+  // Vindo de um link com ?destino=, consulta o destino sozinho e rola até o resultado.
+  useEffect(() => {
+    if (!destinoDaUrl) return
+    rolarAoResultado.current = true
+    setBusca(destinoDaUrl)
+    consultar(destinoDaUrl)
+  }, [destinoDaUrl])
 
   function enviar(event) {
     event.preventDefault()
