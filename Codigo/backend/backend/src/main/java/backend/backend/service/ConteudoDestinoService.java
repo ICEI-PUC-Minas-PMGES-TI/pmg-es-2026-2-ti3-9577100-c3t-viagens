@@ -5,12 +5,14 @@ import backend.backend.exception.RecursoNaoEncontradoException;
 import backend.backend.exception.ValidacaoException;
 import backend.backend.model.ConteudoDestino;
 import backend.backend.repository.ConteudoDestinoRepository;
+import backend.backend.repository.FotoDestinoRepository;
 import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Regras de negocio do conteudo informativo de destinos (UC15).
@@ -39,9 +41,11 @@ public class ConteudoDestinoService {
     static final String MSG_DUPLICADO = "Já existe conteúdo cadastrado para este destino. Edite o cadastro existente.";
 
     private final ConteudoDestinoRepository repository;
+    private final FotoDestinoRepository fotoRepository;
 
-    public ConteudoDestinoService(ConteudoDestinoRepository repository) {
+    public ConteudoDestinoService(ConteudoDestinoRepository repository, FotoDestinoRepository fotoRepository) {
         this.repository = repository;
+        this.fotoRepository = fotoRepository;
     }
 
     public ConteudoDestino cadastrar(ConteudoDestinoRequestDTO dto) {
@@ -91,8 +95,12 @@ public class ConteudoDestinoService {
         return salvar(conteudo);
     }
 
+    /** Apaga o conteudo e a foto de capa, na mesma transacao. */
+    @Transactional
     public void excluir(Long id) {
-        repository.delete(buscarPorId(id));
+        ConteudoDestino conteudo = buscarPorId(id);
+        fotoRepository.deleteById(conteudo.getId());
+        repository.delete(conteudo);
     }
 
     private ConteudoDestino buscarPorId(Long id) {

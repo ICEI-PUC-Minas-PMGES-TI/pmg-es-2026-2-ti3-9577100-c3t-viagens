@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ClienteLayout from '../../components/Cliente/ClienteLayout/ClienteLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
-import { buscarConteudoDestino, listarDestinosComConteudo } from '../../services/conteudoDestinos'
+import { buscarConteudoDestino, listarDestinosComConteudo, urlFotoDestino } from '../../services/conteudoDestinos'
 import { getClienteNome } from '../../services/sessao'
 import { formatDateTime } from '../../utils/format'
 import './Destinos.css'
@@ -27,7 +27,26 @@ const BLOCOS = [
  *  - destino sem conteúdo (backend responde 404): mostra o aviso e sugere falar com a agência;
  *  - falha ao carregar (rede, 500 etc.): mensagem genérica com "Tentar novamente".
  * O conteúdo é texto puro: aparece como texto (com quebras de linha), nunca como HTML.
+ *
+ * Fotos: cada destino pode ter uma foto de capa (cadastrada pelo admin). Os destinos ficam num
+ * carrossel de cartões (setas, rolagem por toque/trackpad e animação ao passar o mouse); a foto
+ * também aparece em destaque no topo do resultado. Sem foto, o cartão usa um fundo em degradê.
  */
+
+function IconSeta({ direcao }) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path
+        d={direcao === 'esquerda' ? 'M14.5 6l-6 6 6 6' : 'M9.5 6l6 6-6 6'}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
 function Destinos() {
   const [destinos, setDestinos] = useState([])
   const [erroLista, setErroLista] = useState(false)
@@ -41,6 +60,43 @@ function Destinos() {
 
   // Descarta respostas antigas quando o usuário faz uma nova busca antes da anterior terminar.
   const buscaAtual = useRef(0)
+
+  // Carrossel: as setas só ficam ativas quando ainda há cartões para o lado.
+  const trilho = useRef(null)
+  const [podeVoltar, setPodeVoltar] = useState(false)
+  const [podeAvancar, setPodeAvancar] = useState(false)
+
+  // Ao clicar num cartão, a página rola até o resultado (que aparece abaixo do carrossel).
+  const resultadoRef = useRef(null)
+  const rolarAoResultado = useRef(false)
+
+  function atualizarSetas() {
+    const el = trilho.current
+    if (!el) return
+    setPodeVoltar(el.scrollLeft > 4)
+    setPodeAvancar(el.scrollLeft + el.clientWidth < el.scrollWidth - 4)
+  }
+
+  function rolar(direcao) {
+    const el = trilho.current
+    if (!el) return
+    el.scrollBy({ left: direcao * el.clientWidth * 0.8, behavior: 'smooth' })
+  }
+
+  useEffect(() => {
+    const el = trilho.current
+    if (!el) return undefined
+    atualizarSetas()
+    const observador = new ResizeObserver(atualizarSetas)
+    observador.observe(el)
+    return () => observador.disconnect()
+  }, [destinos])
+
+  useEffect(() => {
+    if (!rolarAoResultado.current || !resultado || buscando) return
+    rolarAoResultado.current = false
+    resultadoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [resultado, buscando])
 
   useEffect(() => {
     let ativo = true
@@ -93,10 +149,12 @@ function Destinos() {
   }
 
   function escolher(destino) {
+    rolarAoResultado.current = true
     setBusca(destino)
     consultar(destino)
   }
 
+  const destinoAtivo = resultado?.tipo === 'conteudo' ? resultado.dados.destino.toLowerCase() : null
   const blocosPreenchidos = resultado?.tipo === 'conteudo' ? BLOCOS.filter((bloco) => resultado.dados[bloco.campo]) : []
 
   return (
@@ -143,17 +201,72 @@ function Destinos() {
             </button>
           </p>
         )}
-
-        {destinos.length > 0 && (
-          <div className="destinos__chips" role="group" aria-label="Destinos com informações cadastradas">
-            {destinos.map((item) => (
-              <button key={item.id} type="button" className="destinos__chip" onClick={() => escolher(item.destino)}>
-                {item.destino}
-              </button>
-            ))}
-          </div>
-        )}
       </ChartCard>
+
+      {destinos.length > 0 && (
+        <ChartCard
+          title="Explore os destinos"
+          subtitle="Deslize pelos destinos e clique em um para ver os documentos, vistos e dicas."
+          legend={
+            <div className="destinos__setas">
+              <button type="button" className="destinos__seta" onClick={() => rolar(-1)} disabled={!podeVoltar} aria-label="Destinos anteriores">
+                <IconSeta direcao="esquerda" />
+              </button>
+              <button type="button" className="destinos__seta" onClick={() => rolar(1)} disabled={!podeAvancar} aria-label="Próximos destinos">
+                <IconSeta direcao="direita" />
+              </button>
+            </div>
+          }
+        >
+          <div
+            ref={trilho}
+            className="destinos__trilho"
+            role="group"
+            aria-roledescription="carrossel"
+            aria-label="Destinos com informações cadastradas"
+            onScroll={atualizarSetas}
+          >
+            {destinos.map((item, indice) => {
+              const ativo = destinoAtivo === item.destino.toLowerCase()
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`destinos__card${ativo ? ' is-ativo' : ''}`}
+                  style={{ '--i': Math.min(indice, 8) }}
+                  aria-pressed={ativo}
+                  onClick={() => escolher(item.destino)}
+                >
+                  {item.fotoUrl ? (
+                    <img
+                      className="destinos__card-foto"
+                      src={urlFotoDestino(item.fotoUrl)}
+                      alt=""
+                      loading="lazy"
+                      draggable="false"
+                      onError={(event) => {
+                        event.currentTarget.style.display = 'none'
+                      }}
+                    />
+                  ) : (
+                    <span className="destinos__card-inicial" aria-hidden="true">
+                      {item.destino.charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="destinos__card-info">
+                    <span className="destinos__card-nome">{item.destino}</span>
+                    <span className="destinos__card-dica">
+                      {ativo ? 'Exibindo agora' : 'Ver informações'} <span aria-hidden="true">→</span>
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </ChartCard>
+      )}
+
+      <div ref={resultadoRef} className="destinos__ancora" />
 
       {resultado?.tipo === 'vazio' && (
         <p className="destinos__aviso" role="status">
@@ -181,6 +294,18 @@ function Destinos() {
 
       {resultado?.tipo === 'conteudo' && (
         <>
+          {resultado.dados.fotoUrl && (
+            <figure className="destinos__capa">
+              <img
+                src={urlFotoDestino(resultado.dados.fotoUrl)}
+                alt={`Foto de ${resultado.dados.destino}`}
+                onError={(event) => {
+                  event.currentTarget.parentElement.style.display = 'none'
+                }}
+              />
+              <figcaption>{resultado.dados.destino}</figcaption>
+            </figure>
+          )}
           {blocosPreenchidos.map((bloco) => (
             <ChartCard key={bloco.campo} title={bloco.titulo} subtitle={resultado.dados.destino}>
               <p className="destinos__texto">{resultado.dados[bloco.campo]}</p>
