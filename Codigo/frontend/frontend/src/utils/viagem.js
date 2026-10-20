@@ -10,6 +10,9 @@ export const MODALIDADES = [
   { value: 'OUTRO', label: 'Outro' },
 ]
 
+/** value -> label ("AEREO" -> "Aéreo"). */
+export const MODAL_LABEL = Object.fromEntries(MODALIDADES.map((modal) => [modal.value, modal.label]))
+
 export const FORM_INICIAL = {
   destino: '',
   dataIda: '',

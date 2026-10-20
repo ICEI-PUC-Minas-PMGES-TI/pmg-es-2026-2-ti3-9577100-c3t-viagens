@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom'
-import { estaAutenticado } from '../../../services/sessao'
+import { Link, useNavigate } from 'react-router-dom'
+import { encerrarSessao, estaAutenticado } from '../../../services/sessao'
 import { Sidebar, SidebarBody, SidebarLink, SidebarFade } from '../../ui/Sidebar/Sidebar'
 import '../../Admin/AdminLayout/AdminLayout.css'
 import './ClienteLayout.css'
@@ -48,6 +48,15 @@ function IconLogin() {
   )
 }
 
+function IconLogout() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path d="M10 4.5H5.5A1.5 1.5 0 0 0 4 6v12a1.5 1.5 0 0 0 1.5 1.5H10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M20 12H10M16.5 8.5 20 12l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 function IconUserPlus() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -72,17 +81,61 @@ function IconUser() {
   )
 }
 
+function IconTicket() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path
+        d="M4 8.5A1.5 1.5 0 0 1 5.5 7h13A1.5 1.5 0 0 1 20 8.5V10a2 2 0 0 0 0 4v1.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 15.5V14a2 2 0 0 0 0-4V8.5Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="M14.5 7v10" stroke="currentColor" strokeWidth="1.6" strokeDasharray="1.6 2.4" />
+    </svg>
+  )
+}
+
+function IconPlane() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path
+        d="M21 4.2 3.6 10.3c-.8.3-.8 1.3 0 1.6l5.3 1.9 1.9 5.3c.3.8 1.3.8 1.6 0L21 4.2Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="m8.9 13.8 12-9.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function IconGlobe() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M3.5 12h17" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5S9.6 5.8 12 3.5Z" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  )
+}
+
 /* Cliente logado navega pela área do cliente; visitante (a rota /reserva é pública)
    vê os caminhos para entrar ou criar conta. */
 const NAV_CLIENTE = [
   { key: 'solicitacoes', label: 'Minhas solicitações', to: '/area', icon: <IconList /> },
+  { key: 'viagens', label: 'Minhas viagens', to: '/area/viagens', icon: <IconPlane /> },
+  { key: 'vouchers', label: 'Meus vouchers', to: '/area/vouchers', icon: <IconTicket /> },
   { key: 'perfil', label: 'Meu perfil', to: '/area/perfil', icon: <IconUser /> },
   { key: 'reserva', label: 'Solicitar reserva', to: '/reserva', icon: <IconSuitcase /> },
+  { key: 'destinos', label: 'Destinos', to: '/destinos', icon: <IconGlobe /> },
   { key: 'site', label: 'Voltar ao site', to: '/', icon: <IconHome /> },
 ]
 
 const NAV_VISITANTE = [
   { key: 'reserva', label: 'Solicitar reserva', to: '/reserva', icon: <IconSuitcase /> },
+  { key: 'destinos', label: 'Destinos', to: '/destinos', icon: <IconGlobe /> },
   { key: 'login', label: 'Entrar', to: '/login', icon: <IconLogin /> },
   { key: 'cadastro', label: 'Criar conta', to: '/cadastro', icon: <IconUserPlus /> },
   { key: 'site', label: 'Voltar ao site', to: '/', icon: <IconHome /> },
@@ -101,7 +154,14 @@ function ClienteBrand() {
 }
 
 /** Conteúdo da sidebar, compartilhado entre a versão desktop e a versão mobile (drawer). */
-function ClienteSidebarContent({ navItems, activeKey, tagText, inicial, nome, papel }) {
+function ClienteSidebarContent({ navItems, activeKey, tagText, inicial, nome, papel, autenticado }) {
+  const navigate = useNavigate()
+
+  const sair = () => {
+    encerrarSessao()
+    navigate('/login', { replace: true })
+  }
+
   return (
     <>
       <ClienteBrand />
@@ -132,6 +192,15 @@ function ClienteSidebarContent({ navItems, activeKey, tagText, inicial, nome, pa
           <span>{papel}</span>
         </SidebarFade>
       </div>
+
+      {autenticado && (
+        <button type="button" className="admin__logout" onClick={sair}>
+          <IconLogout />
+          <SidebarFade as="span" values={{ maxWidth: [96, 0] }}>
+            Sair
+          </SidebarFade>
+        </button>
+      )}
     </>
   )
 }
@@ -147,7 +216,7 @@ function ClienteSidebarContent({ navItems, activeKey, tagText, inicial, nome, pa
  * com botão de menu que abre um drawer com overlay.
  *
  * Diferente do admin, todos os itens de navegação têm rota implementada.
- * `activeKey` indica o item de menu da página atual ('solicitacoes', 'perfil' ou 'reserva').
+ * `activeKey` indica o item de menu da página atual ('solicitacoes', 'viagens', 'vouchers', 'perfil', 'reserva' ou 'destinos').
  */
 function ClienteLayout({ nome, activeKey = 'solicitacoes', eyebrow, title, subtitle, actions, children }) {
   const autenticado = estaAutenticado()
@@ -175,6 +244,7 @@ function ClienteLayout({ nome, activeKey = 'solicitacoes', eyebrow, title, subti
             inicial={inicial}
             nome={primeiroNome || 'Viajante'}
             papel={autenticado ? 'Cliente' : 'Visitante'}
+            autenticado={autenticado}
           />
         </SidebarBody>
       </Sidebar>

@@ -1,0 +1,50 @@
+/* Botão "Baixar PDF" do voucher (área do cliente). */
+
+.voucher-pdf {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.voucher-pdf__botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+  border: 0;
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.voucher-pdf__botao:hover:not(:disabled) {
+  background: var(--color-navy-900);
+  color: var(--color-white);
+}
+
+.voucher-pdf__botao:focus-visible {
+  outline: 2px solid var(--color-blue-600);
+  outline-offset: 2px;
+}
+
+.voucher-pdf__botao:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.voucher-pdf__erro {
+  font-size: 11.5px;
+  color: #b3261e;
+}
+
+.voucher-pdf__botao--compacto {
+  padding: 5px 11px;
+  font-size: 12px;
+}

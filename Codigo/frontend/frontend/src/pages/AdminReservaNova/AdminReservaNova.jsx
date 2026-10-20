@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import Modal from '../../components/Admin/Modal/Modal'
@@ -14,10 +14,11 @@ import './AdminReservaNova.css'
  * cadastrado (UC03 - Cadastrar Viagem/Reserva), diferente do formulário
  * público de triagem em /reserva (UC04), que qualquer visitante preenche.
  *
- * O cálculo automático de comissão (UC09) e a emissão de voucher (UC06), que
- * o fluxo principal do UC03 inclui, ainda dependem de módulos que não existem
+ * O cálculo automático de comissão (UC09) ainda depende de módulos que não existem
  * no backend (Fornecedores e Financeiro) — por isso "Fornecedor" aqui é só um
- * campo de texto livre, sem cadastro próprio (ver UC13).
+ * campo de texto livre, sem cadastro próprio (ver UC13). O voucher (UC06) é gerado
+ * automaticamente pelo backend ao cadastrar a viagem; ele é acompanhado em
+ * /admin/reservas/vouchers (AdminVouchers).
  *
  * O resultado do cadastro (sucesso ou erro) é exibido em um modal. A listagem das
  * viagens (com atualizar/excluir) fica em /admin/reservas/viagens (AdminViagens).
@@ -380,7 +381,8 @@ function AdminReservaNova() {
             </span>
             <p className="admin-modal__warning">
               A viagem para <strong>{resultado.viagem.destino}</strong> foi registrada com sucesso sob o número{' '}
-              <strong>#{resultado.viagem.id}</strong>.
+              <strong>#{resultado.viagem.id}</strong>. O voucher é gerado automaticamente; acompanhe em{' '}
+              <Link to="/admin/reservas/vouchers">Vouchers</Link>.
             </p>
           </div>
         </Modal>

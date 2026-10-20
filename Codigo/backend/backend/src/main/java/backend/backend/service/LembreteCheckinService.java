@@ -3,6 +3,7 @@ package backend.backend.service;
 import backend.backend.dto.MensagemEnvioDTO;
 import backend.backend.enums.ModalTransporte;
 import backend.backend.enums.StatusLembreteCheckin;
+import backend.backend.enums.StatusViagem;
 import backend.backend.exception.CanalNaoConfiguradoException;
 import backend.backend.model.Cliente;
 import backend.backend.model.LembreteCheckin;
@@ -107,6 +108,10 @@ public class LembreteCheckinService {
 
     private boolean checkinAberto(Viagem viagem, LocalDate hoje) {
         if (viagem.getModalTransporte() != ModalTransporte.AEREO || viagem.getDataIda() == null) {
+            return false;
+        }
+        // Viagem cancelada nao recebe lembrete de check-in.
+        if (viagem.getStatus() == StatusViagem.CANCELADA) {
             return false;
         }
         if (viagem.getDataIda().isBefore(hoje)) {
