@@ -7,7 +7,7 @@ import DestinoAutocomplete from '../../components/BookingRequest/DestinoAutocomp
 import { listarClientes } from '../../services/clientes'
 import { cadastrarViagem } from '../../services/viagens'
 import { buscarSolicitacaoReserva, confirmarSolicitacaoReserva } from '../../services/reservas'
-import { FORM_INICIAL, MODALIDADES, hoje, validar } from '../../utils/viagem'
+import { FORM_INICIAL, MODALIDADES, VALOR_MAXIMO, hoje, validar } from '../../utils/viagem'
 import './AdminReservaNova.css'
 
 /**
@@ -390,6 +390,7 @@ function AdminReservaNova() {
                     type="number"
                     min="0.01"
                     step="0.01"
+                    max={VALOR_MAXIMO}
                     placeholder="0,00"
                     value={form.valor}
                     onChange={alterarCampo('valor')}

@@ -23,6 +23,9 @@ import backend.backend.model.Viagem;
 import backend.backend.repository.ViagemRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -177,7 +180,7 @@ class ViagemServiceTest {
         Viagem salva = service.atualizar(5L, novo);
 
         assertEquals("Lisboa", salva.getDestino());
-        assertEquals(new BigDecimal("3000"), salva.getValor());
+        assertEquals(new BigDecimal("3000.00"), salva.getValor());
         assertEquals(CLIENTE, salva.getClienteId());
         verify(repository).save(viagem);
     }
@@ -190,7 +193,7 @@ class ViagemServiceTest {
 
         // Mesma data de ida (ja no passado): editar outros campos funciona.
         Viagem salva = service.atualizar(5L, pedido(CLIENTE, passada, passada.plusDays(5), new BigDecimal("900")));
-        assertEquals(new BigDecimal("900"), salva.getValor());
+        assertEquals(new BigDecimal("900.00"), salva.getValor());
 
         // Outra data no passado: rejeitada.
         assertEquals("dataIda", campoDoErro(() ->
@@ -270,5 +273,67 @@ class ViagemServiceTest {
         Viagem legada = existente(null, LocalDate.now().plusDays(10));
 
         assertEquals(StatusViagem.CONFIRMADA, ViagemResponseDTO.de(legada).status());
+    }
+
+    @Test
+    void idsInvalidosNaoConsultamNemGravam() {
+        for (Long id : new Long[] {null, 0L, -1L}) {
+            assertEquals("clienteId", campoDoErro(() -> service.cadastrar(
+                    pedido(id, LocalDate.now().plusDays(30), null, BigDecimal.TEN))));
+            assertEquals("id", campoDoErro(() -> service.buscarPorId(id)));
+            assertEquals("clienteId", campoDoErro(() -> service.listarPorCliente(id)));
+        }
+        verifyNoInteractions(clienteService, repository, eventos);
+    }
+
+    @Test
+    void rejeitaFracaoDeCentavoEValorAcimaDaColunaSemSalvarNemEmitir() {
+        for (String valor : new String[] {"0.001", "100.001", "1.0000000000000000001", "9999999999.990000001", "10000000000"}) {
+            assertEquals("valor", campoDoErro(() -> service.cadastrar(
+                    pedido(CLIENTE, LocalDate.now().plusDays(30), null, new BigDecimal(valor)))));
+        }
+        verifyNoInteractions(clienteService, repository, eventos);
+    }
+
+    @Test
+    void aceitaLimitesEGravaCentavosSemArredondar() {
+        for (String valor : new String[] {"0.01", "10.2", "10.2300", "9999999999.99"}) {
+            Viagem salva = service.cadastrar(pedido(CLIENTE, LocalDate.now().plusDays(30), null, new BigDecimal(valor)));
+            assertEquals(new BigDecimal(valor).setScale(2), salva.getValor());
+            assertEquals(2, salva.getValor().scale());
+        }
+    }
+
+    @Test
+    void edicaoComValorInvalidoNaoModificaAViagem() {
+        Viagem viagem = existente(StatusViagem.CONFIRMADA, LocalDate.now().plusDays(10));
+        when(repository.findById(5L)).thenReturn(Optional.of(viagem));
+        for (String valor : new String[] {"0.001", "10000000000"}) {
+            assertEquals("valor", campoDoErro(() -> service.atualizar(5L,
+                    pedido(CLIENTE, LocalDate.now().plusDays(30), null, new BigDecimal(valor)))));
+            assertEquals("Paris", viagem.getDestino());
+            assertEquals(new BigDecimal("1000.00"), viagem.getValor());
+        }
+        verify(repository, never()).save(any());
+        verifyNoInteractions(eventos);
+    }
+
+    @Test
+    void dataComercialEhSaoPauloMesmoQuandoServidorEstaNoDiaSeguinte() {
+        Clock relogio = Clock.fixed(Instant.parse("2026-10-20T02:30:00Z"), ZoneOffset.UTC);
+        ViagemService comRelogio = new ViagemService(repository, clienteService, eventos, relogio);
+        Viagem salva = comRelogio.cadastrar(pedido(CLIENTE, LocalDate.of(2026, 10, 19), null, BigDecimal.TEN));
+        assertEquals(LocalDate.of(2026, 10, 19), salva.getCriadaEm().toLocalDate());
+        assertEquals("dataIda", campoDoErro(() -> comRelogio.cadastrar(
+                pedido(CLIENTE, LocalDate.of(2026, 10, 18), null, BigDecimal.TEN))));
+    }
+
+    @Test
+    void mantemVoltaOpcionalERejeitaAnosForaDoFormatoDaInterface() {
+        service.cadastrar(pedido(CLIENTE, LocalDate.now().plusDays(30), null, BigDecimal.TEN));
+        assertEquals("dataIda", campoDoErro(() -> service.cadastrar(
+                pedido(CLIENTE, LocalDate.of(10000, 1, 1), null, BigDecimal.TEN))));
+        assertEquals("dataVolta", campoDoErro(() -> service.cadastrar(
+                pedido(CLIENTE, LocalDate.now().plusDays(30), LocalDate.of(10000, 1, 1), BigDecimal.TEN))));
     }
 }

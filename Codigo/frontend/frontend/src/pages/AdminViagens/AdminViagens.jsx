@@ -9,7 +9,7 @@ import DestinoAutocomplete from '../../components/BookingRequest/DestinoAutocomp
 import { listarClientes } from '../../services/clientes'
 import { atualizarViagem, cancelarViagem, listarViagens } from '../../services/viagens'
 import { formatCurrencyCents } from '../../utils/format'
-import { FORM_INICIAL, MODALIDADES, validar } from '../../utils/viagem'
+import { FORM_INICIAL, MODALIDADES, VALOR_MAXIMO, validar } from '../../utils/viagem'
 import './AdminViagens.css'
 
 const MODAL_LABEL = Object.fromEntries(MODALIDADES.map((m) => [m.value, m.label]))
@@ -375,6 +375,7 @@ function AdminViagens() {
                   type="number"
                   min="0.01"
                   step="0.01"
+                  max={VALOR_MAXIMO}
                   value={formEdicao.valor}
                   onChange={alterarCampoEdicao('valor')}
                   aria-invalid={Boolean(errosEdicao.valor)}
