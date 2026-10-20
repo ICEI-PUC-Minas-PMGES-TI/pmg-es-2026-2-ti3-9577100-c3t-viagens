@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { solicitacaoAberta } from '../../utils/solicitacao'
 import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
@@ -51,9 +53,10 @@ function criarColunas({ atualizandoId, aoAlterarStatus, aoPedirCancelamento }) {
       align: 'right',
       render: (row) => {
         const ocupado = atualizandoId === row.id
+        if (!solicitacaoAberta(row.status)) return 'Encerrada'
         return (
           <div className="admin-solicitacoes__row-actions">
-            {row.status !== 'EM_ANALISE' && (
+            {row.status === 'PENDENTE' && (
               <button
                 type="button"
                 className="admin-solicitacoes__action"
@@ -63,14 +66,14 @@ function criarColunas({ atualizandoId, aoAlterarStatus, aoPedirCancelamento }) {
                 Em análise
               </button>
             )}
-            <button
-              type="button"
-              className="admin-solicitacoes__action admin-solicitacoes__action--success"
-              disabled={ocupado}
-              onClick={() => aoAlterarStatus(row, 'CONFIRMADA')}
-            >
-              Confirmar
-            </button>
+            {row.status === 'EM_ANALISE' && !ocupado && (
+              <Link
+                className="admin-solicitacoes__action admin-solicitacoes__action--success"
+                to={`/admin/reservas/nova?solicitacaoId=${row.id}`}
+              >
+                Confirmar e cadastrar viagem
+              </Link>
+            )}
             <button
               type="button"
               className="admin-solicitacoes__action admin-solicitacoes__action--danger"
@@ -92,7 +95,7 @@ function criarColunas({ atualizandoId, aoAlterarStatus, aoPedirCancelamento }) {
  * ficavam dentro do dashboard; agora o dashboard só exibe a lista e aponta para cá.
  *
  * A lista vem de GET /api/dashboard/resumo (campo cotacoesPendentes), o mesmo
- * que o dashboard usa, e a mudança de status usa PATCH /api/solicitacoes-reserva/{id}/status.
+ * que o dashboard usa. A confirmacao abre o cadastro da viagem; os demais estados usam PATCH.
  */
 function AdminSolicitacoes() {
   const [solicitacoes, setSolicitacoes] = useState([])

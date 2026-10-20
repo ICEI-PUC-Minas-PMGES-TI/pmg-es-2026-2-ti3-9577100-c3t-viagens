@@ -1,6 +1,8 @@
 package backend.backend.service;
 
 import backend.backend.dto.ViagemRequestDTO;
+import backend.backend.event.ViagemCadastradaEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import backend.backend.enums.StatusViagem;
 import backend.backend.exception.RecursoNaoEncontradoException;
 import backend.backend.exception.ValidacaoException;
@@ -19,11 +21,11 @@ import org.springframework.stereotype.Service;
  *
  * O calculo automatico de comissao (UC09) depende de modulos que ainda nao existem
  * (Fornecedores e Financeiro) e nao e feito aqui. A emissao de voucher (UC06) e automatica:
- * logo depois de gravar a viagem, o cadastro chama VoucherService.emitirAutomatico, que nunca
- * lanca. Falha ao emitir ou enviar o voucher nao desfaz o cadastro da viagem.
+ * o evento ViagemCadastradaEvent dispara a emissao depois do commit, quando ha transacao.
+ * Falha ao emitir ou enviar o voucher nao desfaz o cadastro da viagem.
  *
- * Nao usa @Transactional (como a versao anterior); isso tambem garante que um erro no voucher
- * nao marque a gravacao da viagem para rollback. Tambem nao ha controle de concorrencia:
+ * Cadastro direto nao abre transacao de servico; a conversao de solicitacao abre a sua.
+ * Edicao e cancelamento direto de viagens ainda nao possuem controle de concorrencia:
  * se uma edicao e um cancelamento chegarem ao mesmo tempo, vale a ultima gravacao, e a
  * edicao pode desfazer o cancelamento. A correcao e @Version na entidade (com default 0 na
  * coluna, por causa das linhas antigas) ou um lock; nao foi aplicada por nao ser testavel
@@ -38,15 +40,15 @@ public class ViagemService {
 
     private final ViagemRepository viagemRepository;
     private final ClienteService clienteService;
-    private final VoucherService voucherService;
+    private final ApplicationEventPublisher eventos;
 
     public ViagemService(
             ViagemRepository viagemRepository,
             ClienteService clienteService,
-            VoucherService voucherService) {
+            ApplicationEventPublisher eventos) {
         this.viagemRepository = viagemRepository;
         this.clienteService = clienteService;
-        this.voucherService = voucherService;
+        this.eventos = eventos;
     }
 
     public Viagem cadastrar(ViagemRequestDTO dto) {
@@ -63,8 +65,8 @@ public class ViagemService {
 
         Viagem salva = viagemRepository.save(viagem);
 
-        // UC03 inclui UC06: emite o voucher da viagem recem-cadastrada. Nunca lanca.
-        voucherService.emitirAutomatico(salva.getId());
+        // Com transacao, o listener emite somente depois do commit; sem ela, imediatamente.
+        eventos.publishEvent(new ViagemCadastradaEvent(salva.getId()));
 
         return salva;
     }

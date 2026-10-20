@@ -1,6 +1,10 @@
 package backend.backend.service;
 
 import backend.backend.dto.MensagemEnvioDTO;
+import backend.backend.event.ViagemCadastradaEvent;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionalEventListener;
 import backend.backend.dto.VoucherDocumentoDTO;
 import backend.backend.enums.StatusEnvioVoucher;
 import backend.backend.enums.StatusViagem;
@@ -114,6 +118,13 @@ public class VoucherService {
      * Versao para ser chamada logo apos cadastrar a viagem (UC03 inclui UC06). Nunca lanca:
      * falha ao emitir o voucher nao pode desfazer nem quebrar o cadastro da viagem.
      */
+    @TransactionalEventListener(fallbackExecution = true)
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public void aoCadastrarViagem(ViagemCadastradaEvent evento) {
+        // Suspende recursos da transacao concluida; repositorios usam suas proprias transacoes.
+        emitirAutomatico(evento.viagemId());
+    }
+
     public void emitirAutomatico(Long viagemId) {
         try {
             emitir(viagemId);

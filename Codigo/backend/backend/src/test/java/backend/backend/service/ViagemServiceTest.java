@@ -12,6 +12,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import backend.backend.dto.ViagemRequestDTO;
+import backend.backend.event.ViagemCadastradaEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import backend.backend.dto.ViagemResponseDTO;
 import backend.backend.enums.ModalTransporte;
 import backend.backend.enums.StatusViagem;
@@ -35,14 +37,14 @@ class ViagemServiceTest {
 
     private ViagemRepository repository;
     private ClienteService clienteService;
-    private VoucherService voucherService;
+    private ApplicationEventPublisher eventos;
     private ViagemService service;
 
     @BeforeEach
     void preparar() {
         repository = mock(ViagemRepository.class);
         clienteService = mock(ClienteService.class);
-        voucherService = mock(VoucherService.class);
+        eventos = mock(ApplicationEventPublisher.class);
         // Simula o banco: a viagem salva ganha um id.
         when(repository.save(any(Viagem.class))).thenAnswer(inv -> {
             Viagem viagem = inv.getArgument(0);
@@ -51,7 +53,7 @@ class ViagemServiceTest {
             }
             return viagem;
         });
-        service = new ViagemService(repository, clienteService, voucherService);
+        service = new ViagemService(repository, clienteService, eventos);
     }
 
     private ViagemRequestDTO pedido(Long clienteId, LocalDate ida, LocalDate volta, BigDecimal valor) {
@@ -94,36 +96,36 @@ class ViagemServiceTest {
     }
 
     @Test
-    void cadastroEmiteOVoucherDepoisDeSalvarAViagem() {
+    void cadastroPublicaEventoDepoisDeSalvarAViagem() {
         Viagem salva = service.cadastrar(pedidoValido());
 
-        InOrder ordem = inOrder(repository, voucherService);
+        InOrder ordem = inOrder(repository, eventos);
         ordem.verify(repository).save(any(Viagem.class));
-        ordem.verify(voucherService).emitirAutomatico(10L);
+        ordem.verify(eventos).publishEvent(new ViagemCadastradaEvent(10L));
         assertEquals(10L, salva.getId());
         assertEquals(StatusViagem.CONFIRMADA, salva.getStatus());
     }
 
     @Test
-    void cadastroInvalidoOuComClienteInexistenteNaoEmiteVoucher() {
+    void cadastroInvalidoOuComClienteInexistenteNaoPublicaEvento() {
         assertThrows(ValidacaoException.class, () ->
                 service.cadastrar(pedido(CLIENTE, LocalDate.now().minusDays(1), null, BigDecimal.TEN)));
 
         when(clienteService.buscarPorId(CLIENTE)).thenThrow(new RecursoNaoEncontradoException("Cliente não encontrado."));
         assertThrows(RecursoNaoEncontradoException.class, () -> service.cadastrar(pedidoValido()));
 
-        verifyNoInteractions(voucherService);
+        verifyNoInteractions(eventos);
     }
 
     @Test
-    void editarECancelarNaoEmitemVoucher() {
+    void editarECancelarNaoPublicamEventoDeCadastro() {
         Viagem viagem = existente(StatusViagem.CONFIRMADA, LocalDate.now().plusDays(10));
         when(repository.findById(5L)).thenReturn(Optional.of(viagem));
 
         service.atualizar(5L, pedidoValido());
         service.cancelar(5L);
 
-        verifyNoInteractions(voucherService);
+        verifyNoInteractions(eventos);
     }
 
     @Test

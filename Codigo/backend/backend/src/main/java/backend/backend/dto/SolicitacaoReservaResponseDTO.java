@@ -17,7 +17,8 @@ public record SolicitacaoReservaResponseDTO(
         Integer numPassageiros,
         String observacoes,
         StatusSolicitacao status,
-        LocalDateTime criadaEm) {
+        LocalDateTime criadaEm,
+        Long viagemId) {
 
     public static SolicitacaoReservaResponseDTO de(SolicitacaoReserva solicitacao) {
         return new SolicitacaoReservaResponseDTO(
@@ -29,6 +30,7 @@ public record SolicitacaoReservaResponseDTO(
                 solicitacao.getNumPassageiros(),
                 solicitacao.getObservacoes(),
                 solicitacao.getStatus(),
-                solicitacao.getCriadaEm());
+                solicitacao.getCriadaEm(),
+                solicitacao.getViagemId());
     }
 }
