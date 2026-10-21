@@ -1,3 +1,4 @@
+import logoC3T from '../../assets/logo-c3t.png'
 import './Footer.css'
 
 function Footer() {
@@ -5,7 +6,10 @@ function Footer() {
     <footer className="site-footer">
       <div className="container container--wide site-footer__grid">
         <div className="site-footer__brand">
-          <p className="site-footer__logo">C3T Viagens</p>
+          <p className="site-footer__logo">
+            <img src={logoC3T} alt="" className="brand-logo brand-logo--lg" />
+            <span>C3T Viagens</span>
+          </p>
           <p>Agência de viagens dedicada a transformar cada roteiro em uma experiência sob medida.</p>
         </div>
 
@@ -16,6 +20,7 @@ function Footer() {
             <li><a href="/#destinos">América do Sul</a></li>
             <li><a href="/#destinos">Praias</a></li>
             <li><a href="/#destinos">Roteiros em grupo</a></li>
+            <li><a href="/destinos">Requisitos e dicas por destino</a></li>
           </ul>
         </div>
 

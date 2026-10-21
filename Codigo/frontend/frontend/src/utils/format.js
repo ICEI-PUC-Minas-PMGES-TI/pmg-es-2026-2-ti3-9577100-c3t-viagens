@@ -60,6 +60,13 @@ export function formatDateShort(isoDate) {
   return `${dia}/${mes}`
 }
 
+/** Formata uma data ISO ("YYYY-MM-DD") como "dd/mm/aaaa". */
+export function formatDate(isoDate) {
+  if (!isoDate) return '—'
+  const [ano, mes, dia] = isoDate.split('-')
+  return `${dia}/${mes}/${ano}`
+}
+
 /** Formata um LocalDateTime ISO ("YYYY-MM-DDTHH:mm:ss") como "dd/mm/aaaa às HH:mm". */
 export function formatDateTime(isoDateTime) {
   if (!isoDateTime) return '—'

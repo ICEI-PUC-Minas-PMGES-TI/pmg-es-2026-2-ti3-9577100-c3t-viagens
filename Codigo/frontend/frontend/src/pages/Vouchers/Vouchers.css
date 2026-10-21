@@ -1,0 +1,39 @@
+/* Área do cliente: lista de vouchers. */
+
+.vouchers__error {
+  padding: 14px 18px;
+  font-size: 13.5px;
+  color: var(--chart-negative);
+  background: #fbe5e3;
+  border: 1px solid rgba(179, 38, 30, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+.vouchers__codigo {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-navy-900);
+  white-space: nowrap;
+}
+
+.vouchers__destino {
+  font-weight: 600;
+  color: var(--color-navy-900);
+}
+
+.vouchers__acao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.vouchers__enviado {
+  font-size: 11.5px;
+  color: var(--color-slate);
+}
+
+.vouchers__indisponivel {
+  display: inline-flex;
+  justify-content: flex-end;
+}

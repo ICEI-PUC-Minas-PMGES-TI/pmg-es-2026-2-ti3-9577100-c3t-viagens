@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { TESTIMONIALS } from '../../data/testimonials'
+import { GOOGLE_PROFILE, TESTIMONIALS } from '../../data/testimonials'
 import './Testimonial.css'
 
 function initials(name) {
@@ -12,10 +12,25 @@ function initials(name) {
     .toUpperCase()
 }
 
+const MAX_CHARS = 320
+
+function truncate(text) {
+  if (text.length <= MAX_CHARS) return text
+  return `${text.slice(0, MAX_CHARS).replace(/\s+\S*$/, '')}…`
+}
+
 function Testimonial() {
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
-  const total = TESTIMONIALS.length
+
+  const items = TESTIMONIALS.map((t) => ({
+    ...t,
+    key: t.name,
+    quote: truncate(t.quote),
+  }))
+
+  const total = items.length
+  const current = index % total
 
   useEffect(() => {
     if (paused) return undefined
@@ -42,13 +57,32 @@ function Testimonial() {
         <div className="testimonial__head">
           <span className="testimonial__eyebrow">Depoimentos</span>
           <h2>O que dizem nossos viajantes</h2>
+
+          {GOOGLE_PROFILE.url && (
+            <a
+              className="testimonial__google"
+              href={GOOGLE_PROFILE.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {GOOGLE_PROFILE.rating && (
+                <strong>{String(GOOGLE_PROFILE.rating).replace('.', ',')}</strong>
+              )}
+              <span>
+                {GOOGLE_PROFILE.total
+                  ? `${GOOGLE_PROFILE.total} avaliações no `
+                  : 'Avaliações no '}
+                Google
+              </span>
+            </a>
+          )}
         </div>
 
         <div className="testimonial__carousel">
           <button
             type="button"
             className="testimonial__arrow testimonial__arrow--prev"
-            onClick={() => goTo(index - 1)}
+            onClick={() => goTo(current - 1)}
             aria-label="Depoimento anterior"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -59,10 +93,10 @@ function Testimonial() {
           <div className="testimonial__viewport">
             <div
               className="testimonial__track"
-              style={{ transform: `translateX(-${index * 100}%)` }}
+              style={{ transform: `translateX(-${current * 100}%)` }}
             >
-              {TESTIMONIALS.map((item) => (
-                <figure className="testimonial__slide" key={item.name}>
+              {items.map((item) => (
+                <figure className="testimonial__slide" key={item.key}>
                   <div
                     className="testimonial__stars"
                     aria-label={`Nota ${item.rating} de 5`}
@@ -89,7 +123,11 @@ function Testimonial() {
 
                   <figcaption>
                     <span className="testimonial__avatar" aria-hidden="true">
-                      {initials(item.name)}
+                      {item.photo ? (
+                        <img src={item.photo} alt="" referrerPolicy="no-referrer" />
+                      ) : (
+                        initials(item.name)
+                      )}
                     </span>
                     <span className="testimonial__author">
                       <strong>{item.name}</strong>
@@ -104,7 +142,7 @@ function Testimonial() {
           <button
             type="button"
             className="testimonial__arrow testimonial__arrow--next"
-            onClick={() => goTo(index + 1)}
+            onClick={() => goTo(current + 1)}
             aria-label="Próximo depoimento"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -114,15 +152,15 @@ function Testimonial() {
         </div>
 
         <div className="testimonial__dots" role="tablist" aria-label="Selecionar depoimento">
-          {TESTIMONIALS.map((item, i) => (
+          {items.map((item, i) => (
             <button
-              key={item.name}
+              key={item.key}
               type="button"
               role="tab"
-              aria-selected={i === index}
+              aria-selected={i === current}
               aria-label={`Ver depoimento de ${item.name}`}
               className={
-                i === index
+                i === current
                   ? 'testimonial__dot testimonial__dot--active'
                   : 'testimonial__dot'
               }

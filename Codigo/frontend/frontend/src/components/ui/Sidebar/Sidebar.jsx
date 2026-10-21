@@ -1,5 +1,5 @@
-import { createContext, useContext, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { createContext, useContext, useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import './Sidebar.css'
 
 /**
@@ -57,7 +57,7 @@ function DesktopSidebar({ className, children }) {
 
   return (
     <aside
-      className={cx('ui-sidebar-desktop', className)}
+      className={cx('ui-sidebar-desktop', animate && !open && 'is-collapsed', className)}
       style={{ width: animate ? (open ? 'var(--ui-sidebar-w-open, 248px)' : 'var(--ui-sidebar-w-closed, 84px)') : 'var(--ui-sidebar-w-open, 248px)' }}
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
@@ -69,6 +69,22 @@ function DesktopSidebar({ className, children }) {
 
 function MobileSidebar({ barClassName, panelClassName, brand, children }) {
   const { open, setOpen } = useSidebar()
+  const { pathname } = useLocation()
+
+  // Fecha o drawer ao navegar (inclusive ao clicar no link da página atual).
+  useEffect(() => {
+    setOpen(false)
+  }, [pathname, setOpen])
+
+  // Fecha com a tecla Esc enquanto o drawer está aberto.
+  useEffect(() => {
+    if (!open) return undefined
+    const aoTeclar = (event) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('keydown', aoTeclar)
+    return () => document.removeEventListener('keydown', aoTeclar)
+  }, [open, setOpen])
 
   return (
     <>

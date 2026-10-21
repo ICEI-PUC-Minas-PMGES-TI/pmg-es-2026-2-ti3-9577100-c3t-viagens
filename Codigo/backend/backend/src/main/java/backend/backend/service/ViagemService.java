@@ -1,12 +1,18 @@
 package backend.backend.service;
 
 import backend.backend.dto.ViagemRequestDTO;
+import backend.backend.event.ViagemCadastradaEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import backend.backend.enums.StatusViagem;
 import backend.backend.exception.RecursoNaoEncontradoException;
 import backend.backend.exception.ValidacaoException;
 import backend.backend.model.Viagem;
 import backend.backend.repository.ViagemRepository;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.ZoneId;
+import org.springframework.beans.factory.annotation.Autowired;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -17,11 +23,13 @@ import org.springframework.stereotype.Service;
  * Regras de negocio do cadastro de viagem/reserva feito pelo Atendente
  * (UC03 - Cadastrar Viagem/Reserva), incluindo consulta, edicao e cancelamento.
  *
- * O calculo automatico de comissao (UC09) e a emissao de voucher (UC06), que
- * o fluxo principal do UC03 inclui, ainda dependem de modulos que nao existem
- * no backend (Fornecedores e Financeiro) e por isso nao sao feitos aqui.
+ * O calculo automatico de comissao (UC09) depende de modulos que ainda nao existem
+ * (Fornecedores e Financeiro) e nao e feito aqui. A emissao de voucher (UC06) e automatica:
+ * o evento ViagemCadastradaEvent dispara a emissao depois do commit, quando ha transacao.
+ * Falha ao emitir ou enviar o voucher nao desfaz o cadastro da viagem.
  *
- * Nao usa @Transactional (como a versao anterior). Tambem nao ha controle de concorrencia:
+ * Cadastro direto nao abre transacao de servico; a conversao de solicitacao abre a sua.
+ * Edicao e cancelamento direto de viagens ainda nao possuem controle de concorrencia:
  * se uma edicao e um cancelamento chegarem ao mesmo tempo, vale a ultima gravacao, e a
  * edicao pode desfazer o cancelamento. A correcao e @Version na entidade (com default 0 na
  * coluna, por causa das linhas antigas) ou um lock; nao foi aplicada por nao ser testavel
@@ -30,16 +38,33 @@ import org.springframework.stereotype.Service;
 @Service
 public class ViagemService {
 
+    private static final ZoneId FUSO_AGENCIA = ZoneId.of("America/Sao_Paulo");
+    private static final BigDecimal VALOR_MAXIMO = new BigDecimal("9999999999.99");
+
     private static final int TAMANHO_MAX_DESTINO = 120;
     private static final int TAMANHO_MAX_COMPANHIA = 120;
     private static final int TAMANHO_MAX_FORNECEDOR = 150;
 
     private final ViagemRepository viagemRepository;
     private final ClienteService clienteService;
+    private final ApplicationEventPublisher eventos;
+    private final Clock clock;
 
-    public ViagemService(ViagemRepository viagemRepository, ClienteService clienteService) {
+    @Autowired
+    public ViagemService(
+            ViagemRepository viagemRepository,
+            ClienteService clienteService,
+            ApplicationEventPublisher eventos) {
+        this(viagemRepository, clienteService, eventos, Clock.system(FUSO_AGENCIA));
+    }
+
+    // Relogio substituivel nos testes, mantendo a data comercial no fuso da agencia.
+    ViagemService(ViagemRepository viagemRepository, ClienteService clienteService,
+            ApplicationEventPublisher eventos, Clock clock) {
+        this.clock = clock.withZone(FUSO_AGENCIA);
         this.viagemRepository = viagemRepository;
         this.clienteService = clienteService;
+        this.eventos = eventos;
     }
 
     public Viagem cadastrar(ViagemRequestDTO dto) {
@@ -52,11 +77,14 @@ public class ViagemService {
         viagem.setClienteId(dto.clienteId());
         preencher(viagem, dto);
         viagem.setStatus(StatusViagem.CONFIRMADA);
-        viagem.setCriadaEm(LocalDateTime.now());
+        viagem.setCriadaEm(LocalDateTime.now(clock));
 
-        // Ponto de extensao UC06: emitir o voucher da viagem recem-cadastrada
-        // (voucherService.emitirAutomatico(salva.getId())) entra aqui, depois do save.
-        return viagemRepository.save(viagem);
+        Viagem salva = viagemRepository.save(viagem);
+
+        // Com transacao, o listener emite somente depois do commit; sem ela, imediatamente.
+        eventos.publishEvent(new ViagemCadastradaEvent(salva.getId()));
+
+        return salva;
     }
 
     public List<Viagem> listar() {
@@ -64,14 +92,14 @@ public class ViagemService {
     }
 
     public List<Viagem> listarPorCliente(Long clienteId) {
-        if (clienteId == null) {
+        if (clienteId == null || clienteId <= 0) {
             throw new ValidacaoException("clienteId", "Informe o cliente para consultar as viagens.");
         }
         return viagemRepository.findByClienteId(clienteId);
     }
 
     public Viagem buscarPorId(Long id) {
-        if (id == null) {
+        if (id == null || id <= 0) {
             throw new ValidacaoException("id", "Informe a viagem.");
         }
         return viagemRepository.findById(id)
@@ -129,8 +157,8 @@ public class ViagemService {
 
         viagem.setStatus(StatusViagem.CANCELADA);
 
-        // Ponto de extensao UC06/UC11: o voucher e o lembrete de check-in desta viagem devem
-        // passar a ignorar viagens CANCELADAS.
+        // O voucher e o lembrete de check-in ja ignoram viagens CANCELADAS (VoucherService e
+        // LembreteCheckinService olham o status).
         return viagemRepository.save(viagem);
     }
 
@@ -141,7 +169,7 @@ public class ViagemService {
         viagem.setModalTransporte(dto.modalTransporte());
         viagem.setCompanhia(dto.companhia().trim());
         viagem.setFornecedorNome(dto.fornecedorNome().trim());
-        viagem.setValor(dto.valor());
+        viagem.setValor(dto.valor().setScale(2, RoundingMode.UNNECESSARY));
     }
 
     private void validar(ViagemRequestDTO dto, boolean verificarIdaNoPassado) {
@@ -151,6 +179,9 @@ public class ViagemService {
 
         if (dto.clienteId() == null) {
             throw new ValidacaoException("clienteId", "Selecione o cliente da viagem.");
+        }
+        if (dto.clienteId() <= 0) {
+            throw new ValidacaoException("clienteId", "Selecione um cliente válido.");
         }
 
         if (dto.destino() == null || dto.destino().isBlank()) {
@@ -164,7 +195,13 @@ public class ViagemService {
         if (dto.dataIda() == null) {
             throw new ValidacaoException("dataIda", "Informe a data de ida.");
         }
-        if (verificarIdaNoPassado && dto.dataIda().isBefore(LocalDate.now())) {
+        if (dto.dataIda().getYear() < 1 || dto.dataIda().getYear() > 9999) {
+            throw new ValidacaoException("dataIda", "Informe uma data de ida válida.");
+        }
+        if (dto.dataVolta() != null && (dto.dataVolta().getYear() < 1 || dto.dataVolta().getYear() > 9999)) {
+            throw new ValidacaoException("dataVolta", "Informe uma data de volta válida.");
+        }
+        if (verificarIdaNoPassado && dto.dataIda().isBefore(LocalDate.now(clock))) {
             throw new ValidacaoException("dataIda", "A data de ida não pode ser anterior a hoje.");
         }
 
@@ -197,6 +234,12 @@ public class ViagemService {
         }
         if (dto.valor().compareTo(BigDecimal.ZERO) <= 0) {
             throw new ValidacaoException("valor", "O valor da viagem deve ser maior que zero.");
+        }
+        if (dto.valor().stripTrailingZeros().scale() > 2) {
+            throw new ValidacaoException("valor", "O valor deve ter no máximo duas casas decimais, sem fração de centavo.");
+        }
+        if (dto.valor().compareTo(VALOR_MAXIMO) > 0) {
+            throw new ValidacaoException("valor", "O valor não pode ultrapassar R$ 9.999.999.999,99.");
         }
     }
 }

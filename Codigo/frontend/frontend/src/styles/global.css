@@ -52,6 +52,17 @@ img {
   display: block;
 }
 
+/* Logo da C3T usada nas marcas (header, sidebar, rodapé, cadastro). */
+.brand-logo {
+  height: 40px;
+  width: auto;
+  flex-shrink: 0;
+}
+
+.brand-logo--lg {
+  height: 56px;
+}
+
 ul,
 ol {
   margin: 0;

@@ -1,8 +1,13 @@
 package backend.backend.service;
 
 import backend.backend.dto.MensagemEnvioDTO;
+import backend.backend.event.ViagemCadastradaEvent;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionalEventListener;
 import backend.backend.dto.VoucherDocumentoDTO;
 import backend.backend.enums.StatusEnvioVoucher;
+import backend.backend.enums.StatusViagem;
 import backend.backend.exception.CanalNaoConfiguradoException;
 import backend.backend.exception.RecursoNaoEncontradoException;
 import backend.backend.exception.ValidacaoException;
@@ -80,6 +85,7 @@ public class VoucherService {
 
         Viagem viagem = viagemRepository.findById(viagemId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Viagem não encontrada."));
+        exigirViagemAtiva(viagem);
 
         var existente = voucherRepository.findByViagemId(viagemId);
         if (existente.isPresent()) {
@@ -112,6 +118,13 @@ public class VoucherService {
      * Versao para ser chamada logo apos cadastrar a viagem (UC03 inclui UC06). Nunca lanca:
      * falha ao emitir o voucher nao pode desfazer nem quebrar o cadastro da viagem.
      */
+    @TransactionalEventListener(fallbackExecution = true)
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public void aoCadastrarViagem(ViagemCadastradaEvent evento) {
+        // Suspende recursos da transacao concluida; repositorios usam suas proprias transacoes.
+        emitirAutomatico(evento.viagemId());
+    }
+
     public void emitirAutomatico(Long viagemId) {
         try {
             emitir(viagemId);
@@ -157,6 +170,7 @@ public class VoucherService {
 
         Viagem viagem = viagemRepository.findById(voucher.getViagemId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Viagem não encontrada."));
+        exigirViagemAtiva(viagem);
         Cliente cliente = clienteService.buscarPorId(voucher.getClienteId());
 
         return new VoucherDocumentoDTO("voucher-" + voucher.getCodigo() + ".html", gerarHtml(voucher, viagem, cliente));
@@ -169,19 +183,27 @@ public class VoucherService {
     public Voucher reenviar(Long id) {
         Voucher voucher = buscarPorId(id);
 
+        Viagem viagem = viagemRepository.findById(voucher.getViagemId())
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Viagem não encontrada."));
+        exigirViagemAtiva(viagem);
+
         if (voucher.getStatusEnvio() == StatusEnvioVoucher.ENVIADO) {
             return voucher;
         }
         if (voucher.getTentativas() >= MAX_TENTATIVAS) {
             throw new ValidacaoException("status", "Limite de tentativas de envio atingido para este voucher.");
         }
-
-        Viagem viagem = viagemRepository.findById(voucher.getViagemId())
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Viagem não encontrada."));
         Cliente cliente = clienteService.buscarPorId(voucher.getClienteId());
 
         tentarEnviar(voucher, viagem, cliente);
         return voucher;
+    }
+
+    /** Viagem cancelada nao tem voucher valido: nao emite, nao entrega e nao reenvia. */
+    private void exigirViagemAtiva(Viagem viagem) {
+        if (viagem.getStatus() == StatusViagem.CANCELADA) {
+            throw new ValidacaoException("viagemId", "Viagem cancelada: não há voucher disponível.");
+        }
     }
 
     private void tentarEnviar(Voucher voucher, Viagem viagem, Cliente cliente) {
