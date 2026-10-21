@@ -1,4 +1,3 @@
-
 .admin {
   --admin-bg: #f2f5f8;
   --admin-sidebar-w: 248px;
@@ -45,10 +44,14 @@
 }
 
 .admin__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-family: var(--font-serif);
   font-size: 20px;
   color: var(--color-white);
   white-space: nowrap;
+  transition: gap 0.3s var(--ease), padding 0.3s var(--ease);
 }
 
 .admin__brand span,
@@ -56,9 +59,14 @@
   color: var(--color-blue-600);
 }
 
+/* O texto da marca (C3T + sufixo) fica dentro de um SidebarFade; o "C3T" mantém
+   a cor branca e só o sufixo "Viagens" usa o azul da marca. */
+.admin__brand .admin__brand-name {
+  color: var(--color-white);
+}
+
 .admin__brand-suffix {
-  display: inline-block;
-  vertical-align: baseline;
+  display: inline;
 }
 
 .admin__brand-tag {
@@ -87,7 +95,8 @@
   font-size: 14px;
   font-weight: 500;
   color: rgba(255, 255, 255, 0.68);
-  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease), gap 0.3s var(--ease),
+    padding 0.3s var(--ease);
 }
 
 .admin__nav-item.is-active {
@@ -167,6 +176,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  transition: gap 0.3s var(--ease), padding 0.3s var(--ease);
   padding-top: 20px;
   margin-top: 20px;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
@@ -216,7 +226,7 @@
   font: inherit;
   font-size: 13.5px;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, gap 0.3s var(--ease), padding 0.3s var(--ease);
 }
 
 .admin__logout:hover,
@@ -229,6 +239,41 @@
   flex-shrink: 0;
 }
 
+/* ---------- Sidebar desktop recolhida (só ícones) ---------- */
+/* Com a sidebar recolhida o conteúdo útil tem só (largura - 2 * padding) px.
+   Os rótulos somem via SidebarFade (max-width: 0), mas o `gap` e o padding
+   dos itens continuavam ocupando espaço e a marca "C3T Viagens" estourava a
+   largura, ficando cortada (overflow: hidden). Aqui removemos esses espaços
+   residuais e centralizamos os ícones na coluna estreita. */
+
+.admin__sidebar.is-collapsed .admin__brand {
+  gap: 0;
+  padding-left: 6px; /* centraliza a logo (~37px) nos 48px úteis */
+}
+
+.admin__sidebar.is-collapsed .admin__nav-item {
+  gap: 0;
+  padding-left: 15px; /* centraliza o ícone de 18px nos 48px úteis */
+  padding-right: 15px;
+}
+
+.admin__sidebar.is-collapsed .admin__nav-soon {
+  margin-left: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.admin__sidebar.is-collapsed .admin__account {
+  gap: 0;
+  padding-left: 6px; /* centraliza o avatar de 36px nos 48px úteis */
+}
+
+.admin__sidebar.is-collapsed .admin__logout {
+  gap: 0;
+  padding-left: 15px;
+  padding-right: 15px;
+}
+
 /* ---------- Sidebar mobile (barra + drawer) ---------- */
 /* Estrutura (fixa/overlay/transform) em .ui-sidebar-mobile-* (Sidebar.css);
    aqui só o tema, reaproveitando as mesmas cores da sidebar desktop. */
@@ -236,10 +281,43 @@
 .admin__sidebar-mobile-bar {
   padding: 14px 20px;
   background: var(--color-navy-950);
+  /* Sem cor explícita o botão de menu (color: inherit) herdava o texto escuro
+     do body e ficava invisível sobre o fundo azul-marinho. */
+  color: var(--color-white);
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
+.admin__sidebar-mobile-bar .ui-sidebar-mobile-toggle {
+  width: 44px;
+  height: 44px;
+  -webkit-appearance: none;
+  appearance: none;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-md);
+}
+
+/* Ícone do menu sempre branco (o traço do SVG usa currentColor, mas forçamos
+   aqui para que nenhum estilo do navegador/hover/focus o deixe azul). */
+.admin__sidebar-mobile-bar .ui-sidebar-mobile-toggle svg,
+.admin__sidebar-mobile-bar .ui-sidebar-mobile-toggle svg path {
+  color: #fff;
+  stroke: #fff;
+}
+
+.admin__sidebar-mobile-bar .ui-sidebar-mobile-toggle:hover,
+.admin__sidebar-mobile-bar .ui-sidebar-mobile-toggle:focus-visible {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.admin__sidebar-mobile-bar .ui-sidebar-mobile-toggle:focus-visible {
+  outline-color: var(--color-white);
+}
+
 .admin__sidebar-mobile-bar .admin__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-size: 18px;
 }
 
@@ -309,5 +387,13 @@
 @media (max-width: 980px) {
   .admin {
     flex-direction: column;
+  }
+
+  .admin__topbar {
+    padding-top: 24px;
+  }
+
+  .admin__topbar-actions {
+    flex-wrap: wrap;
   }
 }

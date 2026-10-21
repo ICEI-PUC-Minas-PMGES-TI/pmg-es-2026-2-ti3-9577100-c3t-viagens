@@ -27,12 +27,19 @@
 }
 
 .site-header__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-family: var(--font-serif);
   font-size: 21px;
   font-weight: 500;
   color: var(--color-white);
   letter-spacing: -0.01em;
   white-space: nowrap;
+}
+
+.site-header__brand b {
+  font-weight: inherit;
 }
 
 .site-header__brand span {

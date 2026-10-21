@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { encerrarSessao, estaAutenticado } from '../../../services/sessao'
 import { Sidebar, SidebarBody, SidebarLink, SidebarFade } from '../../ui/Sidebar/Sidebar'
+import logoC3T from '../../../assets/logo-c3t.png'
 import '../../Admin/AdminLayout/AdminLayout.css'
 import './ClienteLayout.css'
 
@@ -141,13 +142,13 @@ const NAV_VISITANTE = [
   { key: 'site', label: 'Voltar ao site', to: '/', icon: <IconHome /> },
 ]
 
-/** Marca "C3T Viagens": o sufixo some quando a sidebar está recolhida. */
+/** Marca "C3T Viagens": só a logo fica quando a sidebar está recolhida. */
 function ClienteBrand() {
   return (
     <Link to="/" className="admin__brand">
-      C3T{' '}
-      <SidebarFade as="span" className="admin__brand-suffix" values={{ maxWidth: [96, 0] }}>
-        Viagens
+      <img src={logoC3T} alt="" className="brand-logo" />
+      <SidebarFade as="span" className="admin__brand-name" values={{ maxWidth: [160, 0] }}>
+        C3T <span className="admin__brand-suffix">Viagens</span>
       </SidebarFade>
     </Link>
   )
@@ -233,6 +234,7 @@ function ClienteLayout({ nome, activeKey = 'solicitacoes', eyebrow, title, subti
           mobilePanelClassName="admin__sidebar-mobile-panel"
           mobileBrand={
             <Link to="/" className="admin__brand">
+              <img src={logoC3T} alt="" className="brand-logo" />
               C3T <span>Viagens</span>
             </Link>
           }

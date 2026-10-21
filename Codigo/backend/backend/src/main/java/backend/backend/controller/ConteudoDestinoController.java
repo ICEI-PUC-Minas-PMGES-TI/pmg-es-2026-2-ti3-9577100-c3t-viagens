@@ -6,10 +6,16 @@ import backend.backend.dto.ConteudoDestinoResumoDTO;
 import backend.backend.exception.ErroResposta;
 import backend.backend.exception.RecursoNaoEncontradoException;
 import backend.backend.model.ConteudoDestino;
+import backend.backend.exception.ValidacaoException;
 import backend.backend.service.ConteudoDestinoService;
+import backend.backend.service.FotoDestinoService;
+import java.io.IOException;
 import java.net.URI;
+import java.util.concurrent.TimeUnit;
 import java.util.List;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -21,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Conteudo informativo de destinos (UC15).
@@ -35,9 +42,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class ConteudoDestinoController {
 
     private final ConteudoDestinoService conteudoDestinoService;
+    private final FotoDestinoService fotoDestinoService;
 
-    public ConteudoDestinoController(ConteudoDestinoService conteudoDestinoService) {
+    public ConteudoDestinoController(
+            ConteudoDestinoService conteudoDestinoService, FotoDestinoService fotoDestinoService) {
         this.conteudoDestinoService = conteudoDestinoService;
+        this.fotoDestinoService = fotoDestinoService;
     }
 
     /** Lista so os nomes dos destinos que tem conteudo, em ordem alfabetica. */
@@ -80,6 +90,38 @@ public class ConteudoDestinoController {
         conteudoDestinoService.excluir(id);
 
         return ResponseEntity.noContent().build();
+    }
+
+    /** Foto de capa exibida ao cliente. A URL leva ?v= (versao), entao o cache longo e seguro. */
+    @GetMapping("/{id}/foto")
+    public ResponseEntity<byte[]> foto(@PathVariable Long id) {
+        FotoDestinoService.Foto foto = fotoDestinoService.buscar(id);
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(foto.tipo()))
+                .cacheControl(CacheControl.maxAge(7, TimeUnit.DAYS).cachePublic())
+                .body(foto.dados());
+    }
+
+    /** Envia ou troca a foto (multipart, campo "foto"). So o Administrador deve chamar. */
+    @PutMapping(value = "/{id}/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ConteudoDestinoResponseDTO> enviarFoto(
+            @PathVariable Long id,
+            @RequestParam(value = "foto", required = false) MultipartFile foto) {
+        if (foto == null || foto.isEmpty()) {
+            throw new ValidacaoException("foto", "Selecione uma imagem.");
+        }
+
+        try {
+            return ResponseEntity.ok(ConteudoDestinoResponseDTO.de(fotoDestinoService.salvar(id, foto.getBytes())));
+        } catch (IOException e) {
+            throw new ValidacaoException("foto", "Não foi possível ler a imagem enviada. Tente novamente.");
+        }
+    }
+
+    @DeleteMapping("/{id}/foto")
+    public ResponseEntity<ConteudoDestinoResponseDTO> removerFoto(@PathVariable Long id) {
+        return ResponseEntity.ok(ConteudoDestinoResponseDTO.de(fotoDestinoService.remover(id)));
     }
 
     /**

@@ -16,11 +16,14 @@ export function urlDaApi(path) {
 export async function request(path, { method = 'GET', body } = {}) {
   let response
 
+  // FormData (upload de arquivo) segue sem Content-Type: o navegador define multipart com o boundary.
+  const ehUpload = body instanceof FormData
+
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
+      headers: body && !ehUpload ? { 'Content-Type': 'application/json' } : undefined,
+      body: !body ? undefined : ehUpload ? body : JSON.stringify(body),
     })
   } catch {
     throw new Error('Nao foi possivel falar com o servidor. Tente novamente em instantes.')

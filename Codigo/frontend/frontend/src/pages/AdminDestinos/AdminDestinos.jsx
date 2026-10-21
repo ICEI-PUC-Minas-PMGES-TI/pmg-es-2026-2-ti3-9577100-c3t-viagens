@@ -7,13 +7,18 @@ import {
   atualizarConteudoDestino,
   buscarConteudoDestino,
   cadastrarConteudoDestino,
+  enviarFotoDestino,
   excluirConteudoDestino,
   listarDestinosComConteudo,
+  removerFotoDestino,
+  urlFotoDestino,
 } from '../../services/conteudoDestinos'
 import './AdminDestinos.css'
 
 const MAX_DESTINO = 120
 const MAX_TEXTO = 4000
+const MAX_FOTO_BYTES = 5 * 1024 * 1024
+const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp']
 
 const FORM_VAZIO = { destino: '', requisitosDocumentais: '', vistos: '', dicas: '' }
 
@@ -22,6 +27,15 @@ const CAMPOS_TEXTO = [
   { campo: 'vistos', rotulo: 'Vistos', placeholder: 'Ex.: brasileiros não precisam de visto para até 90 dias' },
   { campo: 'dicas', rotulo: 'Dicas', placeholder: 'Ex.: leve adaptador de tomada' },
 ]
+
+const FOTO_VAZIA = { arquivo: null, atualUrl: null, remover: false }
+
+/** Confere tipo e tamanho antes de enviar (o backend repete as regras olhando o conteúdo do arquivo). */
+function validarFoto(arquivo) {
+  if (!TIPOS_FOTO.includes(arquivo.type)) return 'Envie uma imagem JPG, PNG ou WebP.'
+  if (arquivo.size > MAX_FOTO_BYTES) return 'A foto deve ter no máximo 5 MB.'
+  return ''
+}
 
 const MSG_NENHUM_TEXTO = 'Preencha ao menos um entre requisitos documentais, vistos e dicas.'
 
@@ -70,6 +84,11 @@ function AdminDestinos() {
   const [textosProntos, setTextosProntos] = useState(false)
   const [salvando, setSalvando] = useState(false)
 
+  // Foto de capa: arquivo escolhido agora, foto já salva (edição) e se o admin pediu para removê-la.
+  const [foto, setFoto] = useState(FOTO_VAZIA)
+  const inputFoto = useRef(null)
+  const [previaFoto, setPreviaFoto] = useState(null)
+
   const [excluindo, setExcluindo] = useState(null)
   const [apagando, setApagando] = useState(false)
   const [erroExcluir, setErroExcluir] = useState('')
@@ -100,6 +119,17 @@ function AdminDestinos() {
     }
   }, [recarga])
 
+  // Pré-visualização do arquivo escolhido; a URL é liberada da memória quando ele muda ou o modal fecha.
+  useEffect(() => {
+    if (!foto.arquivo) {
+      setPreviaFoto(null)
+      return undefined
+    }
+    const url = URL.createObjectURL(foto.arquivo)
+    setPreviaFoto(url)
+    return () => URL.revokeObjectURL(url)
+  }, [foto.arquivo])
+
   // O aviso de sucesso some sozinho depois de alguns segundos.
   useEffect(() => {
     if (!aviso) return undefined
@@ -116,9 +146,30 @@ function AdminDestinos() {
     }
   }
 
+  function escolherFoto(event) {
+    const arquivo = event.target.files?.[0]
+    event.target.value = '' // permite escolher o mesmo arquivo de novo depois de remover
+    if (!arquivo) return
+
+    const problema = validarFoto(arquivo)
+    if (problema) {
+      setErros((atual) => ({ ...atual, foto: problema }))
+      return
+    }
+    setErros((atual) => ({ ...atual, foto: undefined }))
+    setErroGeral('')
+    setFoto((atual) => ({ ...atual, arquivo, remover: false }))
+  }
+
+  function removerFoto() {
+    setErros((atual) => ({ ...atual, foto: undefined }))
+    setFoto((atual) => ({ ...atual, arquivo: null, remover: Boolean(atual.atualUrl) }))
+  }
+
   function abrirCriar() {
     aberturaAtual.current += 1
     setForm(FORM_VAZIO)
+    setFoto(FOTO_VAZIA)
     setErros({})
     setErroGeral('')
     setCarregandoTextos(false)
@@ -129,6 +180,7 @@ function AdminDestinos() {
   async function abrirEditar(item) {
     const abertura = ++aberturaAtual.current
     setForm({ ...FORM_VAZIO, destino: item.destino })
+    setFoto(FOTO_VAZIA)
     setErros({})
     setErroGeral('')
     setCarregandoTextos(true)
@@ -144,6 +196,7 @@ function AdminDestinos() {
         vistos: conteudo.vistos ?? '',
         dicas: conteudo.dicas ?? '',
       })
+      setFoto({ arquivo: null, atualUrl: conteudo.fotoUrl ?? null, remover: false })
       setTextosProntos(true)
     } catch (erroBuscar) {
       if (abertura !== aberturaAtual.current) return
@@ -181,13 +234,26 @@ function AdminDestinos() {
 
     setSalvando(true)
     try {
-      if (modal.modo === 'editar') {
-        await atualizarConteudoDestino(modal.item.id, dados)
-        setAviso(`Conteúdo de "${dados.destino}" atualizado.`)
-      } else {
-        await cadastrarConteudoDestino(dados)
-        setAviso(`Conteúdo de "${dados.destino}" cadastrado.`)
+      const salvo =
+        modal.modo === 'editar'
+          ? await atualizarConteudoDestino(modal.item.id, dados)
+          : await cadastrarConteudoDestino(dados)
+
+      // Os textos já estão salvos. Se a foto falhar, o modal continua aberto, agora em modo de
+      // edição desse destino, para o admin tentar de novo sem criar um cadastro duplicado.
+      try {
+        if (foto.arquivo) await enviarFotoDestino(salvo.id, foto.arquivo)
+        else if (foto.remover) await removerFotoDestino(salvo.id)
+      } catch (erroFoto) {
+        setModal({ modo: 'editar', item: { id: salvo.id, destino: salvo.destino } })
+        setFoto((atual) => ({ ...atual, atualUrl: salvo.fotoUrl ?? null }))
+        setErros({ foto: erroFoto.message })
+        setErroGeral('O conteúdo foi salvo, mas a foto não foi enviada. Escolha a imagem de novo e salve.')
+        setRecarga((n) => n + 1)
+        return
       }
+
+      setAviso(`Conteúdo de "${dados.destino}" ${modal.modo === 'editar' ? 'atualizado' : 'cadastrado'}.`)
       aberturaAtual.current += 1
       setModal(null)
       setRecarga((n) => n + 1)
@@ -230,6 +296,16 @@ function AdminDestinos() {
   }
 
   const colunas = [
+    {
+      key: 'foto',
+      label: 'Foto',
+      render: (row) =>
+        row.fotoUrl ? (
+          <img className="admin-destinos__miniatura" src={urlFotoDestino(row.fotoUrl)} alt={`Foto de ${row.destino}`} loading="lazy" />
+        ) : (
+          <span className="admin-destinos__miniatura admin-destinos__miniatura--vazia">sem foto</span>
+        ),
+    },
     { key: 'destino', label: 'Destino', render: (row) => <span className="admin-destinos__nome">{row.destino}</span> },
     {
       key: 'acoes',
@@ -256,12 +332,13 @@ function AdminDestinos() {
   ]
 
   const bloqueado = salvando || carregandoTextos || !textosProntos
+  const imagemFoto = previaFoto ?? (foto.remover ? null : urlFotoDestino(foto.atualUrl))
 
   return (
     <AdminLayout
       eyebrow="Painel administrativo · Conteúdo"
       title="Destinos"
-      subtitle="Cadastre os requisitos documentais, vistos e dicas dos destinos que o cliente consulta no site."
+      subtitle="Cadastre a foto, os requisitos documentais, vistos e dicas dos destinos que o cliente consulta no site."
       actions={
         <button type="button" className="btn btn--primary" onClick={abrirCriar}>
           Novo destino
@@ -315,6 +392,43 @@ function AdminDestinos() {
               {erros.destino && (
                 <span className="admin-modal__error" id="destino-erro-nome">
                   {erros.destino}
+                </span>
+              )}
+            </div>
+
+            <div className="admin-modal__field">
+              <label htmlFor="destino-foto">
+                Foto do destino <span className="admin-modal__optional">(opcional)</span>
+              </label>
+              <div className="admin-destinos__foto">
+                <div className="admin-destinos__foto-previa">
+                  {imagemFoto ? <img src={imagemFoto} alt="Pré-visualização da foto do destino" /> : <span>Sem foto</span>}
+                </div>
+                <div className="admin-destinos__foto-acoes">
+                  <input
+                    ref={inputFoto}
+                    id="destino-foto"
+                    className="admin-destinos__foto-input"
+                    type="file"
+                    accept={TIPOS_FOTO.join(',')}
+                    onChange={escolherFoto}
+                  />
+                  <div className="admin-destinos__row-actions">
+                    <button type="button" className="admin-destinos__action" onClick={() => inputFoto.current?.click()}>
+                      {imagemFoto ? 'Trocar foto' : 'Escolher foto'}
+                    </button>
+                    {imagemFoto && (
+                      <button type="button" className="admin-destinos__action admin-destinos__action--danger" onClick={removerFoto}>
+                        Remover
+                      </button>
+                    )}
+                  </div>
+                  <span className="admin-destinos__dica">JPG, PNG ou WebP, até 5 MB. Aparece para o cliente na página de destinos.</span>
+                </div>
+              </div>
+              {erros.foto && (
+                <span className="admin-modal__error" role="alert">
+                  {erros.foto}
                 </span>
               )}
             </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
 import KpiCard from '../../components/Admin/KpiCard/KpiCard'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
@@ -31,6 +31,16 @@ const PERIODOS = [
   { key: 'ano', label: 'Este ano', months: 12 },
 ]
 
+/** Abas: a regra é simples — as duas primeiras usam dados reais do banco, a terceira é prévia. */
+const ABAS = [
+  { key: 'visao-geral', label: 'Visão geral' },
+  { key: 'vendas', label: 'Vendas e clientes' },
+  { key: 'financeiro', label: 'Financeiro e equipe', exemplo: true },
+]
+
+/** Nas listas da visão geral mostramos só os itens mais urgentes; o resto fica na tela própria. */
+const LIMITE_LISTA = 5
+
 const SITUACAO_LABEL = { atrasada: 'Atrasada', a_vencer: 'A vencer' }
 
 /** >=5 dias em aberto é urgente, 2-4 é moderado, o resto é tranquilo. */
@@ -51,11 +61,9 @@ const STATUS_LABEL = {
 const COTACOES_COLUNAS = [
   { key: 'cliente', label: 'Cliente' },
   { key: 'destino', label: 'Destino' },
-  { key: 'dataIda', label: 'Ida', render: (row) => formatDateShort(row.dataIda) },
   {
     key: 'diasEmAberto',
     label: 'Em aberto',
-    align: 'right',
     render: (row) => (
       <Badge tone={urgenciaPorDiasEmAberto(row.diasEmAberto)}>
         {row.diasEmAberto === 0 ? 'hoje' : row.diasEmAberto === 1 ? 'há 1 dia' : `há ${row.diasEmAberto} dias`}
@@ -71,7 +79,6 @@ const COTACOES_COLUNAS = [
 
 const PAGAMENTOS_COLUNAS = [
   { key: 'cliente', label: 'Cliente' },
-  { key: 'destino', label: 'Destino' },
   { key: 'valor', label: 'Valor', align: 'right', render: (row) => formatCurrencyCents(row.valor) },
   { key: 'vencimento', label: 'Vencimento' },
   {
@@ -100,16 +107,31 @@ const INATIVOS_COLUNAS = [
   { key: 'totalSolicitacoes', label: 'Solicitações anteriores', align: 'right' },
 ]
 
+function VerTodas({ to, children }) {
+  return (
+    <Link to={to} className="admin-dashboard__link">
+      {children} →
+    </Link>
+  )
+}
+
 /**
- * Dashboard principal do painel administrativo.
+ * Dashboard principal do painel administrativo, organizado em abas para não
+ * despejar ~20 widgets de uma vez:
  *
- * KPIs e gráficos de reservas/novos clientes/destinos/funil/listas vêm do
- * banco via GET /api/dashboard/resumo (ver src/services/dashboard.js e
- * DashboardService no backend). Os widgets marcados com a etiqueta "dado de
- * exemplo" dependem de módulos que ainda não existem no backend (Financeiro,
- * Fornecedores, Atendentes) — ver src/data/adminDashboardSample.js.
+ *  - Visão geral: KPIs essenciais + o que precisa de atenção agora (dados reais)
+ *  - Vendas e clientes: rankings, crescimento e reativação (dados reais)
+ *  - Financeiro e equipe: prévia com dados de exemplo (módulos ainda não existem
+ *    no backend — ver src/data/adminDashboardSample.js). Um único aviso no topo
+ *    da aba substitui a etiqueta "exemplo" em cada card.
+ *
+ * A aba ativa fica na URL (?aba=vendas), então refresh e botão "voltar" funcionam.
  */
 function AdminDashboard() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const abaParam = searchParams.get('aba')
+  const abaAtiva = ABAS.some((a) => a.key === abaParam) ? abaParam : 'visao-geral'
+
   const [periodoKey, setPeriodoKey] = useState('semestre')
   const [janelaViagens, setJanelaViagens] = useState(30)
   const [resumo, setResumo] = useState(null)
@@ -142,10 +164,22 @@ function AdminDashboard() {
     }
   }, [periodo])
 
-  const proximasViagens = useMemo(
+  const selecionarAba = (key) => {
+    setSearchParams(key === 'visao-geral' ? {} : { aba: key }, { replace: true })
+  }
+
+  // Mais urgentes primeiro: quem espera resposta há mais tempo aparece no topo.
+  const cotacoes = useMemo(
+    () => [...(resumo?.cotacoesPendentes ?? [])].sort((a, b) => b.diasEmAberto - a.diasEmAberto),
+    [resumo],
+  )
+  const cotacoesUrgentes = cotacoes.filter((c) => c.diasEmAberto >= 5).length
+
+  const viagensNaJanela = useMemo(
     () => (resumo?.proximasViagens ?? []).filter((viagem) => viagem.diasRestantes <= janelaViagens),
     [resumo, janelaViagens],
   )
+  const embarquesEm30Dias = (resumo?.proximasViagens ?? []).length
 
   const kpisReais = resumo?.kpis
   const variacaoReservas =
@@ -153,8 +187,7 @@ function AdminDashboard() {
       ? ((kpisReais.reservasNoPeriodo - kpisReais.reservasPeriodoAnterior) / kpisReais.reservasPeriodoAnterior) * 100
       : null
 
-  const destinos = resumo?.destinosMaisVendidos ?? []
-  const destinosRanking = destinos.map((d) => ({ label: d.rotulo, value: d.valor }))
+  const destinosRanking = (resumo?.destinosMaisVendidos ?? []).map((d) => ({ label: d.rotulo, value: d.valor }))
 
   // O backend devolve series/rankings como { rotulo, valor }; os gráficos esperam { label, value }.
   const paraSerie = (pontos) => (pontos ?? []).map((p) => ({ label: p.rotulo, value: p.valor }))
@@ -170,13 +203,15 @@ function AdminDashboard() {
       ]
     : []
 
+  const vazio = (mensagem) => <p className="admin-dashboard__empty">{carregando ? 'Carregando...' : mensagem}</p>
+
   return (
     <AdminLayout
       eyebrow="Painel administrativo"
       title="Visão geral"
-      subtitle="Acompanhe a operação comercial e financeira da C3T Viagens em um só lugar."
+      subtitle="Acompanhe a operação da C3T Viagens."
       actions={
-        <div className="admin-toggle" role="group" aria-label="Período dos gráficos temporais">
+        <div className="admin-toggle" role="group" aria-label="Período dos gráficos">
           {PERIODOS.map((p) => (
             <button key={p.key} type="button" className={p.key === periodoKey ? 'is-active' : ''} onClick={() => setPeriodoKey(p.key)}>
               {p.label}
@@ -187,176 +222,231 @@ function AdminDashboard() {
     >
       {erro && <p className="admin-dashboard__error">Não foi possível carregar os dados do banco: {erro}</p>}
 
-      <section className="admin-dashboard__kpis">
-        <KpiCard {...KPIS_EXEMPLO[0]} sample />
-        <KpiCard
-          label="Reservas no período"
-          value={kpisReais?.reservasNoPeriodo ?? 0}
-          format="number"
-          variation={variacaoReservas}
-          comparativo={`vs. mês anterior (${kpisReais?.reservasPeriodoAnterior ?? 0} reservas)`}
-        />
-        <KpiCard {...KPIS_EXEMPLO[1]} sample />
-        <KpiCard
-          label="Taxa de conversão"
-          value={kpisReais?.taxaConversaoPercentual ?? 0}
-          format="percent"
-          variation={null}
-          comparativo="cotações → reservas fechadas (todas as solicitações)"
-        />
-        <KpiCard {...KPIS_EXEMPLO[2]} sample />
-        <KpiCard {...KPIS_EXEMPLO[3]} sample />
-      </section>
-
-      <section className="admin-dashboard__section">
-        <div className="admin-dashboard__section-head">
-          <h2>Temporais</h2>
-          <p>Sazonalidade do negócio ao longo do tempo — alta temporada em dez–fev e julho.</p>
-        </div>
-        <div className="admin-dashboard__grid admin-dashboard__grid--3">
-          <ChartCard title="Faturamento" subtitle={`Últimos ${periodo.months} meses`} sample>
-            <AreaLineChart data={FATURAMENTO_MENSAL_EXEMPLO.slice(-periodo.months)} color="var(--chart-1)" valueType="currency" />
-          </ChartCard>
-          <ChartCard title="Volume de reservas" subtitle={`Últimos ${periodo.months} meses`}>
-            <AreaLineChart data={reservasPorMes} color="var(--chart-3)" valueType="number" />
-          </ChartCard>
-          <ChartCard title="Novos clientes cadastrados" subtitle={`Últimos ${periodo.months} meses`}>
-            <AreaLineChart data={novosClientesPorMes} color="var(--chart-4)" valueType="number" />
-          </ChartCard>
-        </div>
-      </section>
-
-      <section className="admin-dashboard__section">
-        <div className="admin-dashboard__section-head">
-          <h2>Comparativos</h2>
-          <p>Rankings do período e evolução ano a ano.</p>
-        </div>
-        <div className="admin-dashboard__grid admin-dashboard__grid--2">
-          <ChartCard title="Destinos mais vendidos" subtitle="Nº de reservas no período">
-            {destinosRanking.length > 0 ? (
-              <RankingBars data={destinosRanking} color="var(--chart-1)" />
-            ) : (
-              <p className="admin-dashboard__empty">
-                {carregando ? 'Carregando...' : 'Ainda não há solicitações suficientes para montar este ranking.'}
-              </p>
-            )}
-          </ChartCard>
-          <ChartCard title="Fornecedores mais utilizados" subtitle="Nº de reservas no período" sample>
-            <RankingBars data={FORNECEDORES_MAIS_UTILIZADOS_EXEMPLO} color="var(--chart-3)" />
-          </ChartCard>
-          <ChartCard title="Vendas por atendente" subtitle="Reservas fechadas no período" sample>
-            <BarChart data={VENDAS_POR_ATENDENTE_EXEMPLO} valueType="number" colors={['var(--chart-1)']} />
-          </ChartCard>
-          <ChartCard title="Comparativo ano a ano" subtitle="Faturamento por trimestre (R$ mil)" sample>
-            <BarChart
-              data={COMPARATIVO_ANO_A_ANO_EXEMPLO.data}
-              seriesLabels={COMPARATIVO_ANO_A_ANO_EXEMPLO.seriesLabels}
-              colors={['#a9c3d8', 'var(--chart-1)']}
-              valueType="number"
-              showValueLabels={false}
-            />
-          </ChartCard>
-        </div>
-      </section>
-
-      <section className="admin-dashboard__section">
-        <div className="admin-dashboard__section-head">
-          <h2>Composição</h2>
-          <p>Como o faturamento e a base de clientes se dividem no período.</p>
-        </div>
-        <div className="admin-dashboard__grid admin-dashboard__grid--3">
-          <ChartCard title="Tipo de produto" sample>
-            <DonutChart data={DISTRIBUICAO_PRODUTO_EXEMPLO} />
-          </ChartCard>
-          <ChartCard title="Formas de pagamento" sample>
-            <DonutChart data={FORMAS_PAGAMENTO_EXEMPLO} colors={['var(--chart-3)', 'var(--chart-1)', 'var(--chart-4)', 'var(--chart-5)']} />
-          </ChartCard>
-          <ChartCard title="Origem dos clientes" sample>
-            <DonutChart
-              data={ORIGEM_CLIENTES_EXEMPLO}
-              colors={['var(--chart-5)', 'var(--chart-1)', 'var(--chart-3)', 'var(--chart-4)', 'var(--color-navy-900)']}
-            />
-          </ChartCard>
-        </div>
-      </section>
-
-      <section className="admin-dashboard__section">
-        <div className="admin-dashboard__section-head">
-          <h2>Funil de vendas</h2>
-          <p>
-            Baseado no status real das solicitações de reserva. Como o sistema hoje só registra a solicitação a partir da
-            cotação, o funil tem 3 estágios (sem um estágio de "lead" anterior a isso).
-          </p>
-        </div>
-        <div className="admin-dashboard__grid admin-dashboard__grid--1">
-          <ChartCard title="Cotação → em atendimento → fechamento" subtitle={`Todas as solicitações (${funil?.cotacoesRecebidas ?? 0})`}>
-            {funil && funil.cotacoesRecebidas > 0 ? (
-              <FunnelChart stages={funilEstagios} />
-            ) : (
-              <p className="admin-dashboard__empty">
-                {carregando ? 'Carregando...' : 'Ainda não há solicitações de reserva registradas no banco.'}
-              </p>
-            )}
-          </ChartCard>
-        </div>
-      </section>
-
-      <section className="admin-dashboard__section">
-        <div className="admin-dashboard__section-head">
-          <h2>Cotações, pagamentos e oportunidades</h2>
-          <p>O que precisa de atenção operacional agora.</p>
-        </div>
-        <div className="admin-dashboard__grid admin-dashboard__grid--2">
-          <ChartCard
-            title="Cotações pendentes de resposta"
-            subtitle={`${resumo?.cotacoesPendentes?.length ?? 0} aguardando retorno`}
-            legend={
-              <Link to="/admin/reservas/solicitacoes" className="admin-dashboard__link">
-                Gerenciar solicitações →
-              </Link>
-            }
+      <div className="admin-tabs" role="tablist" aria-label="Seções do dashboard">
+        {ABAS.map((aba) => (
+          <button
+            key={aba.key}
+            id={`aba-${aba.key}`}
+            type="button"
+            role="tab"
+            aria-selected={abaAtiva === aba.key}
+            aria-controls={`painel-${aba.key}`}
+            className={`admin-tabs__tab${abaAtiva === aba.key ? ' is-active' : ''}`}
+            onClick={() => selecionarAba(aba.key)}
           >
-            <DataTable
-              columns={COTACOES_COLUNAS}
-              rows={resumo?.cotacoesPendentes ?? []}
-              emptyMessage={carregando ? 'Carregando...' : 'Nenhuma cotação pendente no momento.'}
-            />
-          </ChartCard>
+            {aba.label}
+            {aba.exemplo && <span className="admin-tabs__tag">exemplo</span>}
+          </button>
+        ))}
+      </div>
 
-          <ChartCard title="Reservas com pagamento pendente" subtitle={`${RESERVAS_PAGAMENTO_PENDENTE_EXEMPLO.length} em aberto`} sample>
-            <DataTable columns={PAGAMENTOS_COLUNAS} rows={RESERVAS_PAGAMENTO_PENDENTE_EXEMPLO} />
-          </ChartCard>
+      {/* ---------------- VISÃO GERAL ---------------- */}
+      {abaAtiva === 'visao-geral' && (
+        <div id="painel-visao-geral" role="tabpanel" aria-labelledby="aba-visao-geral" className="admin-dashboard__panel">
+          <section className="admin-dashboard__kpis">
+            <KpiCard
+              label="Reservas no período"
+              value={kpisReais?.reservasNoPeriodo ?? 0}
+              format="number"
+              variation={variacaoReservas}
+              comparativo={`vs. anterior (${kpisReais?.reservasPeriodoAnterior ?? 0})`}
+            />
+            <KpiCard
+              label="Taxa de conversão"
+              value={kpisReais?.taxaConversaoPercentual ?? 0}
+              format="percent"
+              variation={null}
+              comparativo="cotações que viraram reserva"
+            />
+            <KpiCard
+              label="Cotações pendentes"
+              value={cotacoes.length}
+              format="number"
+              variation={null}
+              comparativo={cotacoesUrgentes > 0 ? `${cotacoesUrgentes} há 5+ dias` : 'nenhuma atrasada'}
+            />
+            <KpiCard
+              label="Embarques em 30 dias"
+              value={embarquesEm30Dias}
+              format="number"
+              variation={null}
+              comparativo="confirmadas e em análise"
+            />
+          </section>
+
+          <section className="admin-dashboard__section">
+            <div className="admin-dashboard__section-head">
+              <h2>Precisa de atenção</h2>
+            </div>
+            <div className="admin-dashboard__grid admin-dashboard__grid--2">
+              <ChartCard
+                title="Cotações pendentes de resposta"
+                subtitle={
+                  cotacoes.length > LIMITE_LISTA
+                    ? `Mostrando as ${LIMITE_LISTA} mais antigas de ${cotacoes.length}`
+                    : `${cotacoes.length} aguardando retorno`
+                }
+                legend={<VerTodas to="/admin/reservas/solicitacoes">Ver todas</VerTodas>}
+              >
+                <DataTable
+                  columns={COTACOES_COLUNAS}
+                  rows={cotacoes.slice(0, LIMITE_LISTA)}
+                  emptyMessage={carregando ? 'Carregando...' : 'Nenhuma cotação pendente no momento.'}
+                />
+              </ChartCard>
+
+              <ChartCard
+                title="Próximas viagens"
+                subtitle={
+                  viagensNaJanela.length > LIMITE_LISTA
+                    ? `Mostrando ${LIMITE_LISTA} de ${viagensNaJanela.length} embarques`
+                    : `${viagensNaJanela.length} embarque(s) na janela`
+                }
+                legend={
+                  <>
+                    <div className="admin-toggle admin-toggle--sm" role="group" aria-label="Janela de embarque">
+                      <button type="button" className={janelaViagens === 7 ? 'is-active' : ''} onClick={() => setJanelaViagens(7)}>
+                        7 dias
+                      </button>
+                      <button type="button" className={janelaViagens === 30 ? 'is-active' : ''} onClick={() => setJanelaViagens(30)}>
+                        30 dias
+                      </button>
+                    </div>
+                    <VerTodas to="/admin/reservas/viagens">Ver todas</VerTodas>
+                  </>
+                }
+              >
+                <DataTable
+                  columns={VIAGENS_COLUNAS}
+                  rows={viagensNaJanela.slice(0, LIMITE_LISTA)}
+                  emptyMessage={carregando ? 'Carregando...' : 'Nenhum embarque nessa janela.'}
+                />
+              </ChartCard>
+            </div>
+          </section>
+
+          <section className="admin-dashboard__section">
+            <div className="admin-dashboard__section-head">
+              <h2>Desempenho</h2>
+            </div>
+            <div className="admin-dashboard__grid admin-dashboard__grid--2">
+              <ChartCard title="Volume de reservas" subtitle={`Últimos ${periodo.months} meses`}>
+                <AreaLineChart data={reservasPorMes} color="var(--chart-3)" valueType="number" />
+              </ChartCard>
+              <ChartCard title="Funil de vendas" subtitle={`Todas as solicitações (${funil?.cotacoesRecebidas ?? 0})`}>
+                {funil && funil.cotacoesRecebidas > 0 ? (
+                  <FunnelChart stages={funilEstagios} />
+                ) : (
+                  vazio('Ainda não há solicitações de reserva registradas.')
+                )}
+              </ChartCard>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* ---------------- VENDAS E CLIENTES ---------------- */}
+      {abaAtiva === 'vendas' && (
+        <div id="painel-vendas" role="tabpanel" aria-labelledby="aba-vendas" className="admin-dashboard__panel">
+          <div className="admin-dashboard__grid admin-dashboard__grid--2">
+            <ChartCard title="Destinos mais vendidos" subtitle="Nº de reservas no período">
+              {destinosRanking.length > 0 ? (
+                <RankingBars data={destinosRanking} color="var(--chart-1)" />
+              ) : (
+                vazio('Ainda não há solicitações suficientes para montar este ranking.')
+              )}
+            </ChartCard>
+            <ChartCard title="Novos clientes cadastrados" subtitle={`Últimos ${periodo.months} meses`}>
+              <AreaLineChart data={novosClientesPorMes} color="var(--chart-4)" valueType="number" />
+            </ChartCard>
+          </div>
 
           <ChartCard
-            title="Próximas viagens"
-            subtitle={`${proximasViagens.length} embarque(s) na janela selecionada`}
-            legend={
-              <div className="admin-toggle admin-toggle--sm" role="group" aria-label="Janela de embarque">
-                <button type="button" className={janelaViagens === 7 ? 'is-active' : ''} onClick={() => setJanelaViagens(7)}>
-                  7 dias
-                </button>
-                <button type="button" className={janelaViagens === 30 ? 'is-active' : ''} onClick={() => setJanelaViagens(30)}>
-                  30 dias
-                </button>
-              </div>
-            }
+            title="Clientes inativos"
+            subtitle="Sem solicitação há 60+ dias — oportunidade de reativação"
+            legend={<VerTodas to="/admin/clientes">Ver clientes</VerTodas>}
           >
-            <DataTable
-              columns={VIAGENS_COLUNAS}
-              rows={proximasViagens}
-              emptyMessage={carregando ? 'Carregando...' : 'Nenhum embarque nessa janela.'}
-            />
-          </ChartCard>
-
-          <ChartCard title="Clientes inativos" subtitle="Sem solicitação há 60+ dias — oportunidade de reativação">
             <DataTable
               columns={INATIVOS_COLUNAS}
-              rows={resumo?.clientesInativos ?? []}
+              rows={(resumo?.clientesInativos ?? []).slice(0, 8)}
               emptyMessage={carregando ? 'Carregando...' : 'Nenhum cliente inativo no momento.'}
             />
           </ChartCard>
         </div>
-      </section>
+      )}
+
+      {/* ---------------- FINANCEIRO E EQUIPE (EXEMPLO) ---------------- */}
+      {abaAtiva === 'financeiro' && (
+        <div id="painel-financeiro" role="tabpanel" aria-labelledby="aba-financeiro" className="admin-dashboard__panel">
+          <p className="admin-dashboard__sample-banner">
+            <strong>Prévia com dados de exemplo.</strong> Financeiro, fornecedores e atendentes ainda não existem no sistema — os
+            números abaixo mostram como esta área vai ficar e não refletem a operação real.
+          </p>
+
+          <section className="admin-dashboard__kpis">
+            {KPIS_EXEMPLO.map(({ id, ...kpi }) => (
+              <KpiCard key={id} {...kpi} />
+            ))}
+          </section>
+
+          <section className="admin-dashboard__section">
+            <div className="admin-dashboard__section-head">
+              <h2>Financeiro</h2>
+            </div>
+            <div className="admin-dashboard__grid admin-dashboard__grid--2">
+              <ChartCard title="Faturamento" subtitle={`Últimos ${periodo.months} meses`}>
+                <AreaLineChart data={FATURAMENTO_MENSAL_EXEMPLO.slice(-periodo.months)} color="var(--chart-1)" valueType="currency" />
+              </ChartCard>
+              <ChartCard title="Comparativo ano a ano" subtitle="Faturamento por trimestre (R$ mil)">
+                <BarChart
+                  data={COMPARATIVO_ANO_A_ANO_EXEMPLO.data}
+                  seriesLabels={COMPARATIVO_ANO_A_ANO_EXEMPLO.seriesLabels}
+                  colors={['#a9c3d8', 'var(--chart-1)']}
+                  valueType="number"
+                  showValueLabels={false}
+                />
+              </ChartCard>
+              <ChartCard title="Reservas com pagamento pendente" subtitle={`${RESERVAS_PAGAMENTO_PENDENTE_EXEMPLO.length} em aberto`}>
+                <DataTable columns={PAGAMENTOS_COLUNAS} rows={RESERVAS_PAGAMENTO_PENDENTE_EXEMPLO} />
+              </ChartCard>
+              <ChartCard title="Formas de pagamento">
+                <DonutChart data={FORMAS_PAGAMENTO_EXEMPLO} colors={['var(--chart-3)', 'var(--chart-1)', 'var(--chart-4)', 'var(--chart-5)']} />
+              </ChartCard>
+            </div>
+          </section>
+
+          <section className="admin-dashboard__section">
+            <div className="admin-dashboard__section-head">
+              <h2>Equipe e fornecedores</h2>
+            </div>
+            <div className="admin-dashboard__grid admin-dashboard__grid--2">
+              <ChartCard title="Fornecedores mais utilizados" subtitle="Nº de reservas no período">
+                <RankingBars data={FORNECEDORES_MAIS_UTILIZADOS_EXEMPLO} color="var(--chart-3)" />
+              </ChartCard>
+              <ChartCard title="Vendas por atendente" subtitle="Reservas fechadas no período">
+                <BarChart data={VENDAS_POR_ATENDENTE_EXEMPLO} valueType="number" colors={['var(--chart-1)']} />
+              </ChartCard>
+            </div>
+          </section>
+
+          <section className="admin-dashboard__section">
+            <div className="admin-dashboard__section-head">
+              <h2>Perfil das vendas</h2>
+            </div>
+            <div className="admin-dashboard__grid admin-dashboard__grid--2">
+              <ChartCard title="Tipo de produto">
+                <DonutChart data={DISTRIBUICAO_PRODUTO_EXEMPLO} />
+              </ChartCard>
+              <ChartCard title="Origem dos clientes">
+                <DonutChart
+                  data={ORIGEM_CLIENTES_EXEMPLO}
+                  colors={['var(--chart-5)', 'var(--chart-1)', 'var(--chart-3)', 'var(--chart-4)', 'var(--color-navy-900)']}
+                />
+              </ChartCard>
+            </div>
+          </section>
+        </div>
+      )}
     </AdminLayout>
   )
 }

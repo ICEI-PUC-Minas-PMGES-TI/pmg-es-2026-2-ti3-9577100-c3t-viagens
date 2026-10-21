@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { encerrarSessaoAdmin, getAdminNome, getAdminTipo } from '../../../services/sessao'
 import { Sidebar, SidebarBody, SidebarLink, SidebarFade } from '../../ui/Sidebar/Sidebar'
+import logoC3T from '../../../assets/logo-c3t.png'
 import './AdminLayout.css'
 
 function IconGrid() {
@@ -198,13 +199,13 @@ function AdminNavGroup({ item, pathname }) {
   )
 }
 
-/** Marca "C3T Viagens": o sufixo some quando a sidebar está recolhida. */
+/** Marca "C3T Viagens": só a logo fica quando a sidebar está recolhida. */
 function AdminBrand() {
   return (
     <Link to="/" className="admin__brand">
-      C3T{' '}
-      <SidebarFade as="span" className="admin__brand-suffix" values={{ maxWidth: [96, 0] }}>
-        Viagens
+      <img src={logoC3T} alt="" className="brand-logo" />
+      <SidebarFade as="span" className="admin__brand-name" values={{ maxWidth: [160, 0] }}>
+        C3T <span className="admin__brand-suffix">Viagens</span>
       </SidebarFade>
     </Link>
   )
@@ -298,6 +299,7 @@ function AdminLayout({ eyebrow, title, subtitle, actions, children }) {
           mobilePanelClassName="admin__sidebar-mobile-panel"
           mobileBrand={
             <Link to="/" className="admin__brand">
+              <img src={logoC3T} alt="" className="brand-logo" />
               C3T <span>Viagens</span>
             </Link>
           }
