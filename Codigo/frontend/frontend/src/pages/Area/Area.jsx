@@ -13,12 +13,12 @@ import {
   listarSolicitacoesDoCliente,
 } from '../../services/reservas'
 import { encerrarSessao, getClienteId, getClienteNome } from '../../services/sessao'
+import { MAX_PASSAGEIROS, validarPassageiros, solicitacaoAberta } from '../../utils/solicitacao'
 import './Area.css'
 
 /** De quanto em quanto tempo a lista do cliente consulta o backend para refletir mudanças de status do admin. */
 const INTERVALO_ATUALIZACAO_MS = 5000
 const MAX_OBSERVACOES = 500
-const MAX_PASSAGEIROS = 30
 const CAMPOS_DO_FORM = ['destino', 'dataIda', 'dataVolta', 'numPassageiros', 'observacoes']
 
 const STATUS_LABEL = {
@@ -72,12 +72,8 @@ function validar(form) {
     erros.dataVolta = 'A data de volta deve ser posterior à data de ida.'
   }
 
-  const passageiros = Number(form.numPassageiros)
-  if (!passageiros || passageiros < 1) {
-    erros.numPassageiros = 'A viagem deve ter pelo menos 1 passageiro.'
-  } else if (passageiros > MAX_PASSAGEIROS) {
-    erros.numPassageiros = `Para grupos acima de ${MAX_PASSAGEIROS} passageiros, fale com um especialista.`
-  }
+  const erroPassageiros = validarPassageiros(form.numPassageiros)
+  if (erroPassageiros) erros.numPassageiros = erroPassageiros
 
   if (form.observacoes.length > MAX_OBSERVACOES) {
     erros.observacoes = `As observações devem ter no máximo ${MAX_OBSERVACOES} caracteres.`
@@ -240,8 +236,7 @@ function Area() {
     setSalvando(true)
     try {
       const atualizada = await atualizarSolicitacaoReserva(solicitacaoEditando.id, {
-        // O backend regrava o clienteId: mantemos o dono original da solicitação.
-        clienteId: solicitacaoEditando.clienteId ?? clienteId,
+        // O backend preserva o vinculo; o cliente nao faz parte da edicao.
         destino: form.destino.trim(),
         dataIda: form.dataIda,
         dataVolta: form.dataVolta || null,
@@ -310,10 +305,10 @@ function Area() {
       align: 'right',
       render: (row) => (
         <div className="area__row-actions">
-          <button type="button" className="area__action" onClick={() => abrirEditar(row)}>
+          <button type="button" className="area__action" disabled={!solicitacaoAberta(row.status)} onClick={() => abrirEditar(row)}>
             Editar
           </button>
-          <button type="button" className="area__action area__action--danger" onClick={() => abrirExcluir(row)}>
+          <button type="button" className="area__action area__action--danger" disabled={!solicitacaoAberta(row.status)} onClick={() => abrirExcluir(row)}>
             Excluir
           </button>
         </div>
@@ -464,6 +459,7 @@ function Area() {
                   type="number"
                   min={1}
                   max={MAX_PASSAGEIROS}
+                  step={1}
                   value={form.numPassageiros}
                   onChange={alterarCampo('numPassageiros')}
                   aria-invalid={Boolean(errosForm.numPassageiros)}
