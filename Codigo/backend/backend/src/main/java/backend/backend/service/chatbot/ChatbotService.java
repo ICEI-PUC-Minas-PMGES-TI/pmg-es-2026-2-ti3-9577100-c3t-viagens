@@ -59,7 +59,7 @@ public class ChatbotService {
 
     private int lerFalhas(Map<String, String> contexto) {
         try {
-            return Math.max(0, Integer.parseInt(contexto.getOrDefault(ChatbotOpcoes.CTX_FALHAS, "0")));
+            return Math.max(0, Math.min(Integer.parseInt(contexto.getOrDefault(ChatbotOpcoes.CTX_FALHAS, "0")), FALHAS_PARA_ENCAMINHAR));
         } catch (NumberFormatException e) {
             return 0;
         }

@@ -115,6 +115,20 @@ class ChatbotServiceTest {
     }
 
     @Test
+    void contadorNoLimiteDoIntNaoImpedeOEncaminhamento() {
+        ChatbotService service = new ChatbotService(List.of());
+
+        for (String valor : List.of("2147483647", "2", "1")) {
+            ChatbotMensagemResponseDTO resposta = service.responder(req("x", Map.of(ChatbotOpcoes.CTX_FALHAS, valor)));
+            assertEquals(AcaoChatbot.ENCAMINHAR_ATENDENTE, resposta.acao(), valor);
+        }
+        ChatbotMensagemResponseDTO grande = service.responder(req("x", Map.of(ChatbotOpcoes.CTX_FALHAS, "99999999999")));
+        assertEquals("1", grande.contexto().get(ChatbotOpcoes.CTX_FALHAS));
+        ChatbotMensagemResponseDTO maisUm = service.responder(req("x", Map.of(ChatbotOpcoes.CTX_FALHAS, "-2147483648")));
+        assertEquals("1", maisUm.contexto().get(ChatbotOpcoes.CTX_FALHAS));
+    }
+
+    @Test
     void fluxoQueAtendeZeraAsFalhas() {
         ChatbotService service = new ChatbotService(List.of(fluxo("oi", "ola")));
 

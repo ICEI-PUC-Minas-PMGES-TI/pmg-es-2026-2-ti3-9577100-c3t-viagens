@@ -4,13 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import backend.backend.dto.ChatbotMensagemRequestDTO;
 import backend.backend.dto.ChatbotMensagemResponseDTO;
 import backend.backend.enums.AcaoChatbot;
-import backend.backend.exception.RecursoNaoEncontradoException;
-import backend.backend.exception.ValidacaoException;
 import backend.backend.model.ConteudoDestino;
 import backend.backend.service.ConteudoDestinoService;
 import java.time.LocalDateTime;
@@ -127,24 +128,129 @@ class FluxoDestinosTest {
         assertTrue(texto(fluxo.responder(resposta)).contains("Documentos exigidos para Lisboa"));
     }
 
+    private static final Map<String, String> AGUARDANDO = Map.of(ChatbotOpcoes.CTX_FLUXO, "DESTINOS");
+
     @Test
     void destinoSemConteudoMostraAMensagemDeContatoDoCadastro() {
-        when(destinoService.buscarPorDestino("Narnia")).thenThrow(new RecursoNaoEncontradoException("Ainda não temos informações. Entre em contato."));
-        ChatbotMensagemRequestDTO resposta = req("Narnia", Map.of(ChatbotOpcoes.CTX_FLUXO, "DESTINOS"));
+        ChatbotMensagemRequestDTO resposta = req("Narnia", AGUARDANDO);
 
+        assertTrue(fluxo.atende(resposta));
         ChatbotMensagemResponseDTO r = fluxo.responder(resposta);
 
-        assertEquals(List.of("Ainda não temos informações. Entre em contato."), r.respostas());
+        assertEquals(List.of(ConteudoDestinoService.MSG_SEM_CONTEUDO), r.respostas());
         assertTrue(r.contexto().isEmpty());
     }
 
     @Test
-    void textoInvalidoDepoisDePerguntarQualDestinoPerguntaDeNovo() {
-        when(destinoService.buscarPorDestino("a".repeat(121))).thenThrow(new ValidacaoException("destino", "grande"));
+    void pedidoSobreDestinoNaoCadastradoDizQueNaoHaConteudo() {
+        for (String pergunta : List.of("documentos para Tóquio", "preciso de visto pra Narnia", "dicas de Nova York")) {
+            ChatbotMensagemRequestDTO r = req(pergunta);
+            assertTrue(fluxo.atende(r), pergunta);
+            assertEquals(List.of(ConteudoDestinoService.MSG_SEM_CONTEUDO), fluxo.responder(r).respostas(), pergunta);
+        }
+    }
 
-        ChatbotMensagemResponseDTO r = fluxo.responder(req("a".repeat(121), Map.of(ChatbotOpcoes.CTX_FLUXO, "DESTINOS")));
+    @Test
+    void pedidoSemCitarDestinoContinuaPerguntandoQual() {
+        for (String pergunta : List.of("quais documentos eu preciso?", "preciso de visto para viajar", "documentos para a minha viagem", "dicas",
+                "documentos para minha primeira viagem", "visto para brasileiros viajarem", "documentos para crianca viajar com adulto")) {
+            assertEquals(List.of(FluxoDestinos.MSG_PERGUNTA_DESTINO), fluxo.responder(req(pergunta)).respostas(), pergunta);
+        }
+    }
+
+    @Test
+    void saudacaoOuPerguntaDuranteAEsperaDoDestinoNaoViraNomeDeDestino() {
+        assertFalse(fluxo.atende(req("oi", AGUARDANDO)));
+        assertFalse(fluxo.atende(req("bom dia", AGUARDANDO)));
+        assertFalse(fluxo.atende(req("a".repeat(121), AGUARDANDO)));
+        assertFalse(fluxo.atende(req("eu gostaria de saber o que fazer agora", AGUARDANDO)));
+        for (String texto : List.of("obrigado", "sim", "não", "ok", "tudo bem", "???")) {
+            assertFalse(fluxo.atende(req(texto, AGUARDANDO)), texto);
+        }
+    }
+
+    @Test
+    void perguntaDeAssuntoDuranteAEsperaDoDestinoPerguntaDeNovo() {
+        ChatbotMensagemRequestDTO r = req("quais documentos?", AGUARDANDO);
+
+        assertTrue(fluxo.atende(r));
+        assertEquals(List.of(FluxoDestinos.MSG_PERGUNTA_DESTINO), fluxo.responder(r).respostas());
+    }
+
+    @Test
+    void destinoDigitadoDuranteAEsperaCasaSemDependerDeAcentoNemCaixa() {
+        for (String digitado : List.of("LISBOA", "lisboa", "são paulo, por favor", "SAO PAULO")) {
+            ChatbotMensagemRequestDTO r = req(digitado, AGUARDANDO);
+            assertTrue(fluxo.atende(r), digitado);
+            assertTrue(texto(fluxo.responder(r)).contains("Documentos exigidos para"), digitado);
+        }
+    }
+
+    @Test
+    void pedirSoVistosQuandoNaoHaVistosAvisaEMostraOResto() {
+        String resposta = texto(fluxo.responder(req("vistos para são paulo")));
+
+        assertTrue(resposta.contains("Ainda não temos informações de vistos cadastradas para São Paulo."));
+        assertTrue(resposta.contains("RG ou CNH."));
+    }
+
+    @Test
+    void pedirDocumentosEVistosComSoUmCadastradoAvisaDoQueFalta() {
+        when(destinoService.listar()).thenReturn(List.of(destino("Paris", "Passaporte.", null, "Leve casaco.")));
+
+        String resposta = texto(fluxo.responder(req("documentos e vistos para paris")));
+
+        assertTrue(resposta.contains("Ainda não temos informações de vistos cadastradas para Paris."));
+        assertTrue(resposta.contains("Documentos exigidos para Paris"));
+        assertFalse(resposta.contains("Dicas para"));
+    }
+
+    @Test
+    void destinoSemNenhumTextoNaoDevolveSoORodape() {
+        when(destinoService.listar()).thenReturn(List.of(destino("Vazio", null, " ", null)));
+
+        ChatbotMensagemResponseDTO r = fluxo.responder(req("documentos vazio"));
+
+        assertEquals(List.of(ConteudoDestinoService.MSG_SEM_CONTEUDO), r.respostas());
+    }
+
+    @Test
+    void maisDestinosQueBotoesAvisaQueExistemOutros() {
+        List<ConteudoDestino> muitos = new java.util.ArrayList<>();
+        for (int i = 1; i <= FluxoDestinos.MAX_BOTOES_DESTINO + 1; i++) {
+            muitos.add(destino("Cidade" + i, "doc", null, null));
+        }
+        when(destinoService.listar()).thenReturn(muitos);
+
+        ChatbotMensagemResponseDTO r = fluxo.responder(req("quais documentos?"));
+
+        assertEquals(List.of(FluxoDestinos.MSG_PERGUNTA_DESTINO_MAIS), r.respostas());
+        assertEquals(FluxoDestinos.MAX_BOTOES_DESTINO + 1, r.opcoes().size());
+    }
+
+    @Test
+    void comOitoDestinosOuMenosUsaAPerguntaSimples() {
+        ChatbotMensagemResponseDTO r = fluxo.responder(req("quais documentos?"));
 
         assertEquals(List.of(FluxoDestinos.MSG_PERGUNTA_DESTINO), r.respostas());
+    }
+
+    @Test
+    void consultaOBancoUmaSoVezPorMensagem() {
+        ChatbotMensagemRequestDTO pergunta = req("e para Lisboa?");
+
+        fluxo.atende(pergunta);
+        fluxo.responder(pergunta);
+
+        verify(destinoService, times(1)).listar();
+    }
+
+    @Test
+    void mensagemNovaConsultaOBancoDeNovoParaNaoMostrarConteudoVelho() {
+        fluxo.responder(req("documentos lisboa"));
+        fluxo.responder(req("documentos lisboa"));
+
+        verify(destinoService, times(2)).listar();
     }
 
     @Test
@@ -161,7 +267,7 @@ class FluxoDestinosTest {
         for (String mensagem : List.of("menu", "ajuda", "falar com atendente", "quero uma cotação", "quero fazer uma reserva")) {
             assertFalse(fluxo.atende(req(mensagem)), mensagem);
         }
-        org.mockito.Mockito.verify(destinoService, org.mockito.Mockito.never()).listar();
+        verify(destinoService, never()).listar();
     }
 
     @Test

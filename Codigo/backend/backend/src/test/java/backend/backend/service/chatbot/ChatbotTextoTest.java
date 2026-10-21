@@ -60,6 +60,24 @@ class ChatbotTextoTest {
     }
 
     @Test
+    void perguntasSobreReservaExistenteNaoSaoPedidoDeCotacao() {
+        for (String frase : java.util.List.of("quero reservar", "quero uma reserva para Paris", "nova reserva", "pedir uma reserva")) {
+            assertTrue(ChatbotOpcoes.ehPedidoCotacao(ChatbotTexto.normalizar(frase)), frase);
+        }
+        for (String frase : java.util.List.of("minha reserva foi confirmada?", "status da minha reserva", "cancelar reserva",
+                "tenho uma reserva em Lisboa", "reserva de voo atrasado")) {
+            assertFalse(ChatbotOpcoes.ehPedidoCotacao(ChatbotTexto.normalizar(frase)), frase);
+        }
+    }
+
+    @Test
+    void saudacoes() {
+        assertTrue(ChatbotOpcoes.ehSaudacao("oi"));
+        assertTrue(ChatbotOpcoes.ehSaudacao("bom dia pessoal"));
+        assertFalse(ChatbotOpcoes.ehSaudacao("documentos para lisboa"));
+    }
+
+    @Test
     void comandosGlobais() {
         assertTrue(ChatbotOpcoes.ehComandoGlobal("menu"));
         assertTrue(ChatbotOpcoes.ehComandoGlobal("cancelar"));

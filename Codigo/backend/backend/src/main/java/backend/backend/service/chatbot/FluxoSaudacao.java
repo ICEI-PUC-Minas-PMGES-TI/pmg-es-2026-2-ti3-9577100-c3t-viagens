@@ -26,7 +26,7 @@ public class FluxoSaudacao implements ChatbotFluxo {
         return ChatbotOpcoes.ehComandoGlobal(texto)
                 || ChatbotOpcoes.ehPedidoAtendente(texto)
                 || ehCotacao(texto)
-                || ehSaudacao(texto);
+                || ChatbotOpcoes.ehSaudacao(texto);
     }
 
     @Override
@@ -52,9 +52,5 @@ public class FluxoSaudacao implements ChatbotFluxo {
 
     private boolean ehCotacao(String texto) {
         return ChatbotOpcoes.ehPedidoCotacao(texto);
-    }
-
-    private boolean ehSaudacao(String texto) {
-        return ChatbotTexto.casa(texto, "oi", "ola", "bom dia", "boa tarde", "boa noite", "opa", "hey");
     }
 }

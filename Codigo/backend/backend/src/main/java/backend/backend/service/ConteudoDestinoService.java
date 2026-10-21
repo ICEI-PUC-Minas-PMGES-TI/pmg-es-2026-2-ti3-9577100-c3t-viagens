@@ -33,7 +33,7 @@ public class ConteudoDestinoService {
     private static final int TAMANHO_MAX_TEXTO = 4000;
 
     // Ja traz a sugestao de contato do fluxo "destino sem conteudo cadastrado".
-    static final String MSG_SEM_CONTEUDO =
+    public static final String MSG_SEM_CONTEUDO =
             "Ainda não temos informações cadastradas para este destino. "
                     + "Entre em contato com a C3T Viagens para orientações.";
     static final String MSG_DUPLICADO = "Já existe conteúdo cadastrado para este destino. Edite o cadastro existente.";
