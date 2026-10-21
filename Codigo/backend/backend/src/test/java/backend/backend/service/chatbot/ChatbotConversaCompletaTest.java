@@ -26,14 +26,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
-/**
- * Teste das cinco partes do chatbot juntas, ligadas pelo Spring como na aplicacao (sem banco e sem
- * subir o servidor): a ordem de @Order entre FluxoStatusVoo, FluxoAtendente, FluxoTriagem,
- * FluxoDestinos e FluxoSaudacao, e como cada uma convive com a conversa em andamento.
- *
- * Fica junto da parte da triagem porque so compila quando as tres entregas (motor, triagem e
- * atendente) estao no projeto.
- */
 class ChatbotConversaCompletaTest {
 
     private static final DateTimeFormatter BR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -58,7 +50,6 @@ class ChatbotConversaCompletaTest {
         when(solicitacoes.criarSolicitacao(any())).thenReturn(criada);
 
         ctx = new AnnotationConfigApplicationContext();
-        // Registrados fora de ordem de proposito: quem decide e o @Order.
         ctx.register(FluxoSaudacao.class, FluxoDestinos.class, FluxoTriagem.class, FluxoAtendente.class,
                 FluxoStatusVoo.class, ChatbotService.class);
         ctx.registerBean(ConteudoDestinoService.class, () -> destinos);
@@ -93,7 +84,6 @@ class ChatbotConversaCompletaTest {
     void cumprimentoMenuEPedidoDeCotacaoIniciaATriagemDeVerdade() {
         assertTrue(texto(diz("Menu")).startsWith("Olá!"));
 
-        // O FluxoTriagem (20) vem antes do FluxoSaudacao (40), que so orientaria para o formulario.
         ChatbotMensagemResponseDTO resposta = diz("Pedir cotação");
 
         assertEquals("TRIAGEM", contexto.get(ChatbotOpcoes.CTX_FLUXO));
@@ -134,7 +124,6 @@ class ChatbotConversaCompletaTest {
 
         assertEquals(AcaoChatbot.ENCAMINHAR_ATENDENTE, resposta.acao());
         assertTrue(contexto.isEmpty());
-        // A proxima mensagem ja nao e tratada como resposta da triagem.
         diz("Lisboa");
         assertTrue(contexto.get(ChatbotOpcoes.CTX_FLUXO) == null || !"TRIAGEM".equals(contexto.get(ChatbotOpcoes.CTX_FLUXO)));
     }
@@ -159,7 +148,6 @@ class ChatbotConversaCompletaTest {
         diz("Pedir cotação");
         diz("Belo Horizonte");
 
-        // "São Paulo" tem conteudo cadastrado, mas aqui e o destino da viagem, nao uma duvida.
         ChatbotMensagemResponseDTO resposta = diz("São Paulo");
 
         assertEquals(FluxoTriagem.IDA, passo());

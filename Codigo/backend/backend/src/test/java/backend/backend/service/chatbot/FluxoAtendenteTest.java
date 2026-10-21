@@ -11,9 +11,6 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * Testes unitarios (sem Spring/banco) do encaminhamento para a equipe.
- */
 class FluxoAtendenteTest {
 
     private final FluxoAtendente fluxo = new FluxoAtendente();

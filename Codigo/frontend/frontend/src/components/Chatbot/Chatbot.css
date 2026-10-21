@@ -1,10 +1,9 @@
-/* Assistente virtual: botão flutuante + painel de conversa. Prefixo próprio (.chatbot__*): não depende de outras páginas. */
 
 .chatbot {
   position: fixed;
   right: 20px;
   bottom: 20px;
-  z-index: 50; /* acima do header (40), abaixo do overlay do menu e dos modais (60) */
+  z-index: 50;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -104,7 +103,6 @@
 .chatbot__msg p {
   margin: 0;
   color: inherit;
-  /* Texto puro, com as quebras de linha como vieram do servidor. Nunca HTML. */
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

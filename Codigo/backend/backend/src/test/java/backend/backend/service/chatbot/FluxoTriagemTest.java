@@ -30,11 +30,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-/**
- * Testes unitarios (sem Spring/banco) da triagem pelo chat (UC04).
- * A conversa e conduzida passo a passo, devolvendo ao fluxo o contexto que ele mesmo respondeu,
- * exatamente como o frontend faz.
- */
 class FluxoTriagemTest {
 
     private static final DateTimeFormatter BR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -42,7 +37,6 @@ class FluxoTriagemTest {
     private SolicitacaoReservaService servico;
     private FluxoTriagem fluxo;
 
-    // estado da conversa simulada
     private Map<String, String> contexto;
     private Long clienteId;
 
@@ -57,7 +51,6 @@ class FluxoTriagemTest {
         clienteId = null;
     }
 
-    /** Envia uma mensagem como o frontend: com o contexto da resposta anterior. */
     private ChatbotMensagemResponseDTO diz(String mensagem) {
         ChatbotMensagemResponseDTO resposta =
                 fluxo.responder(new ChatbotMensagemRequestDTO(mensagem, Map.copyOf(contexto), clienteId));
@@ -77,7 +70,6 @@ class FluxoTriagemTest {
         return LocalDate.now().plusDays(dias).format(BR);
     }
 
-    /** Conduz a triagem ate o passo informado, com respostas validas. */
     private void ate(String passoAlvo) {
         String[] respostas = {"quero uma cotação", "Belo Horizonte", "Lisboa", dataEm(30), dataEm(40), "2", "R$ 8.000", "maria@email.com"};
         for (int i = 0; i < respostas.length && !passoAlvo.equals(passo()); i++) {
@@ -86,12 +78,10 @@ class FluxoTriagemTest {
         assertEquals(passoAlvo, passo());
     }
 
-    // ---- caminho feliz
-
     @Test
     void visitanteCompletaATriagemEASolicitacaoEhCriadaComOsDadosCertos() {
         ate(FluxoTriagem.CONFIRMA);
-        verifyNoInteractions(servico); // nada e gravado antes de confirmar
+        verifyNoInteractions(servico);
 
         ChatbotMensagemResponseDTO resposta = diz("Confirmar");
 
@@ -144,8 +134,6 @@ class FluxoTriagemTest {
         assertTrue(enviado.getValue().observacoes().contains("Contato: 11 98888-7777"));
     }
 
-    // ---- validacoes passo a passo (nao avanca e repete a pergunta)
-
     @Test
     void origemEDestinoCurtosOuGrandesNaoAvancam() {
         diz("quero uma cotação");
@@ -166,11 +154,11 @@ class FluxoTriagemTest {
         assertTrue(texto(diz("amanhã")).contains("Não entendi a data"));
         assertEquals(FluxoTriagem.IDA, passo());
         assertTrue(texto(diz("32/13/2026")).contains("Não entendi a data"));
-        assertTrue(texto(diz("31/02/2027")).contains("Não entendi a data")); // dia que nao existe
+        assertTrue(texto(diz("31/02/2027")).contains("Não entendi a data"));
         assertTrue(texto(diz(LocalDate.now().minusDays(1).format(BR))).contains("anterior a hoje"));
         assertEquals(FluxoTriagem.IDA, passo());
 
-        diz(dataEm(10)); // hoje ou depois vale
+        diz(dataEm(10));
         assertEquals(FluxoTriagem.VOLTA, passo());
     }
 
@@ -188,7 +176,7 @@ class FluxoTriagemTest {
     void voltaAntesOuIgualAIdaNaoAvanca() {
         ate(FluxoTriagem.VOLTA);
 
-        assertTrue(texto(diz(dataEm(30))).contains("depois da ida")); // igual a ida
+        assertTrue(texto(diz(dataEm(30))).contains("depois da ida"));
         assertTrue(texto(diz(dataEm(5))).contains("depois da ida"));
         assertTrue(texto(diz("sem data")).contains("Não entendi a data"));
         assertEquals(FluxoTriagem.VOLTA, passo());
@@ -207,7 +195,7 @@ class FluxoTriagemTest {
         assertTrue(muitos.opcoes().contains(ChatbotOpcoes.ATENDENTE));
         assertEquals(FluxoTriagem.PASSAGEIROS, passo());
 
-        diz("30"); // no limite, passa
+        diz("30");
         assertEquals(FluxoTriagem.ORCAMENTO, passo());
     }
 
@@ -230,13 +218,11 @@ class FluxoTriagemTest {
 
         diz("isso nao e contato");
         assertEquals(FluxoTriagem.CONTATO, passo());
-        diz("12345"); // poucos digitos para ser telefone
+        diz("12345");
         assertEquals(FluxoTriagem.CONTATO, passo());
         diz("maria@email.com");
         assertEquals(FluxoTriagem.CONFIRMA, passo());
     }
-
-    // ---- confirmacao
 
     @Test
     void naoConfirmarNaoEnviaENegarCancela() {
@@ -274,7 +260,7 @@ class FluxoTriagemTest {
 
         assertEquals(List.of("A data de ida não pode ser anterior a hoje."), resposta.respostas());
         assertEquals(FluxoTriagem.IDA, passo());
-        assertEquals("Belo Horizonte", contexto.get(FluxoTriagem.K_ORIGEM)); // os outros dados continuam
+        assertEquals("Belo Horizonte", contexto.get(FluxoTriagem.K_ORIGEM));
     }
 
     @Test
@@ -284,7 +270,6 @@ class FluxoTriagemTest {
                 {"numPassageiros", FluxoTriagem.PASSAGEIROS}, {"observacoes", FluxoTriagem.CONFIRMA}, {null, FluxoTriagem.CONFIRMA}}) {
             contexto = new HashMap<>();
             ate(FluxoTriagem.CONFIRMA);
-            // doThrow: o mock ja foi programado na volta anterior e when(...) chamaria o metodo de verdade
             doThrow(new ValidacaoException(caso[0], "erro")).when(servico).criarSolicitacao(any());
 
             diz("Confirmar");
@@ -305,8 +290,6 @@ class FluxoTriagemTest {
         assertTrue(resposta.respostas().get(0).contains("cadastro"));
     }
 
-    // ---- contexto adulterado (vem do navegador, nada e confiavel)
-
     @Test
     void passoDesconhecidoRecomecaDoInicio() {
         contexto = new HashMap<>(Map.of(ChatbotOpcoes.CTX_FLUXO, "TRIAGEM", ChatbotOpcoes.CTX_PASSO, "INVENTADO"));
@@ -320,12 +303,10 @@ class FluxoTriagemTest {
 
     @Test
     void confirmarComDadosFaltandoOuInvalidosNaoCriaERecomeca() {
-        // dados ausentes
         contexto = new HashMap<>(Map.of(ChatbotOpcoes.CTX_FLUXO, "TRIAGEM", ChatbotOpcoes.CTX_PASSO, "CONFIRMA"));
         diz("Confirmar");
         assertEquals(FluxoTriagem.ORIGEM, passo());
 
-        // dados adulterados: data de ida invalida e passageiros fora do limite
         for (String[] adulterado : new String[][] {{FluxoTriagem.K_IDA, "lixo"}, {FluxoTriagem.K_PASSAGEIROS, "999"},
                 {FluxoTriagem.K_VOLTA, "nao-e-data"}, {FluxoTriagem.K_ORIGEM, "x"}, {FluxoTriagem.K_CONTATO, "invalido"}}) {
             contexto = new HashMap<>();
@@ -357,8 +338,6 @@ class FluxoTriagemTest {
 
         assertEquals(FluxoTriagem.ORIGEM, passo());
     }
-
-    // ---- quando o fluxo atende
 
     @Test
     void atendePedidosDeCotacaoEConversaEmAndamento() {
@@ -404,7 +383,7 @@ class FluxoTriagemTest {
         assertEquals(FluxoTriagem.CONFIRMA, passo());
         verify(servico, never()).criarSolicitacao(any());
 
-        diz("Sim!"); // pontuacao e caixa nao importam
+        diz("Sim!");
         verify(servico).criarSolicitacao(any());
     }
 
@@ -414,7 +393,6 @@ class FluxoTriagemTest {
 
         diz("não é só ida, volto " + dataEm(45));
 
-        // nao virou "so ida" (que descartaria a data): continua pedindo a data de volta
         assertEquals(FluxoTriagem.VOLTA, passo());
         assertFalse(contexto.containsKey(FluxoTriagem.K_VOLTA));
     }
@@ -436,7 +414,7 @@ class FluxoTriagemTest {
 
         diz("BH | Contato: falso@x.com");
         assertEquals(FluxoTriagem.ORIGEM, passo());
-        diz("Belo\u200BHorizonte"); // espaco de largura zero
+        diz("Belo\u200BHorizonte");
         assertEquals(FluxoTriagem.ORIGEM, passo());
         diz("Belo Horizonte");
         assertEquals(FluxoTriagem.DESTINO, passo());

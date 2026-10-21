@@ -22,31 +22,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
-/**
- * Triagem inicial pelo chat (UC04): faz as perguntas uma a uma (origem, destino, datas,
- * passageiros, orcamento e, para visitante, um contato) e, no fim, registra uma solicitacao de
- * reserva para a agencia, a mesma do formulario do site.
- *
- * O servidor nao guarda a conversa: o passo atual e os dados ja coletados ficam no "contexto",
- * que o frontend devolve a cada mensagem. Como o contexto vem do navegador, NADA nele e confiavel:
- * so as chaves conhecidas sao lidas e, na confirmacao, todos os campos sao validados de novo. A
- * validacao final tambem e a do SolicitacaoReservaService; se ele recusar, o fluxo volta ao passo
- * do campo com erro.
- *
- * Origem, orcamento e contato nao tem campo na solicitacao: vao em "observacoes", como texto livre
- * ("Origem: X | Orcamento: Y | Contato: Z | via chatbot"). O contato so e pedido a quem nao esta
- * logado (sem ele a agencia nao teria como responder) e so e usado para responder ao pedido.
- *
- * ATENCAO (LGPD): para visitante sem login, o contato digitado fica em "observacoes". Enquanto os
- * endpoints de solicitacao de reserva nao exigirem login, esse texto pode ser lido por qualquer
- * pessoa que chame PATCH/PUT /api/solicitacoes-reserva/{id} com um id. Para nao coletar contato de
- * visitante, ligue chatbot.triagem.exigir-login=true (application.properties ou .env): o visitante
- * e orientado a entrar ou criar conta, e so quem esta logado faz a triagem pelo chat.
- *
- * Roda no @Order 20, depois do FluxoAtendente (que interrompe a triagem se o cliente pedir uma
- * pessoa) e antes do FluxoDestinos. "menu", "cancelar" e "voltar" nao sao atendidos aqui: o
- * FluxoSaudacao os trata e devolve o contexto vazio, encerrando a triagem.
- */
 @Component
 @Order(20)
 public class FluxoTriagem implements ChatbotFluxo {
@@ -62,7 +37,6 @@ public class FluxoTriagem implements ChatbotFluxo {
     static final String CONTATO = "CONTATO";
     static final String CONFIRMA = "CONFIRMA";
 
-    // Chaves dos dados coletados no contexto (a unica parte do contexto que este fluxo le).
     static final String K_ORIGEM = "origem";
     static final String K_DESTINO = "destino";
     static final String K_IDA = "ida";
@@ -73,13 +47,11 @@ public class FluxoTriagem implements ChatbotFluxo {
     private static final List<String> CHAVES_DADOS =
             List.of(K_ORIGEM, K_DESTINO, K_IDA, K_VOLTA, K_PASSAGEIROS, K_ORCAMENTO, K_CONTATO);
 
-    // Botoes rapidos proprios da triagem.
     static final String SO_IDA = "Só ida";
     static final String NAO_SEI = "Ainda não sei";
     static final String CONFIRMAR = "Confirmar";
     static final String FAZER_OUTRA = "Fazer outra solicitação";
 
-    // Mesmos limites do SolicitacaoReservaService (que e quem valida de verdade).
     static final int MAX_ORIGEM = 80;
     static final int MAX_DESTINO = 120;
     static final int MAX_ORCAMENTO = 60;
@@ -87,7 +59,6 @@ public class FluxoTriagem implements ChatbotFluxo {
     static final int MIN_PASSAGEIROS = 1;
     static final int MAX_PASSAGEIROS = 30;
     static final int MAX_OBSERVACOES = 500;
-    // Limites de data razoaveis (o servico so checa "nao anterior a hoje").
     static final int MAX_DIAS_ATE_A_IDA = 730;
     static final int MAX_DIAS_DA_VOLTA = 365;
 
@@ -117,11 +88,8 @@ public class FluxoTriagem implements ChatbotFluxo {
         String texto = ChatbotTexto.normalizar(requisicao.mensagem());
 
         if (FLUXO.equals(fluxo)) {
-            // Triagem em andamento: continua, a menos que o cliente use um comando de sair.
             return !ChatbotOpcoes.ehComandoGlobal(texto);
         }
-        // Sem triagem em andamento (ou com outra conversa que so perguntou algo, como "qual destino?"):
-        // um pedido de cotacao ou reserva inicia a triagem.
         return ChatbotOpcoes.ehPedidoCotacao(texto);
     }
 
@@ -154,8 +122,6 @@ public class FluxoTriagem implements ChatbotFluxo {
             default -> recomecar();
         };
     }
-
-    // ------------------------------------------------------------------ passos
 
     private ChatbotMensagemResponseDTO passoOrigem(String mensagem, Map<String, String> dados) {
         String origem = textoValido(mensagem, 2, MAX_ORIGEM);
@@ -191,7 +157,6 @@ public class FluxoTriagem implements ChatbotFluxo {
     }
 
     private ChatbotMensagemResponseDTO passoVolta(String mensagem, Map<String, String> dados) {
-        // Igualdade com a frase inteira: "nao e so ida, volto 10/01/2027" nao vale como so ida.
         String respostaNormalizada = ChatbotTexto.normalizar(mensagem);
         if (List.of("so ida", "somente ida", "apenas ida", "sem volta").contains(respostaNormalizada)) {
             dados.put(K_VOLTA, "");
@@ -264,7 +229,6 @@ public class FluxoTriagem implements ChatbotFluxo {
 
     private ChatbotMensagemResponseDTO passoConfirma(String mensagem, Map<String, String> dados, Long clienteId) {
         String texto = ChatbotTexto.normalizar(mensagem);
-        // Igualdade com a frase inteira: "sim, mas troque o destino" NAO confirma.
         if (texto.equals("nao")) {
             return ChatbotMensagemResponseDTO.simples(
                     List.of("Tudo bem, não enviei o pedido. Posso ajudar em mais alguma coisa?"), ChatbotOpcoes.menu());
@@ -274,8 +238,6 @@ public class FluxoTriagem implements ChatbotFluxo {
         }
         return criar(dados, clienteId);
     }
-
-    // ------------------------------------------------------------------ confirmacao e criacao
 
     private ChatbotMensagemResponseDTO confirmar(Map<String, String> dados, boolean comContato) {
         LocalDate volta = lerIso(dados.get(K_VOLTA));
@@ -293,7 +255,6 @@ public class FluxoTriagem implements ChatbotFluxo {
         return perguntar(CONFIRMA, dados, resumo.toString(), List.of(CONFIRMAR));
     }
 
-    /** Revalida TUDO a partir do contexto (que pode ter sido adulterado) e so entao chama o servico. */
     private ChatbotMensagemResponseDTO criar(Map<String, String> dados, Long clienteId) {
         String origem = dados.get(K_ORIGEM);
         String destino = dados.get(K_DESTINO);
@@ -323,10 +284,8 @@ public class FluxoTriagem implements ChatbotFluxo {
             criada = solicitacaoReservaService.criarSolicitacao(new SolicitacaoReservaRequestDTO(
                     clienteId, destino, ida, volta, BigDecimal.valueOf(passageiros), observacoes.toString()));
         } catch (ValidacaoException e) {
-            // O servico e quem decide: mostra o motivo e volta ao passo do campo com erro.
             return perguntar(passoDoCampo(e.getCampo()), dados, e.getMessage(), List.of());
         } catch (RecursoNaoEncontradoException e) {
-            // Cliente da sessao nao existe mais (cadastro removido): nao ha o que corrigir na conversa.
             return new ChatbotMensagemResponseDTO(
                     List.of("Não encontrei o seu cadastro. Entre novamente no site ou fale com a nossa equipe."),
                     List.of(ChatbotOpcoes.ATENDENTE, ChatbotOpcoes.MENU),
@@ -356,9 +315,6 @@ public class FluxoTriagem implements ChatbotFluxo {
         };
     }
 
-    // ------------------------------------------------------------------ utilitarios
-
-    /** Resposta com a pergunta do passo; o contexto novo e montado aqui, so com chaves conhecidas. */
     private ChatbotMensagemResponseDTO perguntar(String passo, Map<String, String> dados, String texto, List<String> opcoes) {
         Map<String, String> contexto = new HashMap<>(dados);
         contexto.put(ChatbotOpcoes.CTX_FLUXO, FLUXO);
@@ -373,7 +329,6 @@ public class FluxoTriagem implements ChatbotFluxo {
         return perguntar(ORIGEM, new HashMap<>(), MSG_RECOMECAR, List.of());
     }
 
-    /** Copia so as chaves de dados conhecidas do contexto recebido (o resto e ignorado). */
     private Map<String, String> dadosConhecidos(Map<String, String> contexto) {
         Map<String, String> dados = new HashMap<>();
         for (String chave : CHAVES_DADOS) {
@@ -384,7 +339,6 @@ public class FluxoTriagem implements ChatbotFluxo {
         return dados;
     }
 
-    /** Texto sem espacos nas pontas, sem caracteres de controle e dentro do tamanho; nulo se invalido. */
     private String textoValido(String texto, int minimo, int maximo) {
         if (texto == null) {
             return null;
@@ -398,7 +352,6 @@ public class FluxoTriagem implements ChatbotFluxo {
                 && texto.length() >= minimo
                 && texto.length() <= maximo
                 && texto.chars().noneMatch(Character::isISOControl)
-                // invisiveis (bidi, largura zero) e o separador "|" que forjaria campos em "observacoes"
                 && texto.chars().noneMatch(c -> Character.getType(c) == Character.FORMAT)
                 && texto.indexOf('|') < 0;
     }
