@@ -19,9 +19,6 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * Testes unitarios (sem Spring/banco) da consulta de destinos do chatbot (UC15).
- */
 class FluxoDestinosTest {
 
     private ConteudoDestinoService destinoService;
@@ -80,7 +77,6 @@ class FluxoDestinosTest {
         String resposta = texto(fluxo.responder(pergunta));
         assertTrue(resposta.contains("Documentos exigidos para São Paulo"));
         assertTrue(resposta.contains("RG ou CNH."));
-        // So os blocos preenchidos: sem visto nem dicas cadastrados.
         assertFalse(resposta.contains("Vistos para"));
         assertFalse(resposta.contains("Dicas para"));
     }
@@ -188,7 +184,6 @@ class FluxoDestinosTest {
 
         String resposta = texto(fluxo.responder(req("documentos roma")));
 
-        // O backend devolve o texto como foi cadastrado; quem exibe trata como texto.
         assertTrue(resposta.contains("validade > 6 meses <b>x</b>"));
     }
 }

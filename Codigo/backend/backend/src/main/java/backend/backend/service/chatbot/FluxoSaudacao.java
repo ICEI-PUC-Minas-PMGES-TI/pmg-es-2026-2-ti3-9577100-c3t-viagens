@@ -8,17 +8,6 @@ import java.util.Map;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
-/**
- * Ultimo fluxo: cumprimentos e comandos que voltam ao inicio (menu, ajuda, cancelar...).
- *
- * Tambem cobre, de forma simples, "falar com atendente" e "pedir cotacao". Quando os fluxos
- * proprios existem (FluxoAtendente e FluxoTriagem, de numero menor em @Order) eles respondem
- * antes e este nunca chega a ser usado nesses casos; sem eles, o chatbot continua util: orienta
- * o cliente para o formulario do site ou para o contato da agencia.
- *
- * Sempre devolve contexto vazio: comandos como "menu" e "cancelar" encerram qualquer conversa em
- * andamento.
- */
 @Component
 @Order(40)
 public class FluxoSaudacao implements ChatbotFluxo {

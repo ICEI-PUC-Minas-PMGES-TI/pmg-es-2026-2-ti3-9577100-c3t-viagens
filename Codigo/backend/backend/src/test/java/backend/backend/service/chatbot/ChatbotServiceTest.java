@@ -13,12 +13,8 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * Testes unitarios (sem Spring/banco) do motor do chatbot: validacao, escolha do fluxo e fallback.
- */
 class ChatbotServiceTest {
 
-    /** Fluxo de teste: atende quando a mensagem e exatamente o texto informado. */
     private static ChatbotFluxo fluxo(String gatilho, String resposta) {
         return new ChatbotFluxo() {
             @Override
@@ -63,7 +59,7 @@ class ChatbotServiceTest {
         assertEquals("mensagem", campoDoErro(service, req(null, Map.of())));
         assertEquals("mensagem", campoDoErro(service, req("   ", Map.of())));
         assertEquals("mensagem", campoDoErro(service, req("a".repeat(301), Map.of())));
-        service.responder(req("a".repeat(300), Map.of())); // no limite, passa
+        service.responder(req("a".repeat(300), Map.of()));
     }
 
     @Test

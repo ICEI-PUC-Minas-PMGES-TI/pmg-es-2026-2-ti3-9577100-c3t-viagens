@@ -9,13 +9,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Chatbot de atendimento do site.
- *
- * ATENCAO: e um endpoint publico (visitante conversa sem login, como /api/**). Por isso a mensagem
- * e o contexto tem tamanho maximo e nada do que chega e confiado. Nao ha limite de requisicoes por
- * IP: quando houver autenticacao ou um limitador, ele deve ser aplicado aqui.
- */
 @RestController
 @RequestMapping("/api/chatbot")
 public class ChatbotController {

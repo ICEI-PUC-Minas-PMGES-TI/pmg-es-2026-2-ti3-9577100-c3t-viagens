@@ -14,16 +14,6 @@ import java.util.Map;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
-/**
- * Responde duvidas sobre documentos, vistos e dicas de um destino (UC15), usando SO o conteudo que
- * a agencia cadastrou (ConteudoDestinoService). Nao inventa nada: destino sem conteudo recebe a
- * mensagem de contato do proprio cadastro.
- *
- * O nome do destino e procurado na mensagem pela lista de destinos cadastrados, ignorando acento e
- * maiusculas ("sao paulo" acha "São Paulo"), porque a busca por nome do ConteudoDestinoService nao
- * ignora acento. Quando o cliente pergunta sem dizer o destino, o fluxo pergunta qual e guarda
- * isso no contexto (fluxo = DESTINOS) para entender a resposta seguinte.
- */
 @Component
 @Order(30)
 public class FluxoDestinos implements ChatbotFluxo {
@@ -51,14 +41,12 @@ public class FluxoDestinos implements ChatbotFluxo {
         Map<String, String> contexto = requisicao.contexto();
         String texto = ChatbotTexto.normalizar(requisicao.mensagem());
 
-        // Comandos e pedidos que tem fluxo proprio: nao vale consultar o banco para eles.
         if (ChatbotOpcoes.ehComandoGlobal(texto) || ChatbotOpcoes.ehPedidoAtendente(texto)
                 || ChatbotOpcoes.ehPedidoCotacao(texto)) {
             return false;
         }
 
         if (contexto.containsKey(ChatbotOpcoes.CTX_FLUXO)) {
-            // Conversa em andamento: so continua se for a nossa (o cliente ja foi perguntado "qual destino?").
             return FLUXO.equals(contexto.get(ChatbotOpcoes.CTX_FLUXO));
         }
 
@@ -89,12 +77,10 @@ public class FluxoDestinos implements ChatbotFluxo {
         return perguntarDestino(destinos);
     }
 
-    /** Usado quando o cliente respondeu "qual destino?" com um nome que nao esta na lista. */
     private ChatbotMensagemResponseDTO buscarTextoLivre(String mensagem, List<ConteudoDestino> destinos) {
         try {
             return conteudo(conteudoDestinoService.buscarPorDestino(mensagem), "");
         } catch (RecursoNaoEncontradoException e) {
-            // A mensagem ja traz a sugestao de contato com a agencia.
             return ChatbotMensagemResponseDTO.simples(
                     List.of(e.getMessage()), List.of(ChatbotOpcoes.DESTINOS, ChatbotOpcoes.ATENDENTE, ChatbotOpcoes.MENU));
         } catch (ValidacaoException e) {
@@ -112,7 +98,6 @@ public class FluxoDestinos implements ChatbotFluxo {
                 AcaoChatbot.NENHUMA);
     }
 
-    /** Monta os baloes com o que foi cadastrado; se o cliente pediu um assunto, mostra so ele. */
     private ChatbotMensagemResponseDTO conteudo(ConteudoDestino destino, String textoNormalizado) {
         boolean querDocumentos = ChatbotTexto.casa(textoNormalizado, "document*", "requisito*", "exigencia*", "passaporte*");
         boolean querVistos = ChatbotTexto.casa(textoNormalizado, "visto*");
@@ -125,7 +110,6 @@ public class FluxoDestinos implements ChatbotFluxo {
         adicionar(respostas, "Dicas para " + destino.getDestino(), destino.getDicas(), !pediuAlgum || querDicas);
 
         if (respostas.isEmpty()) {
-            // Pediu um assunto que este destino nao tem: mostra o que existir.
             adicionar(respostas, "Documentos exigidos para " + destino.getDestino(), destino.getRequisitosDocumentais(), true);
             adicionar(respostas, "Vistos para " + destino.getDestino(), destino.getVistos(), true);
             adicionar(respostas, "Dicas para " + destino.getDestino(), destino.getDicas(), true);
@@ -143,7 +127,6 @@ public class FluxoDestinos implements ChatbotFluxo {
         }
     }
 
-    /** Destino cadastrado citado na mensagem; se citar mais de um, o de nome mais longo. */
     ConteudoDestino achar(String textoNormalizado, List<ConteudoDestino> destinos) {
         ConteudoDestino melhor = null;
         int tamanhoMelhor = 0;

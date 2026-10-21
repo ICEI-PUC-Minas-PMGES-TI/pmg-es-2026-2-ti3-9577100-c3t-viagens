@@ -22,10 +22,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-/**
- * Testes sem banco e sem subir a aplicacao: conferem (1) que o Spring injeta os fluxos na ordem de
- * @Order e (2) o JSON do contrato do endpoint, de que o frontend e os outros fluxos dependem.
- */
 class ChatbotIntegracaoTest {
 
     private static ConteudoDestinoService destinoServiceComLisboa() {
@@ -40,7 +36,6 @@ class ChatbotIntegracaoTest {
 
     private static AnnotationConfigApplicationContext contexto() {
         AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext();
-        // Registrados fora da ordem de proposito: quem decide e o @Order.
         ctx.register(FluxoSaudacao.class, FluxoDestinos.class, FluxoStatusVoo.class, ChatbotService.class);
         ctx.registerBean(ConteudoDestinoService.class, () -> destinoServiceComLisboa());
         ctx.refresh();
@@ -52,8 +47,6 @@ class ChatbotIntegracaoTest {
         try (AnnotationConfigApplicationContext ctx = contexto()) {
             assertEquals(3, ctx.getBeansOfType(ChatbotFluxo.class).size());
 
-            // O ChatbotService recebe a lista ordenada: StatusVoo (5), Destinos (30), Saudacao (40).
-            // "status do voo para Lisboa" cita um destino cadastrado, mas a regra do voo (RNF1) vem primeiro.
             ChatbotService servico = ctx.getBean(ChatbotService.class);
             assertTrue(servico.responder(new ChatbotMensagemRequestDTO("status do voo para Lisboa", null, null))
                     .respostas().get(0).startsWith("Por aqui não informamos"));

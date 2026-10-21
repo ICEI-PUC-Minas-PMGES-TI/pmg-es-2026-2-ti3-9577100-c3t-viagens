@@ -11,9 +11,6 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * Testes unitarios (sem Spring/banco) dos cumprimentos e comandos do chatbot.
- */
 class FluxoSaudacaoTest {
 
     private final FluxoSaudacao fluxo = new FluxoSaudacao();
@@ -74,7 +71,6 @@ class FluxoSaudacaoTest {
     void textoQueNaoEDoSeuAssuntoNaoEAtendido() {
         assertFalse(fluxo.atende(req("blablabla")));
         assertFalse(fluxo.atende(req("quanto custa a diária")));
-        // "oi" so vale como palavra inteira
         assertFalse(fluxo.atende(req("comoi")));
     }
 }

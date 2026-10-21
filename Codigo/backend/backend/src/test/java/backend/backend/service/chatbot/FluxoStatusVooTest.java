@@ -10,9 +10,6 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * Testes unitarios da regra RNF1: o chatbot nunca informa status de voo.
- */
 class FluxoStatusVooTest {
 
     private final FluxoStatusVoo fluxo = new FluxoStatusVoo();
@@ -39,7 +36,6 @@ class FluxoStatusVooTest {
 
     @Test
     void naoInterrompeUmaConversaEmAndamento() {
-        // Durante a triagem, um dado digitado nao deve ser tratado como pergunta de status.
         assertFalse(fluxo.atende(req("status voo", Map.of(ChatbotOpcoes.CTX_FLUXO, "TRIAGEM"))));
     }
 

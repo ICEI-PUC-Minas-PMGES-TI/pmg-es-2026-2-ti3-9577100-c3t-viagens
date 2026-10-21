@@ -6,9 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/**
- * Testes unitarios do reconhecimento de texto do chatbot (sem Spring/banco).
- */
 class ChatbotTextoTest {
 
     @Test

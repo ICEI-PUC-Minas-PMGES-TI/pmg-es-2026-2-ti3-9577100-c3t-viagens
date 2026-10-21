@@ -9,18 +9,6 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 
-/**
- * Motor do chatbot de atendimento: valida a mensagem, escolhe o fluxo que sabe responder e,
- * se nenhum souber, responde com uma mensagem de contingencia.
- *
- * Nao usa IA: cada fluxo (ChatbotFluxo) reconhece o assunto por palavras-chave e responde com
- * conteudo cadastrado ou com perguntas fixas. O servidor nao guarda a conversa; o frontend
- * devolve o "contexto" a cada mensagem. Como o contexto vem do navegador, aqui so se limita o
- * tamanho (chaves, valores) e os fluxos revalidam tudo o que usam.
- *
- * O Spring injeta todos os fluxos na ordem de @Order; este servico usa o primeiro que atende.
- * Sem logs de mensagem nem de contexto: podem conter dados pessoais.
- */
 @Service
 public class ChatbotService {
 
@@ -51,10 +39,6 @@ public class ChatbotService {
         return naoEntendi(requisicao);
     }
 
-    /**
-     * Nenhum fluxo atendeu. Na primeira vez pede para reformular; na segunda seguida encaminha
-     * para a equipe, para o cliente nao ficar preso em respostas sem sentido.
-     */
     private ChatbotMensagemResponseDTO naoEntendi(ChatbotMensagemRequestDTO requisicao) {
         int falhas = lerFalhas(requisicao.contexto()) + 1;
 
@@ -81,7 +65,6 @@ public class ChatbotService {
         }
     }
 
-    /** Valida o tamanho da mensagem e do contexto e devolve uma copia segura (mensagem sem espacos nas pontas). */
     private ChatbotMensagemRequestDTO validar(ChatbotMensagemRequestDTO dto) {
         if (dto == null) {
             throw new ValidacaoException(null, "Nenhum dado foi enviado.");
