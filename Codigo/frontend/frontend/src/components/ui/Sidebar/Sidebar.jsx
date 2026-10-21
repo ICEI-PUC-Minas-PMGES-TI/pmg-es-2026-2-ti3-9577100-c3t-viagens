@@ -57,7 +57,7 @@ function DesktopSidebar({ className, children }) {
 
   return (
     <aside
-      className={cx('ui-sidebar-desktop', className)}
+      className={cx('ui-sidebar-desktop', animate && !open && 'is-collapsed', className)}
       style={{ width: animate ? (open ? 'var(--ui-sidebar-w-open, 248px)' : 'var(--ui-sidebar-w-closed, 84px)') : 'var(--ui-sidebar-w-open, 248px)' }}
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}

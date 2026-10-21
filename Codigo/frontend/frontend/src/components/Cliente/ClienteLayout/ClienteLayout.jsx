@@ -142,14 +142,13 @@ const NAV_VISITANTE = [
   { key: 'site', label: 'Voltar ao site', to: '/', icon: <IconHome /> },
 ]
 
-/** Marca "C3T Viagens": o sufixo some quando a sidebar está recolhida. */
+/** Marca "C3T Viagens": só a logo fica quando a sidebar está recolhida. */
 function ClienteBrand() {
   return (
     <Link to="/" className="admin__brand">
       <img src={logoC3T} alt="" className="brand-logo" />
-      C3T{' '}
-      <SidebarFade as="span" className="admin__brand-suffix" values={{ maxWidth: [96, 0] }}>
-        Viagens
+      <SidebarFade as="span" className="admin__brand-name" values={{ maxWidth: [160, 0] }}>
+        C3T <span className="admin__brand-suffix">Viagens</span>
       </SidebarFade>
     </Link>
   )
