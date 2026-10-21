@@ -15,6 +15,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import backend.backend.dto.MensagemEnvioDTO;
+import backend.backend.event.ViagemCadastradaEvent;
 import backend.backend.dto.VoucherDocumentoDTO;
 import backend.backend.enums.ModalTransporte;
 import backend.backend.enums.StatusEnvioVoucher;
@@ -98,6 +99,18 @@ class VoucherServiceTest {
         voucher.setStatusEnvio(status);
         voucher.setTentativas(1);
         return voucher;
+    }
+
+    @Test
+    void eventoDeCadastroDisparaEmissaoAutomatica() {
+        service.aoCadastrarViagem(new ViagemCadastradaEvent(VIAGEM));
+        verify(canal).enviar(any(MensagemEnvioDTO.class));
+    }
+
+    @Test
+    void falhaNaEmissaoPorEventoNaoQuebraCadastroConcluido() {
+        assertDoesNotThrow(() -> service.aoCadastrarViagem(new ViagemCadastradaEvent(999L)));
+        verify(canal, never()).enviar(any());
     }
 
     // ---- emitir ----
