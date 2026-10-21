@@ -2,6 +2,9 @@ package backend.backend.controller;
 
 import backend.backend.dto.SolicitacaoReservaRequestDTO;
 import backend.backend.dto.SolicitacaoReservaResponseDTO;
+import backend.backend.dto.ViagemRequestDTO;
+import backend.backend.dto.ViagemResponseDTO;
+import backend.backend.model.Viagem;
 import backend.backend.enums.StatusSolicitacao;
 import backend.backend.model.SolicitacaoReserva;
 import backend.backend.service.SolicitacaoReservaService;
@@ -49,6 +52,18 @@ public class SolicitacaoReservaController {
                         .toList();
 
         return ResponseEntity.ok(solicitacoes);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<SolicitacaoReservaResponseDTO> buscarPorId(@PathVariable Long id) {
+        return ResponseEntity.ok(SolicitacaoReservaResponseDTO.de(solicitacaoReservaService.buscarPorId(id)));
+    }
+
+    @PostMapping("/{id}/confirmacao")
+    public ResponseEntity<ViagemResponseDTO> confirmar(@PathVariable Long id, @RequestBody ViagemRequestDTO dto) {
+        Viagem viagem = solicitacaoReservaService.confirmar(id, dto);
+        return ResponseEntity.created(URI.create("/api/viagens/" + viagem.getId()))
+                .body(ViagemResponseDTO.de(viagem));
     }
 
     @PutMapping("/{id}")

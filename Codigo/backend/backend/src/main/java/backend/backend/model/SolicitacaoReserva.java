@@ -28,6 +28,9 @@ public class SolicitacaoReserva {
     @Column(name = "cliente_id")
     private Long clienteId;
 
+    @Column(name = "viagem_id", unique = true)
+    private Long viagemId;
+
     @Column(nullable = false, length = 120)
     private String destino;
 
@@ -47,12 +50,6 @@ public class SolicitacaoReserva {
     @Column(nullable = false, length = 20)
     private StatusSolicitacao status;
 
-    /**
-     * Momento em que a solicitacao foi criada. Usado pelo dashboard do admin
-     * para agrupar reservas por mes e calcular "ha quantos dias" uma cotacao
-     * esta em aberto. Solicitacoes gravadas antes deste campo existir ficam
-     * com o valor nulo (a coluna e adicionada pelo ddl-auto=update).
-     */
     @Column(name = "criada_em")
     private LocalDateTime criadaEm;
 
@@ -70,6 +67,14 @@ public class SolicitacaoReserva {
 
     public void setClienteId(Long clienteId) {
         this.clienteId = clienteId;
+    }
+
+    public Long getViagemId() {
+        return viagemId;
+    }
+
+    public void setViagemId(Long viagemId) {
+        this.viagemId = viagemId;
     }
 
     public String getDestino() {

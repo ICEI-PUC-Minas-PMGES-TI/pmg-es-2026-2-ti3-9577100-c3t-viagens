@@ -4,10 +4,10 @@ import ChartCard from '../Admin/ChartCard/ChartCard'
 import DestinoAutocomplete from './DestinoAutocomplete'
 import { criarSolicitacaoReserva } from '../../services/reservas'
 import { getClienteId } from '../../services/sessao'
+import { MAX_PASSAGEIROS, validarPassageiros } from '../../utils/solicitacao'
 import './BookingRequest.css'
 
 const MAX_OBSERVACOES = 500
-const MAX_PASSAGEIROS = 30
 
 const FORM_INICIAL = {
   destino: '',
@@ -40,12 +40,8 @@ function validar(form) {
     erros.dataVolta = 'A data de volta deve ser posterior à data de ida.'
   }
 
-  const passageiros = Number(form.numPassageiros)
-  if (!passageiros || passageiros < 1) {
-    erros.numPassageiros = 'A viagem deve ter pelo menos 1 passageiro.'
-  } else if (passageiros > MAX_PASSAGEIROS) {
-    erros.numPassageiros = `Para grupos acima de ${MAX_PASSAGEIROS} passageiros, fale com um especialista.`
-  }
+  const erroPassageiros = validarPassageiros(form.numPassageiros)
+  if (erroPassageiros) erros.numPassageiros = erroPassageiros
 
   if (form.observacoes.length > MAX_OBSERVACOES) {
     erros.observacoes = `As observações devem ter no máximo ${MAX_OBSERVACOES} caracteres.`
@@ -214,6 +210,7 @@ function BookingRequest() {
                 type="number"
                 min={1}
                 max={MAX_PASSAGEIROS}
+                  step={1}
                 value={form.numPassageiros}
                 onChange={alterarCampo('numPassageiros')}
                 aria-invalid={Boolean(erros.numPassageiros)}
