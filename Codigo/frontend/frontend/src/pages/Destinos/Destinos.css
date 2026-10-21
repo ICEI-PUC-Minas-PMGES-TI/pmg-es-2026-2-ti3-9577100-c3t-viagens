@@ -51,6 +51,7 @@
 
 .destinos__setas {
   display: flex;
+  flex-shrink: 0;
   gap: 8px;
 }
 
@@ -257,6 +258,12 @@
   .destinos__card {
     flex-basis: 70%;
     height: 260px;
+  }
+
+  /* No celular o carrossel é por deslize (toque + snap); as setas, que quebravam
+     o layout do cabeçalho do card, ficam só em telas maiores. */
+  .destinos__setas {
+    display: none;
   }
 }
 

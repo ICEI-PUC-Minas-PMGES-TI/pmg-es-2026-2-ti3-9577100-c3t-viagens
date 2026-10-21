@@ -1,4 +1,3 @@
-
 .admin {
   --admin-bg: #f2f5f8;
   --admin-sidebar-w: 248px;
@@ -236,7 +235,37 @@
 .admin__sidebar-mobile-bar {
   padding: 14px 20px;
   background: var(--color-navy-950);
+  /* Sem cor explícita o botão de menu (color: inherit) herdava o texto escuro
+     do body e ficava invisível sobre o fundo azul-marinho. */
+  color: var(--color-white);
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.admin__sidebar-mobile-bar .ui-sidebar-mobile-toggle {
+  width: 44px;
+  height: 44px;
+  -webkit-appearance: none;
+  appearance: none;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-md);
+}
+
+/* Ícone do menu sempre branco (o traço do SVG usa currentColor, mas forçamos
+   aqui para que nenhum estilo do navegador/hover/focus o deixe azul). */
+.admin__sidebar-mobile-bar .ui-sidebar-mobile-toggle svg,
+.admin__sidebar-mobile-bar .ui-sidebar-mobile-toggle svg path {
+  color: #fff;
+  stroke: #fff;
+}
+
+.admin__sidebar-mobile-bar .ui-sidebar-mobile-toggle:hover,
+.admin__sidebar-mobile-bar .ui-sidebar-mobile-toggle:focus-visible {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.admin__sidebar-mobile-bar .ui-sidebar-mobile-toggle:focus-visible {
+  outline-color: var(--color-white);
 }
 
 .admin__sidebar-mobile-bar .admin__brand {
@@ -309,5 +338,13 @@
 @media (max-width: 980px) {
   .admin {
     flex-direction: column;
+  }
+
+  .admin__topbar {
+    padding-top: 24px;
+  }
+
+  .admin__topbar-actions {
+    flex-wrap: wrap;
   }
 }
