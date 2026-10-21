@@ -44,6 +44,9 @@
 }
 
 .admin__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-family: var(--font-serif);
   font-size: 20px;
   color: var(--color-white);
@@ -269,6 +272,9 @@
 }
 
 .admin__sidebar-mobile-bar .admin__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-size: 18px;
 }
 

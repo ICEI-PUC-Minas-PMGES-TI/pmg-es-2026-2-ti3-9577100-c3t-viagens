@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { encerrarSessao, estaAutenticado } from '../../../services/sessao'
 import { Sidebar, SidebarBody, SidebarLink, SidebarFade } from '../../ui/Sidebar/Sidebar'
+import logoC3T from '../../../assets/logo-c3t.png'
 import '../../Admin/AdminLayout/AdminLayout.css'
 import './ClienteLayout.css'
 
@@ -145,6 +146,7 @@ const NAV_VISITANTE = [
 function ClienteBrand() {
   return (
     <Link to="/" className="admin__brand">
+      <img src={logoC3T} alt="" className="brand-logo" />
       C3T{' '}
       <SidebarFade as="span" className="admin__brand-suffix" values={{ maxWidth: [96, 0] }}>
         Viagens
@@ -233,6 +235,7 @@ function ClienteLayout({ nome, activeKey = 'solicitacoes', eyebrow, title, subti
           mobilePanelClassName="admin__sidebar-mobile-panel"
           mobileBrand={
             <Link to="/" className="admin__brand">
+              <img src={logoC3T} alt="" className="brand-logo" />
               C3T <span>Viagens</span>
             </Link>
           }
