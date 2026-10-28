@@ -20,6 +20,7 @@ import AdminFinanceiro from '../pages/AdminFinanceiro/AdminFinanceiro'
 import AdminReceitas from '../pages/AdminReceitas/AdminReceitas'
 import AdminLembretes from '../pages/AdminLembretes/AdminLembretes'
 import AdminCotacao from '../pages/AdminCotacao/AdminCotacao'
+import AlertasPreco from '../pages/AlertasPreco/AlertasPreco'
 import RotaProtegida from './RotaProtegida'
 import RotaAdminProtegida from './RotaAdminProtegida'
 
@@ -155,6 +156,14 @@ function AppRoutes() {
           <RotaAdminProtegida>
             <AdminCotacao />
           </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/area/alertas"
+        element={
+          <RotaProtegida>
+            <AlertasPreco />
+          </RotaProtegida>
         }
       />
     </Routes>
