@@ -11,6 +11,18 @@ export function loginAdmin(email, senha) {
 }
 
 /**
+ * POST /api/auth/redefinir-senha (204, sem corpo).
+ * "Esqueci minha senha" sem e-mail: o backend confere e-mail + CPF cadastrados e troca a senha.
+ * Erros: 400 com { campo, mensagem } (campo: email | documento | novaSenha | null).
+ */
+export function redefinirSenha(email, documento, novaSenha) {
+  return request('/api/auth/redefinir-senha', {
+    method: 'POST',
+    body: { email, documento, novaSenha },
+  })
+}
+
+/**
  * Login unico para a tela /login: tenta como cliente e, se as credenciais nao
  * forem de um cliente, tenta como administrador/atendente.
  * Devolve { perfil: 'cliente' | 'admin', sessao }. Se nenhum dos dois aceitar,

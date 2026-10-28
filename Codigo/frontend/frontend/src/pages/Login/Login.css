@@ -387,3 +387,25 @@
     padding: 32px 24px;
   }
 }
+
+/* ---------- Link "Esqueci minha senha" ---------- */
+
+.auth__label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.auth__forgot {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-blue-700);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.auth__forgot:hover {
+  color: var(--color-navy-900);
+  border-bottom-color: currentColor;
+}
