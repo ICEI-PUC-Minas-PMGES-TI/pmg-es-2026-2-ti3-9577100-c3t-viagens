@@ -16,6 +16,7 @@ import AdminViagens from '../pages/AdminViagens/AdminViagens'
 import AdminSolicitacoes from '../pages/AdminSolicitacoes/AdminSolicitacoes'
 import AdminVouchers from '../pages/AdminVouchers/AdminVouchers'
 import AdminDestinos from '../pages/AdminDestinos/AdminDestinos'
+import AdminFinanceiro from '../pages/AdminFinanceiro/AdminFinanceiro'
 import RotaProtegida from './RotaProtegida'
 import RotaAdminProtegida from './RotaAdminProtegida'
 
@@ -118,6 +119,14 @@ function AppRoutes() {
         element={
           <RotaAdminProtegida>
             <AdminDestinos />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/admin/financeiro"
+        element={
+          <RotaAdminProtegida>
+            <AdminFinanceiro />
           </RotaAdminProtegida>
         }
       />

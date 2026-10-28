@@ -148,7 +148,7 @@ const NAV_ITEMS = [
   { key: 'solicitacoes', label: 'Solicitações', to: '/admin/reservas/solicitacoes', icon: <IconInbox /> },
   { key: 'vouchers', label: 'Vouchers', to: '/admin/reservas/vouchers', icon: <IconTicket /> },
   { key: 'destinos', label: 'Destinos', to: '/admin/destinos', icon: <IconGlobe /> },
-  { key: 'financeiro', label: 'Financeiro', icon: <IconWallet /> },
+  { key: 'financeiro', label: 'Financeiro', to: '/admin/financeiro', icon: <IconWallet /> },
   { key: 'fornecedores', label: 'Fornecedores', icon: <IconBuilding /> },
   { key: 'configuracoes', label: 'Configurações', icon: <IconSettings /> },
 ]
@@ -278,7 +278,7 @@ function AdminSidebarContent() {
  * conteúdo com a barra superior. "Dashboard", "Clientes", "Viagens" (submenu:
  * "Cadastrar viagem", em /admin/reservas/nova, e "Ver viagens", em
  * /admin/reservas/viagens) e "Solicitações" (mudança de
- * status das solicitações, em /admin/reservas/solicitacoes) têm rota implementada — os
+ * status das solicitações, em /admin/reservas/solicitacoes) e "Financeiro" (em /admin/financeiro) têm rota implementada — os
  * demais itens ficam visíveis (para dar noção do produto completo) mas
  * desabilitados, com a marca "em breve".
  *
