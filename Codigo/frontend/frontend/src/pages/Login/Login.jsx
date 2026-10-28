@@ -105,14 +105,15 @@ function DestinosCarrossel() {
 }
 
 function Login() {
-  const [form, setForm] = useState({ email: '', senha: '' })
+  const location = useLocation()
+  const [form, setForm] = useState({ email: location.state?.email ?? '', senha: '' })
   const [erros, setErros] = useState({})
   const [enviando, setEnviando] = useState(false)
   const [erroEnvio, setErroEnvio] = useState('')
   const navigate = useNavigate()
-  const location = useLocation()
 
   const cadastroConcluido = location.state?.cadastroConcluido
+  const senhaRedefinida = location.state?.senhaRedefinida
 
   const alterarCampo = (campo) => (event) => {
     const { value } = event.target
@@ -177,6 +178,10 @@ function Login() {
               <p className="auth__notice">Conta criada com sucesso! Faça login para continuar.</p>
             )}
 
+            {senhaRedefinida && (
+              <p className="auth__notice">Senha redefinida com sucesso! Entre com a nova senha.</p>
+            )}
+
             <form className="auth__form" onSubmit={enviar} noValidate>
               <div className="auth__field">
                 <label htmlFor="email">E-mail</label>
@@ -189,7 +194,7 @@ function Login() {
                     onChange={alterarCampo('email')}
                     aria-invalid={Boolean(erros.email)}
                     aria-describedby={erros.email ? 'erro-email' : undefined}
-                    autoFocus
+                    autoFocus={!form.email}
                   />
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                     <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11Z" strokeLinecap="round" strokeLinejoin="round" />
@@ -204,7 +209,12 @@ function Login() {
               </div>
 
               <div className="auth__field">
-                <label htmlFor="senha">Senha</label>
+                <div className="auth__label-row">
+                  <label htmlFor="senha">Senha</label>
+                  <Link to="/recuperar-senha" state={{ email: form.email.trim() }} className="auth__forgot">
+                    Esqueci minha senha
+                  </Link>
+                </div>
                 <div className="auth__input-wrap">
                   <input
                     id="senha"

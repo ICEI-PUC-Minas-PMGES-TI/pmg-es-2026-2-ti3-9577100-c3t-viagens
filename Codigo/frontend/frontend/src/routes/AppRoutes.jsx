@@ -3,6 +3,7 @@ import Home from '../pages/Home/Home'
 import Reserva from '../pages/Reserva/Reserva'
 import Cadastro from '../pages/Cadastro/Cadastro'
 import Login from '../pages/Login/Login'
+import RecuperarSenha from '../pages/RecuperarSenha/RecuperarSenha'
 import Area from '../pages/Area/Area'
 import Perfil from '../pages/Perfil/Perfil'
 import Vouchers from '../pages/Vouchers/Vouchers'
@@ -26,6 +27,7 @@ function AppRoutes() {
       <Route path="/destinos" element={<Destinos />} />
       <Route path="/cadastro" element={<Cadastro />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/recuperar-senha" element={<RecuperarSenha />} />
       <Route
         path="/area"
         element={
