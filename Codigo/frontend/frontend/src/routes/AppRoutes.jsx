@@ -18,6 +18,7 @@ import AdminVouchers from '../pages/AdminVouchers/AdminVouchers'
 import AdminDestinos from '../pages/AdminDestinos/AdminDestinos'
 import AdminFinanceiro from '../pages/AdminFinanceiro/AdminFinanceiro'
 import AdminReceitas from '../pages/AdminReceitas/AdminReceitas'
+import AdminLembretes from '../pages/AdminLembretes/AdminLembretes'
 import RotaProtegida from './RotaProtegida'
 import RotaAdminProtegida from './RotaAdminProtegida'
 
@@ -136,6 +137,14 @@ function AppRoutes() {
         element={
           <RotaAdminProtegida>
             <AdminReceitas />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/admin/lembretes-checkin"
+        element={
+          <RotaAdminProtegida>
+            <AdminLembretes />
           </RotaAdminProtegida>
         }
       />
