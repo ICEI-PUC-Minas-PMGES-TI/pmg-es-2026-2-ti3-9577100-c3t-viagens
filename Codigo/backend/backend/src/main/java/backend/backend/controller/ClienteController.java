@@ -1,5 +1,6 @@
 package backend.backend.controller;
 
+import backend.backend.dto.ClienteInternoRequestDTO;
 import backend.backend.dto.ClienteRequestDTO;
 import backend.backend.dto.ClienteResponseDTO;
 import backend.backend.dto.ClienteUpdateDTO;
@@ -30,6 +31,13 @@ public class ClienteController {
     @PostMapping
     public ResponseEntity<ClienteResponseDTO> cadastrar(@RequestBody ClienteRequestDTO dto) {
         Cliente cliente = clienteService.cadastrar(dto);
+        URI local = URI.create("/api/clientes/" + cliente.getId());
+        return ResponseEntity.created(local).body(ClienteResponseDTO.de(cliente));
+    }
+
+    @PostMapping("/interno")
+    public ResponseEntity<ClienteResponseDTO> cadastrarInterno(@RequestBody ClienteInternoRequestDTO dto) {
+        Cliente cliente = clienteService.cadastrarInterno(dto);
         URI local = URI.create("/api/clientes/" + cliente.getId());
         return ResponseEntity.created(local).body(ClienteResponseDTO.de(cliente));
     }
