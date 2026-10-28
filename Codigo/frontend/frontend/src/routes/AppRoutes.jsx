@@ -17,6 +17,7 @@ import AdminSolicitacoes from '../pages/AdminSolicitacoes/AdminSolicitacoes'
 import AdminVouchers from '../pages/AdminVouchers/AdminVouchers'
 import AdminDestinos from '../pages/AdminDestinos/AdminDestinos'
 import AdminFinanceiro from '../pages/AdminFinanceiro/AdminFinanceiro'
+import AdminReceitas from '../pages/AdminReceitas/AdminReceitas'
 import RotaProtegida from './RotaProtegida'
 import RotaAdminProtegida from './RotaAdminProtegida'
 
@@ -127,6 +128,14 @@ function AppRoutes() {
         element={
           <RotaAdminProtegida>
             <AdminFinanceiro />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/admin/receitas"
+        element={
+          <RotaAdminProtegida>
+            <AdminReceitas />
           </RotaAdminProtegida>
         }
       />

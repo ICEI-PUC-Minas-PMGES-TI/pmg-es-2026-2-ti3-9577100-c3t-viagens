@@ -66,6 +66,17 @@ function IconWallet() {
   )
 }
 
+function IconChart() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path d="M4 20V4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M4 20h16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <rect x="8" y="11" width="3" height="6" rx="0.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <rect x="13.5" y="7" width="3" height="10" rx="0.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  )
+}
+
 function IconBuilding() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -149,6 +160,7 @@ const NAV_ITEMS = [
   { key: 'vouchers', label: 'Vouchers', to: '/admin/reservas/vouchers', icon: <IconTicket /> },
   { key: 'destinos', label: 'Destinos', to: '/admin/destinos', icon: <IconGlobe /> },
   { key: 'financeiro', label: 'Financeiro', to: '/admin/financeiro', icon: <IconWallet /> },
+  { key: 'receitas', label: 'Receitas', to: '/admin/receitas', icon: <IconChart /> },
   { key: 'fornecedores', label: 'Fornecedores', icon: <IconBuilding /> },
   { key: 'configuracoes', label: 'Configurações', icon: <IconSettings /> },
 ]
