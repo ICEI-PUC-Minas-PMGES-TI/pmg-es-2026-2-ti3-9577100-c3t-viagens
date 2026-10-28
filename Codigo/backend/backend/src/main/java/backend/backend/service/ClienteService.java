@@ -114,7 +114,9 @@ public class ClienteService {
         cliente.setNome(dto.nome().trim());
         cliente.setEmail(emailNormalizado);
         cliente.setTelefone(normalizarTelefone(dto.telefone()));
-        cliente.setDocumento(documento);
+        if (documento != null) {
+            cliente.setDocumento(documento);
+        }
         cliente.setPreferencias(normalizarPreferencias(dto.preferencias()));
 
         if (dto.senha() != null && !dto.senha().isBlank()) {

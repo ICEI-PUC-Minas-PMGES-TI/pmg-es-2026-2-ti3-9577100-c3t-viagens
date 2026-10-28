@@ -8,7 +8,7 @@ import Modal from '../../components/Admin/Modal/Modal'
 import { listarClientes, excluirCliente } from '../../services/clientes'
 import { listarViagensDoCliente } from '../../services/viagens'
 import { listarSolicitacoesDoCliente } from '../../services/reservas'
-import { apenasDigitos, formatCpf, formatCurrencyCents, formatDateTime } from '../../utils/format'
+import { formatCurrencyCents, formatDateTime } from '../../utils/format'
 import './AdminClientes.css'
 
 const STATUS_LABEL = {
@@ -78,14 +78,11 @@ function AdminClientes() {
   const clientesFiltrados = useMemo(() => {
     const termo = busca.trim().toLowerCase()
     if (!termo) return clientes
-    // O CPF é guardado só com dígitos; compara assim para aceitar a máscara na busca.
-    const termoDigitos = apenasDigitos(termo)
     return clientes.filter(
       (cliente) =>
         cliente.nome?.toLowerCase().includes(termo) ||
         cliente.email?.toLowerCase().includes(termo) ||
-        cliente.telefone?.toLowerCase().includes(termo) ||
-        (termoDigitos && cliente.documento?.includes(termoDigitos)),
+        cliente.telefone?.toLowerCase().includes(termo),
     )
   }, [clientes, busca])
 
@@ -174,7 +171,7 @@ function AdminClientes() {
           </svg>
           <input
             type="search"
-            placeholder="Buscar por nome, e-mail, CPF ou telefone"
+            placeholder="Buscar por nome, e-mail ou telefone"
             value={busca}
             onChange={(event) => setBusca(event.target.value)}
             aria-label="Buscar cliente"
@@ -233,7 +230,7 @@ function AdminClientes() {
             </div>
             <div className="admin-modal__detail-row">
               <span>CPF</span>
-              <strong>{formatCpf(clienteVisualizando.documento) || '—'}</strong>
+              <strong>{clienteVisualizando.documentoMascarado || '—'}</strong>
             </div>
             <div className="admin-modal__detail-row">
               <span>Preferências de viagem</span>
