@@ -33,8 +33,6 @@ public class FluxoDestinos implements ChatbotFluxo {
             "Confirme sempre as exigências atualizadas com a companhia ou o consulado antes de viajar.";
 
     private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final String[] PALAVRAS_CHAVE_ASSUNTO =
-            {"destino*", "document*", "requisito*", "exigencia*", "visto*", "passaporte*", "dica*"};
     private static final Set<String> PREPOSICOES = Set.of("para", "pra", "pro", "em", "de", "do", "da", "no", "na");
     private static final Set<String> PALAVRAS_SEM_DESTINO = Set.of(
             "a", "o", "as", "os", "um", "uma", "eu", "me", "mim", "meu", "minha", "meus", "minhas", "esse", "essa",
@@ -70,7 +68,7 @@ public class FluxoDestinos implements ChatbotFluxo {
             return atendeAguardandoDestino(requisicao, texto);
         }
 
-        if (ChatbotTexto.casa(texto, PALAVRAS_CHAVE_ASSUNTO)) {
+        if (ChatbotTexto.casa(texto, ChatbotPadroes.ASSUNTO_GERAL)) {
             return true;
         }
         return achar(texto, destinos(requisicao)) != null;
@@ -91,7 +89,7 @@ public class FluxoDestinos implements ChatbotFluxo {
             return ChatbotMensagemResponseDTO.simples(List.of(MSG_SEM_DESTINOS), List.of(ChatbotOpcoes.ATENDENTE, ChatbotOpcoes.MENU));
         }
 
-        if (ChatbotTexto.casa(texto, PALAVRAS_CHAVE_ASSUNTO)) {
+        if (ChatbotTexto.casa(texto, ChatbotPadroes.ASSUNTO_GERAL)) {
             return citaDestinoDesconhecido(texto) ? semConteudo() : perguntarDestino(destinos);
         }
         if (aguardandoDestino) {
@@ -101,13 +99,13 @@ public class FluxoDestinos implements ChatbotFluxo {
     }
 
     private boolean atendeAguardandoDestino(ChatbotMensagemRequestDTO requisicao, String texto) {
-        if (ChatbotTexto.casa(texto, PALAVRAS_CHAVE_ASSUNTO)) {
+        if (ChatbotTexto.casa(texto, ChatbotPadroes.ASSUNTO_GERAL)) {
             return true;
         }
         if (achar(texto, destinos(requisicao)) != null) {
             return true;
         }
-        if (texto.isEmpty() || ChatbotOpcoes.ehSaudacao(texto) || ChatbotTexto.casa(texto, "obrigad*", "valeu", "sim", "nao", "ok", "tudo bem")) {
+        if (texto.isEmpty() || ChatbotOpcoes.ehSaudacao(texto) || ChatbotTexto.casa(texto, ChatbotPadroes.AGRADECIMENTO_OU_CONFIRMACAO)) {
             return false;
         }
         return texto.length() <= MAX_CARACTERES_NOME_DESTINO && texto.split(" ").length <= MAX_PALAVRAS_NOME_DESTINO;
@@ -137,7 +135,7 @@ public class FluxoDestinos implements ChatbotFluxo {
         for (int i = inicio; i < palavras.length; i++) {
             String palavra = palavras[i];
             if (!PALAVRAS_SEM_DESTINO.contains(palavra) && !palavra.startsWith("viaj")
-                    && !ChatbotTexto.casa(palavra, PALAVRAS_CHAVE_ASSUNTO)) {
+                    && !ChatbotTexto.casa(palavra, ChatbotPadroes.ASSUNTO_GERAL)) {
                 return true;
             }
         }
@@ -162,9 +160,9 @@ public class FluxoDestinos implements ChatbotFluxo {
     }
 
     private ChatbotMensagemResponseDTO conteudo(ConteudoDestino destino, String textoNormalizado) {
-        boolean querDocumentos = ChatbotTexto.casa(textoNormalizado, "document*", "requisito*", "exigencia*", "passaporte*");
-        boolean querVistos = ChatbotTexto.casa(textoNormalizado, "visto*");
-        boolean querDicas = ChatbotTexto.casa(textoNormalizado, "dica*");
+        boolean querDocumentos = ChatbotTexto.casa(textoNormalizado, ChatbotPadroes.ASSUNTO_DOCUMENTOS);
+        boolean querVistos = ChatbotTexto.casa(textoNormalizado, ChatbotPadroes.ASSUNTO_VISTOS);
+        boolean querDicas = ChatbotTexto.casa(textoNormalizado, ChatbotPadroes.ASSUNTO_DICAS);
         boolean pediuAlgum = querDocumentos || querVistos || querDicas;
 
         List<String> avisos = new ArrayList<>();
@@ -208,7 +206,7 @@ public class FluxoDestinos implements ChatbotFluxo {
         int tamanhoMelhor = 0;
         for (ConteudoDestino destino : destinos) {
             String nome = ChatbotTexto.normalizar(destino.getDestino());
-            if (!nome.isEmpty() && nome.length() > tamanhoMelhor && ChatbotTexto.casa(textoNormalizado, nome)) {
+            if (!nome.isEmpty() && nome.length() > tamanhoMelhor && ChatbotTexto.casa(textoNormalizado, ChatbotPadroes.paraDestino(nome))) {
                 melhor = destino;
                 tamanhoMelhor = nome.length();
             }

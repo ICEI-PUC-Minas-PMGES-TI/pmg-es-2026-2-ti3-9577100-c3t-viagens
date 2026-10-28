@@ -200,6 +200,68 @@ class ChatbotConversaCompletaTest {
     }
 
     @Test
+    void erroDeDigitacaoNoPedidoDeCotacaoIniciaATriagem() {
+        diz("kero cotasao pra paris");
+
+        assertEquals("TRIAGEM", contexto.get(ChatbotOpcoes.CTX_FLUXO));
+        assertEquals(FluxoTriagem.ORIGEM, passo());
+    }
+
+    @Test
+    void statusDeVooComErroDeDigitacaoContinuaSendoRecusado() {
+        assertEquals(List.of(FluxoStatusVoo.MSG_STATUS_VOO), diz("o vôo está atrazado?").respostas());
+        assertEquals(List.of(FluxoStatusVoo.MSG_STATUS_VOO), diz("estatus do voooo").respostas());
+    }
+
+    @Test
+    void documentosComAbreviacaoEDestinoComLetraRepetidaRespondemOConteudo() {
+        ChatbotMensagemResponseDTO resposta = diz("docs pra são pauloo");
+
+        assertTrue(texto(resposta).contains("Documentos exigidos para São Paulo"));
+    }
+
+    @Test
+    void saudacaoAlongadaMostraOMenu() {
+        assertTrue(texto(diz("oiiiii")).startsWith("Olá!"));
+    }
+
+    @Test
+    void triagemAceitaVariacoesDeSoIdaEDeConfirmacao() {
+        diz("quero um orçamento");
+        diz("Belo Horizonte");
+        diz("Lisboa");
+        diz(LocalDate.now().plusDays(30).format(BR));
+        diz("so a ida");
+        assertEquals(FluxoTriagem.PASSAGEIROS, passo());
+        diz("2");
+        diz("até 8 mil");
+        diz("maria@email.com");
+        assertEquals(FluxoTriagem.CONFIRMA, passo());
+
+        ChatbotMensagemResponseDTO resposta = diz("simm");
+
+        verify(solicitacoes).criarSolicitacao(any());
+        assertEquals(AcaoChatbot.SOLICITACAO_CRIADA, resposta.acao());
+    }
+
+    @Test
+    void confirmacaoComFraseMaiorNaoCriaASolicitacao() {
+        diz("quero um orçamento");
+        diz("Belo Horizonte");
+        diz("Lisboa");
+        diz(LocalDate.now().plusDays(30).format(BR));
+        diz("só ida");
+        diz("2");
+        diz("até 8 mil");
+        diz("maria@email.com");
+
+        diz("sim, mas troque o destino");
+
+        verify(solicitacoes, never()).criarSolicitacao(any());
+        assertEquals(FluxoTriagem.CONFIRMA, passo());
+    }
+
+    @Test
     void textoSemSentidoDuasVezesEncaminhaParaAEquipe() {
         ChatbotMensagemResponseDTO primeira = diz("asdkjh qwerty");
         assertEquals(ChatbotService.MSG_NAO_ENTENDI, texto(primeira));
