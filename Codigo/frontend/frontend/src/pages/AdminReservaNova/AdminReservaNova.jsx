@@ -5,6 +5,7 @@ import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import Modal from '../../components/Admin/Modal/Modal'
 import DestinoAutocomplete from '../../components/BookingRequest/DestinoAutocomplete'
 import { listarClientes } from '../../services/clientes'
+import { buscarPacoteAdmin } from '../../services/pacotes'
 import { cadastrarViagem } from '../../services/viagens'
 import { buscarSolicitacaoReserva, confirmarSolicitacaoReserva } from '../../services/reservas'
 import { FORM_INICIAL, MODALIDADES, VALOR_MAXIMO, hoje, validar } from '../../utils/viagem'
@@ -83,7 +84,29 @@ function AdminReservaNova() {
           return
         }
         setSolicitacao(dados)
-        setForm({ ...FORM_INICIAL, destino: dados.destino, dataIda: dados.dataIda, dataVolta: dados.dataVolta ?? '' })
+        setForm({
+          ...FORM_INICIAL,
+          destino: dados.destino,
+          dataIda: dados.dataIda,
+          dataVolta: dados.dataVolta ?? '',
+          // Solicitação de pacote já traz o valor estimado (preço por pessoa x passageiros).
+          valor: dados.valorEstimado != null ? String(dados.valorEstimado) : '',
+        })
+        if (dados.pacoteId != null) {
+          // Pré-preenche modal, companhia e fornecedor com os do pacote, sem sobrescrever o que o atendente já digitou.
+          buscarPacoteAdmin(dados.pacoteId)
+            .then((pacote) => {
+              if (!ativo) return
+              setForm((atual) => ({
+                ...atual,
+                modalTransporte: atual.modalTransporte || pacote.modalTransporte || '',
+                companhia: atual.companhia || pacote.companhia || '',
+                fornecedorNome: atual.fornecedorNome || pacote.fornecedorNome || '',
+              }))
+            })
+            // Pacote excluído depois do pedido: o atendente completa esses dados à mão.
+            .catch(() => {})
+        }
       })
       .catch((erro) => { if (ativo) setErroSolicitacao(erro.message) })
     return () => { ativo = false }
@@ -190,7 +213,7 @@ function AdminReservaNova() {
         {solicitacaoId && (
           <p className={erroSolicitacao ? 'admin-dashboard__error' : 'admin-dashboard__notice'} role={erroSolicitacao ? 'alert' : 'status'}>
             {erroSolicitacao || (solicitacao
-              ? `Solicitação #${solicitacao.id}: ${solicitacao.numPassageiros} passageiro(s). Complete os dados para cadastrar a viagem e confirmar a solicitação.${solicitacao.observacoes ? ` Observações: ${solicitacao.observacoes}` : ''}`
+              ? `Solicitação #${solicitacao.id}${solicitacao.pacoteNome ? ` (pacote "${solicitacao.pacoteNome}")` : ''}: ${solicitacao.numPassageiros} passageiro(s). Complete os dados para cadastrar a viagem e confirmar a solicitação.${solicitacao.observacoes ? ` Observações: ${solicitacao.observacoes}` : ''}`
               : 'Carregando solicitação...')}
           </p>
         )}

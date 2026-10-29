@@ -9,6 +9,7 @@ import Perfil from '../pages/Perfil/Perfil'
 import Vouchers from '../pages/Vouchers/Vouchers'
 import MinhasViagens from '../pages/MinhasViagens/MinhasViagens'
 import Destinos from '../pages/Destinos/Destinos'
+import Pacotes from '../pages/Pacotes/Pacotes'
 import AdminDashboard from '../pages/AdminDashboard/AdminDashboard'
 import AdminClientes from '../pages/AdminClientes/AdminClientes'
 import AdminReservaNova from '../pages/AdminReservaNova/AdminReservaNova'
@@ -16,6 +17,7 @@ import AdminViagens from '../pages/AdminViagens/AdminViagens'
 import AdminSolicitacoes from '../pages/AdminSolicitacoes/AdminSolicitacoes'
 import AdminVouchers from '../pages/AdminVouchers/AdminVouchers'
 import AdminDestinos from '../pages/AdminDestinos/AdminDestinos'
+import AdminPacotes from '../pages/AdminPacotes/AdminPacotes'
 import AdminFinanceiro from '../pages/AdminFinanceiro/AdminFinanceiro'
 import AdminReceitas from '../pages/AdminReceitas/AdminReceitas'
 import AdminLembretes from '../pages/AdminLembretes/AdminLembretes'
@@ -155,6 +157,22 @@ function AppRoutes() {
         element={
           <RotaAdminProtegida>
             <AdminCotacao />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/area/pacotes"
+        element={
+          <RotaProtegida>
+            <Pacotes />
+          </RotaProtegida>
+        }
+      />
+      <Route
+        path="/admin/pacotes"
+        element={
+          <RotaAdminProtegida>
+            <AdminPacotes />
           </RotaAdminProtegida>
         }
       />

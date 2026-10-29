@@ -30,7 +30,16 @@ function criarColunas({ atualizandoId, aoAlterarStatus, aoPedirCancelamento }) {
   return [
     { key: 'id', label: 'Nº', render: (row) => `#${row.id}` },
     { key: 'cliente', label: 'Cliente' },
-    { key: 'destino', label: 'Destino' },
+    {
+      key: 'destino',
+      label: 'Destino',
+      render: (row) => (
+        <span>
+          {row.destino}
+          {row.pacoteNome && <span className="admin-solicitacoes__pacote">Pacote: {row.pacoteNome}</span>}
+        </span>
+      ),
+    },
     { key: 'dataIda', label: 'Ida', render: (row) => formatDateShort(row.dataIda) },
     {
       key: 'diasEmAberto',
