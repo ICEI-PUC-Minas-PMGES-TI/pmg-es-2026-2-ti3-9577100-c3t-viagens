@@ -33,19 +33,14 @@ public final class ChatbotOpcoes {
     }
 
     public static boolean ehPedidoCotacao(String textoNormalizado) {
-        return ChatbotTexto.casa(textoNormalizado,
-                "cotac*", "orcament*", "cotar", "orcar", "reservar", "fazer reserva", "fazer uma reserva",
-                "solicitar reserva", "solicitar uma reserva", "pedir reserva", "pedir uma reserva",
-                "nova reserva", "quero reserva", "quero uma reserva", "fazer outra solicitacao");
+        return ChatbotTexto.casa(textoNormalizado, ChatbotPadroes.COTACAO);
     }
 
     public static boolean ehSaudacao(String textoNormalizado) {
-        return ChatbotTexto.casa(textoNormalizado, "oi", "ola", "bom dia", "boa tarde", "boa noite", "opa", "hey");
+        return ChatbotTexto.casa(textoNormalizado, ChatbotPadroes.SAUDACAO);
     }
 
     public static boolean ehPedidoAtendente(String textoNormalizado) {
-        return ChatbotTexto.casa(textoNormalizado,
-                "atendente*", "humano*", "especialista*", "atendimento humano",
-                "falar com alguem", "falar com uma pessoa", "falar com pessoa");
+        return ChatbotTexto.casa(textoNormalizado, ChatbotPadroes.ATENDENTE);
     }
 }

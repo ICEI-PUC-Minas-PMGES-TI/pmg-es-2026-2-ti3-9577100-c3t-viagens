@@ -1,0 +1,117 @@
+.alertas__form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+}
+
+.alertas__campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.alertas__campo--largo {
+  grid-column: 1 / -1;
+}
+
+.alertas__campo label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-navy-900);
+}
+
+.alertas__campo input {
+  width: 100%;
+  padding: 11px 13px;
+  font-family: inherit;
+  font-size: 14.5px;
+  color: var(--color-ink);
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.alertas__campo input:hover {
+  border-color: var(--color-blue-600);
+}
+
+.alertas__campo input:focus-visible {
+  outline: none;
+  border-color: var(--color-blue-600);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.alertas__campo input[aria-invalid='true'] {
+  border-color: var(--chart-negative);
+}
+
+.alertas__erro-campo {
+  font-size: 12.5px;
+  color: var(--chart-negative);
+}
+
+.alertas__acoes {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.alertas__erro {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  font-size: 14px;
+  color: var(--chart-negative);
+  background: #fbe5e3;
+  border: 1px solid rgba(179, 38, 30, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+.alertas__aviso {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  font-size: 14px;
+  color: #14532d;
+  background: #e8f5ec;
+  border: 1px solid rgba(22, 101, 52, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+.alertas__nota {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  color: #7a4b00;
+  background: #fff4dc;
+  border: 1px solid rgba(180, 110, 0, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+.alertas__acao {
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--chart-negative);
+  background: #fbe5e3;
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.alertas__acao:hover {
+  background: var(--chart-negative);
+  color: var(--color-white);
+}
+
+.alertas__confirmacao {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--color-ink);
+}
+
+@media (max-width: 720px) {
+  .alertas__form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

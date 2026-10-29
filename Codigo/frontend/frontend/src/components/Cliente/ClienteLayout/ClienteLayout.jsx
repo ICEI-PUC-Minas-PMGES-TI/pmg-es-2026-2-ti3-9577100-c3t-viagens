@@ -67,6 +67,21 @@ function IconUserPlus() {
   )
 }
 
+function IconBell() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path
+        d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 function IconUser() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -128,6 +143,7 @@ const NAV_CLIENTE = [
   { key: 'solicitacoes', label: 'Minhas solicitações', to: '/area', icon: <IconList /> },
   { key: 'viagens', label: 'Minhas viagens', to: '/area/viagens', icon: <IconPlane /> },
   { key: 'vouchers', label: 'Meus vouchers', to: '/area/vouchers', icon: <IconTicket /> },
+  { key: 'alertas', label: 'Alertas de preço', to: '/area/alertas', icon: <IconBell /> },
   { key: 'perfil', label: 'Meu perfil', to: '/area/perfil', icon: <IconUser /> },
   { key: 'reserva', label: 'Solicitar reserva', to: '/reserva', icon: <IconSuitcase /> },
   { key: 'destinos', label: 'Destinos', to: '/destinos', icon: <IconGlobe /> },

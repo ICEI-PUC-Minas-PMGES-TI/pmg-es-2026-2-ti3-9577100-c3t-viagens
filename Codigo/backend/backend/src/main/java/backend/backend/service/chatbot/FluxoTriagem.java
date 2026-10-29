@@ -158,7 +158,7 @@ public class FluxoTriagem implements ChatbotFluxo {
 
     private ChatbotMensagemResponseDTO passoVolta(String mensagem, Map<String, String> dados) {
         String respostaNormalizada = ChatbotTexto.normalizar(mensagem);
-        if (List.of("so ida", "somente ida", "apenas ida", "sem volta").contains(respostaNormalizada)) {
+        if (ChatbotTexto.respostaInteira(respostaNormalizada, ChatbotPadroes.SO_IDA)) {
             dados.put(K_VOLTA, "");
             return perguntarPassageiros(dados);
         }
@@ -229,11 +229,11 @@ public class FluxoTriagem implements ChatbotFluxo {
 
     private ChatbotMensagemResponseDTO passoConfirma(String mensagem, Map<String, String> dados, Long clienteId) {
         String texto = ChatbotTexto.normalizar(mensagem);
-        if (texto.equals("nao")) {
+        if (ChatbotTexto.respostaInteira(texto, ChatbotPadroes.RESPOSTA_NAO)) {
             return ChatbotMensagemResponseDTO.simples(
                     List.of("Tudo bem, não enviei o pedido. Posso ajudar em mais alguma coisa?"), ChatbotOpcoes.menu());
         }
-        if (!texto.equals("confirmar") && !texto.equals("sim")) {
+        if (!ChatbotTexto.respostaInteira(texto, ChatbotPadroes.RESPOSTA_SIM)) {
             return perguntar(CONFIRMA, dados, "Responda \"" + CONFIRMAR + "\" para enviar o pedido ou \"" + ChatbotOpcoes.CANCELAR + "\".", List.of(CONFIRMAR));
         }
         return criar(dados, clienteId);

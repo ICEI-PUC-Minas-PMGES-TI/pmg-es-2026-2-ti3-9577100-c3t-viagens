@@ -84,6 +84,30 @@
   flex-direction: column;
   gap: 4px;
   flex: 1;
+  min-height: 0;
+  padding: 6px;
+  margin: -6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.4) transparent;
+}
+
+.admin__brand,
+.admin__brand-tag,
+.admin__account,
+.admin__logout,
+.admin__nav > * {
+  flex-shrink: 0;
+}
+
+.admin__sidebar.is-collapsed .admin__nav {
+  scrollbar-width: none;
+}
+
+.admin__sidebar.is-collapsed .admin__nav::-webkit-scrollbar {
+  display: none;
 }
 
 .admin__nav-item {

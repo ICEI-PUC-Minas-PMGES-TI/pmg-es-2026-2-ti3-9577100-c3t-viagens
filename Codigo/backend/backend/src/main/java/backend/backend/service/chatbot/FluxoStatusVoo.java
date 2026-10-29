@@ -24,9 +24,8 @@ public class FluxoStatusVoo implements ChatbotFluxo {
         if (ChatbotOpcoes.ehPedidoCotacao(texto)) {
             return false;
         }
-        boolean falaDeVoo = ChatbotTexto.casa(texto, "voo*", "malha aerea");
-        boolean falaDeSituacao = ChatbotTexto.casa(texto,
-                "status", "situacao*", "atras*", "horario*", "cancelad*", "cancelou", "partiu", "chegou", "saiu", "pontual*");
+        boolean falaDeVoo = ChatbotTexto.casa(texto, ChatbotPadroes.VOO);
+        boolean falaDeSituacao = ChatbotTexto.casa(texto, ChatbotPadroes.SITUACAO_DO_VOO);
         return falaDeVoo && falaDeSituacao;
     }
 

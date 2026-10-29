@@ -115,3 +115,47 @@
 .admin-clientes__historico-lista strong {
   color: var(--color-ink);
 }
+
+.admin-clientes__form textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 11px 13px;
+  font-family: inherit;
+  font-size: 14.5px;
+  color: var(--color-ink);
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  resize: vertical;
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.admin-clientes__form textarea:hover {
+  border-color: var(--color-blue-600);
+}
+
+.admin-clientes__form textarea:focus-visible {
+  outline: none;
+  border-color: var(--color-blue-600);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.admin-clientes__form textarea[aria-invalid='true'] {
+  border-color: var(--chart-negative);
+}
+
+.admin-clientes__ajuda {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-slate);
+}
+
+.admin-clientes__aviso {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  font-size: 14px;
+  color: #14532d;
+  background: #e8f5ec;
+  border: 1px solid rgba(22, 101, 52, 0.25);
+  border-radius: var(--radius-sm);
+}

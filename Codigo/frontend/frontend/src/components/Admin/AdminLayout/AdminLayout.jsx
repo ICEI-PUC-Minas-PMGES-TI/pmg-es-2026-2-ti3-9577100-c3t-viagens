@@ -66,6 +66,41 @@ function IconWallet() {
   )
 }
 
+function IconSearch() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M15 15l5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function IconBell() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path
+        d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function IconChart() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path d="M4 20V4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M4 20h16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <rect x="8" y="11" width="3" height="6" rx="0.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <rect x="13.5" y="7" width="3" height="10" rx="0.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  )
+}
+
 function IconBuilding() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -147,8 +182,11 @@ const NAV_ITEMS = [
   },
   { key: 'solicitacoes', label: 'Solicitações', to: '/admin/reservas/solicitacoes', icon: <IconInbox /> },
   { key: 'vouchers', label: 'Vouchers', to: '/admin/reservas/vouchers', icon: <IconTicket /> },
+  { key: 'cotacao', label: 'Cotação', to: '/admin/reservas/cotacao', icon: <IconSearch /> },
   { key: 'destinos', label: 'Destinos', to: '/admin/destinos', icon: <IconGlobe /> },
-  { key: 'financeiro', label: 'Financeiro', icon: <IconWallet /> },
+  { key: 'financeiro', label: 'Financeiro', to: '/admin/financeiro', icon: <IconWallet /> },
+  { key: 'receitas', label: 'Receitas', to: '/admin/receitas', icon: <IconChart /> },
+  { key: 'lembretes', label: 'Lembretes', to: '/admin/lembretes-checkin', icon: <IconBell /> },
   { key: 'fornecedores', label: 'Fornecedores', icon: <IconBuilding /> },
   { key: 'configuracoes', label: 'Configurações', icon: <IconSettings /> },
 ]
@@ -278,7 +316,7 @@ function AdminSidebarContent() {
  * conteúdo com a barra superior. "Dashboard", "Clientes", "Viagens" (submenu:
  * "Cadastrar viagem", em /admin/reservas/nova, e "Ver viagens", em
  * /admin/reservas/viagens) e "Solicitações" (mudança de
- * status das solicitações, em /admin/reservas/solicitacoes) têm rota implementada — os
+ * status das solicitações, em /admin/reservas/solicitacoes) e "Financeiro" (em /admin/financeiro) têm rota implementada — os
  * demais itens ficam visíveis (para dar noção do produto completo) mas
  * desabilitados, com a marca "em breve".
  *
