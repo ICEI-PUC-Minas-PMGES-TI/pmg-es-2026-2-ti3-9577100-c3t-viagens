@@ -6,6 +6,8 @@ import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import Modal from '../../components/Admin/Modal/Modal'
+import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
+import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import DestinoAutocomplete from '../../components/BookingRequest/DestinoAutocomplete'
 import {
   atualizarSolicitacaoReserva,
@@ -122,6 +124,7 @@ function Area() {
   const [errosForm, setErrosForm] = useState({})
   const [erroEditar, setErroEditar] = useState('')
   const [salvando, setSalvando] = useState(false)
+  const [confirmandoEdicao, setConfirmandoEdicao] = useState(false)
 
   // Modal de exclusão
   const [solicitacaoExcluindo, setSolicitacaoExcluindo] = useState(null)
@@ -186,13 +189,6 @@ function Area() {
     }
   }, [clienteId])
 
-  // O aviso de sucesso some sozinho depois de alguns segundos.
-  useEffect(() => {
-    if (!aviso) return undefined
-    const timer = setTimeout(() => setAviso(''), 5000)
-    return () => clearTimeout(timer)
-  }, [aviso])
-
   const sair = () => {
     encerrarSessao()
     navigate('/')
@@ -242,6 +238,13 @@ function Area() {
       return
     }
 
+    // Os dados são válidos: pede a confirmação antes de gravar.
+    setConfirmandoEdicao(true)
+  }
+
+  async function confirmarEdicao() {
+    setConfirmandoEdicao(false)
+    setErroEditar('')
     setSalvando(true)
     try {
       const atualizada = await atualizarSolicitacaoReserva(solicitacaoEditando.id, {
@@ -338,11 +341,7 @@ function Area() {
       }
     >
       {location.state?.boasVindas && <p className="area__notice">Cadastro concluído! Sua conta já está pronta.</p>}
-      {aviso && (
-        <p className="area__notice" role="status">
-          {aviso}
-        </p>
-      )}
+      {aviso && <SuccessModal title="Solicitação atualizada" message={aviso} onClose={() => setAviso('')} />}
 
       <section className="area__kpis">
         <KpiCard label="Solicitações" value={totais.total} format="number" comparativo="enviadas até agora" />
@@ -521,6 +520,21 @@ function Area() {
             )}
           </form>
         </Modal>
+      )}
+
+      {confirmandoEdicao && solicitacaoEditando && (
+        <ConfirmModal
+          title="Atualizar solicitação"
+          confirmLabel="Atualizar solicitação"
+          onConfirm={confirmarEdicao}
+          onCancel={() => setConfirmandoEdicao(false)}
+          message={
+            <>
+              Deseja salvar as alterações da solicitação <strong>#{solicitacaoEditando.id}</strong> para{' '}
+              <strong>{form.destino.trim()}</strong>?
+            </>
+          }
+        />
       )}
 
       {solicitacaoExcluindo && (

@@ -1,0 +1,21 @@
+.admin-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.admin-success__icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: var(--chart-positive);
+  background: #e1f3e7;
+}
+
+.admin-success__texto {
+  padding-top: 8px;
+}

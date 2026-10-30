@@ -4,6 +4,8 @@ import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import Modal from '../../components/Admin/Modal/Modal'
+import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
+import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import { cancelarAlertaPreco, criarAlertaPreco, listarAlertasPreco } from '../../services/alertasPreco'
 import { getClienteId, getClienteNome } from '../../services/sessao'
 import { formatCurrencyCents, formatDate } from '../../utils/format'
@@ -49,6 +51,7 @@ function AlertasPreco() {
   const [cancelando, setCancelando] = useState(null)
   const [erroCancelar, setErroCancelar] = useState('')
   const [confirmando, setConfirmando] = useState(false)
+  const [confirmandoCriar, setConfirmandoCriar] = useState(false)
 
   async function carregar() {
     setCarregando(true)
@@ -87,6 +90,13 @@ function AlertasPreco() {
       return
     }
 
+    // Os dados são válidos: pede a confirmação antes de gravar.
+    setConfirmandoCriar(true)
+  }
+
+  async function confirmarCriacao() {
+    setConfirmandoCriar(false)
+    setErroGeral('')
     setSalvando(true)
     try {
       const criado = await criarAlertaPreco(montarAlerta(form, clienteId))
@@ -178,11 +188,7 @@ function AlertasPreco() {
           Não foi possível carregar os seus alertas: {erro}
         </p>
       )}
-      {aviso && (
-        <p className="alertas__aviso" role="status">
-          {aviso}
-        </p>
-      )}
+      {aviso && <SuccessModal title="Alerta de preço" message={aviso} onClose={() => setAviso('')} />}
 
       <ChartCard title="Novo alerta" subtitle="O alerta pode valer por até 365 dias.">
         <form className="alertas__form" onSubmit={criar} noValidate>
@@ -286,6 +292,21 @@ function AlertasPreco() {
           emptyMessage={carregando ? 'Carregando...' : 'Você ainda não criou nenhum alerta de preço.'}
         />
       </ChartCard>
+
+      {confirmandoCriar && (
+        <ConfirmModal
+          title="Criar alerta de preço"
+          confirmLabel="Criar alerta"
+          onConfirm={confirmarCriacao}
+          onCancel={() => setConfirmandoCriar(false)}
+          message={
+            <>
+              Deseja criar o alerta de preço para <strong>{form.origem.trim()}</strong> →{' '}
+              <strong>{form.destino.trim()}</strong>?
+            </>
+          }
+        />
+      )}
 
       {cancelando && (
         <Modal

@@ -6,6 +6,8 @@ import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import Modal from '../../components/Admin/Modal/Modal'
+import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
+import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import { buscarResumoDashboard } from '../../services/dashboard'
 import { atualizarStatusSolicitacao } from '../../services/reservas'
 import { formatDateShort } from '../../utils/format'
@@ -26,7 +28,7 @@ function urgenciaPorDiasEmAberto(dias) {
 }
 
 /** Colunas da lista; as ações dependem de estado da página, por isso é uma função. */
-function criarColunas({ atualizandoId, aoAlterarStatus, aoPedirCancelamento }) {
+function criarColunas({ atualizandoId, aoPedirAnalise, aoPedirCancelamento }) {
   return [
     { key: 'id', label: 'Nº', render: (row) => `#${row.id}` },
     { key: 'cliente', label: 'Cliente' },
@@ -70,7 +72,7 @@ function criarColunas({ atualizandoId, aoAlterarStatus, aoPedirCancelamento }) {
                 type="button"
                 className="admin-solicitacoes__action"
                 disabled={ocupado}
-                onClick={() => aoAlterarStatus(row, 'EM_ANALISE')}
+                onClick={() => aoPedirAnalise(row)}
               >
                 Em análise
               </button>
@@ -117,6 +119,7 @@ function AdminSolicitacoes() {
   const [aviso, setAviso] = useState('')
   const [erroStatus, setErroStatus] = useState('')
   const [cancelando, setCancelando] = useState(null)
+  const [analisando, setAnalisando] = useState(null)
 
   useEffect(() => {
     let ativo = true
@@ -141,13 +144,6 @@ function AdminSolicitacoes() {
     }
   }, [recarga])
 
-  // O aviso de sucesso some sozinho depois de alguns segundos.
-  useEffect(() => {
-    if (!aviso) return undefined
-    const timer = setTimeout(() => setAviso(''), 5000)
-    return () => clearTimeout(timer)
-  }, [aviso])
-
   async function alterarStatus(solicitacao, novoStatus) {
     setAtualizandoId(solicitacao.id)
     setErroStatus('')
@@ -157,6 +153,7 @@ function AdminSolicitacoes() {
         `Solicitação #${solicitacao.id} marcada como "${STATUS_LABEL[novoStatus]}". O cliente já vê a mudança na área dele.`,
       )
       setCancelando(null)
+      setAnalisando(null)
       setRecarga((n) => n + 1)
     } catch (erroAlterar) {
       setErroStatus(erroAlterar.message)
@@ -169,7 +166,10 @@ function AdminSolicitacoes() {
     () =>
       criarColunas({
         atualizandoId,
-        aoAlterarStatus: alterarStatus,
+        aoPedirAnalise: (solicitacao) => {
+          setErroStatus('')
+          setAnalisando(solicitacao)
+        },
         aoPedirCancelamento: (solicitacao) => {
           setErroStatus('')
           setCancelando(solicitacao)
@@ -208,16 +208,12 @@ function AdminSolicitacoes() {
       }
     >
       {erro && <p className="admin-dashboard__error">Não foi possível carregar as solicitações: {erro}</p>}
-      {erroStatus && !cancelando && (
+      {erroStatus && !cancelando && !analisando && (
         <p className="admin-dashboard__error" role="alert">
           Não foi possível alterar o status: {erroStatus}
         </p>
       )}
-      {aviso && (
-        <p className="admin-dashboard__notice" role="status">
-          {aviso}
-        </p>
-      )}
+      {aviso && <SuccessModal title="Situação atualizada" message={aviso} onClose={() => setAviso('')} />}
 
       <ChartCard title="Solicitações em aberto" subtitle={`${linhas.length} solicitação(ões) na lista`}>
         <DataTable
@@ -226,6 +222,24 @@ function AdminSolicitacoes() {
           emptyMessage={carregando ? 'Carregando...' : 'Nenhuma solicitação em aberto no momento.'}
         />
       </ChartCard>
+
+      {analisando && (
+        <ConfirmModal
+          title="Colocar em análise"
+          confirmLabel="Colocar em análise"
+          loadingLabel="Atualizando..."
+          loading={atualizandoId !== null}
+          error={erroStatus}
+          onConfirm={() => alterarStatus(analisando, 'EM_ANALISE')}
+          onCancel={() => setAnalisando(null)}
+          message={
+            <>
+              Deseja colocar a solicitação <strong>#{analisando.id}</strong> de <strong>{analisando.cliente}</strong> para{' '}
+              <strong>{analisando.destino}</strong> em análise? O cliente verá a nova situação na área dele.
+            </>
+          }
+        />
+      )}
 
       {cancelando && (
         <Modal

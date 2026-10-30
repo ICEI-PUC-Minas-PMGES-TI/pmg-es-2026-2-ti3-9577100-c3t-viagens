@@ -5,6 +5,8 @@ import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import Modal from '../../components/Admin/Modal/Modal'
+import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
+import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import { listarClientes, excluirCliente, cadastrarClienteInterno } from '../../services/clientes'
 import { listarViagensDoCliente } from '../../services/viagens'
 import { listarSolicitacoesDoCliente } from '../../services/reservas'
@@ -71,6 +73,7 @@ function AdminClientes() {
   const [erroNovo, setErroNovo] = useState('')
   const [salvandoNovo, setSalvandoNovo] = useState(false)
   const [avisoCadastro, setAvisoCadastro] = useState('')
+  const [confirmandoNovo, setConfirmandoNovo] = useState(false)
 
   async function carregarClientes() {
     setCarregando(true)
@@ -148,6 +151,13 @@ function AdminClientes() {
       return
     }
 
+    // Os dados são válidos: pede a confirmação antes de gravar.
+    setConfirmandoNovo(true)
+  }
+
+  async function confirmarCadastroNovo() {
+    setConfirmandoNovo(false)
+    setErroNovo('')
     setSalvandoNovo(true)
     try {
       const criado = await cadastrarClienteInterno(montarClienteInterno(formNovo))
@@ -251,14 +261,7 @@ function AdminClientes() {
     >
       {erro && <p className="admin-dashboard__error">Não foi possível carregar os clientes: {erro}</p>}
 
-      {avisoCadastro && (
-        <p className="admin-clientes__aviso" role="status">
-          {avisoCadastro}{' '}
-          <button type="button" className="admin-clientes__action" onClick={() => setAvisoCadastro('')}>
-            Fechar
-          </button>
-        </p>
-      )}
+      {avisoCadastro && <SuccessModal title="Cliente cadastrado" message={avisoCadastro} onClose={() => setAvisoCadastro('')} />}
 
       <ChartCard
         title="Clientes cadastrados"
@@ -416,6 +419,20 @@ function AdminClientes() {
             )}
           </form>
         </Modal>
+      )}
+
+      {confirmandoNovo && (
+        <ConfirmModal
+          title="Cadastrar cliente"
+          confirmLabel="Cadastrar cliente"
+          onConfirm={confirmarCadastroNovo}
+          onCancel={() => setConfirmandoNovo(false)}
+          message={
+            <>
+              Deseja cadastrar <strong>{formNovo.nome.trim()}</strong> ({formNovo.email.trim()}) como novo cliente?
+            </>
+          }
+        />
       )}
 
       {clienteVisualizando && (

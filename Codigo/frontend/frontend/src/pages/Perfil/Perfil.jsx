@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import ClienteLayout from '../../components/Cliente/ClienteLayout/ClienteLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
+import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
+import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import { buscarClientePorId, atualizarCliente } from '../../services/clientes'
 import { getClienteId, getClienteNome, iniciarSessao } from '../../services/sessao'
 import { apenasDigitos, cpfValido, formatDateTime } from '../../utils/format'
@@ -79,6 +81,7 @@ function Perfil() {
   const [salvando, setSalvando] = useState(false)
   const [erroSalvar, setErroSalvar] = useState('')
   const [sucesso, setSucesso] = useState('')
+  const [confirmandoSalvar, setConfirmandoSalvar] = useState(false)
 
   useEffect(() => {
     if (!clienteId) {
@@ -139,6 +142,13 @@ function Perfil() {
       return
     }
 
+    // Os dados são válidos: pede a confirmação antes de gravar.
+    setConfirmandoSalvar(true)
+  }
+
+  async function confirmarSalvar() {
+    setConfirmandoSalvar(false)
+    setErroSalvar('')
     setSalvando(true)
     try {
       const clienteAtualizado = await atualizarCliente(clienteId, {
@@ -175,7 +185,7 @@ function Perfil() {
       title="Meu perfil"
       subtitle="Visualize e edite seus dados de cadastro."
     >
-      {sucesso && !modoEdicao && <p className="area__notice">{sucesso}</p>}
+      {sucesso && !modoEdicao && <SuccessModal title="Dados atualizados" message={sucesso} onClose={() => setSucesso('')} />}
       {erro && <p className="area__error">Não foi possível carregar seus dados: {erro}</p>}
 
       <ChartCard
@@ -372,6 +382,21 @@ function Perfil() {
           </div>
         )}
       </ChartCard>
+
+      {confirmandoSalvar && (
+        <ConfirmModal
+          title="Salvar alterações"
+          confirmLabel="Salvar alterações"
+          onConfirm={confirmarSalvar}
+          onCancel={() => setConfirmandoSalvar(false)}
+          message={
+            <>
+              Deseja salvar as alterações dos seus dados?
+              {form.senha ? ' Sua senha também será alterada.' : ''}
+            </>
+          }
+        />
+      )}
     </ClienteLayout>
   )
 }
