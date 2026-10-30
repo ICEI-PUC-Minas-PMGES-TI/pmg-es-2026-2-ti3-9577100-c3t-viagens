@@ -3,6 +3,8 @@ import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Modal from '../../components/Admin/Modal/Modal'
+import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
+import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import {
   atualizarConteudoDestino,
   buscarConteudoDestino,
@@ -83,6 +85,7 @@ function AdminDestinos() {
   const [carregandoTextos, setCarregandoTextos] = useState(false)
   const [textosProntos, setTextosProntos] = useState(false)
   const [salvando, setSalvando] = useState(false)
+  const [confirmandoSalvar, setConfirmandoSalvar] = useState(false)
 
   // Foto de capa: arquivo escolhido agora, foto já salva (edição) e se o admin pediu para removê-la.
   const [foto, setFoto] = useState(FOTO_VAZIA)
@@ -129,13 +132,6 @@ function AdminDestinos() {
     setPreviaFoto(url)
     return () => URL.revokeObjectURL(url)
   }, [foto.arquivo])
-
-  // O aviso de sucesso some sozinho depois de alguns segundos.
-  useEffect(() => {
-    if (!aviso) return undefined
-    const timer = setTimeout(() => setAviso(''), 6000)
-    return () => clearTimeout(timer)
-  }, [aviso])
 
   function alterarCampo(campo) {
     return (event) => {
@@ -224,6 +220,14 @@ function AdminDestinos() {
       if (nenhumTexto) setErroGeral(MSG_NENHUM_TEXTO)
       return
     }
+
+    // Os dados são válidos: pede a confirmação antes de gravar.
+    setConfirmandoSalvar(true)
+  }
+
+  async function confirmarSalvar() {
+    setConfirmandoSalvar(false)
+    setErroGeral('')
 
     const dados = {
       destino: form.destino.trim(),
@@ -346,11 +350,7 @@ function AdminDestinos() {
       }
     >
       {erro && <p className="admin-destinos__error">Não foi possível carregar os destinos: {erro}</p>}
-      {aviso && (
-        <p className="admin-destinos__notice" role="status">
-          {aviso}
-        </p>
-      )}
+      {aviso && <SuccessModal title="Destino salvo" message={aviso} onClose={() => setAviso('')} />}
 
       <ChartCard title="Destinos cadastrados" subtitle={`${destinos.length} destino(s) com conteúdo`}>
         <DataTable
@@ -469,6 +469,27 @@ function AdminDestinos() {
             )}
           </form>
         </Modal>
+      )}
+
+      {confirmandoSalvar && modal && (
+        <ConfirmModal
+          title={modal.modo === 'editar' ? 'Atualizar destino' : 'Cadastrar destino'}
+          confirmLabel={modal.modo === 'editar' ? 'Atualizar destino' : 'Cadastrar destino'}
+          onConfirm={confirmarSalvar}
+          onCancel={() => setConfirmandoSalvar(false)}
+          message={
+            modal.modo === 'editar' ? (
+              <>
+                Deseja salvar as alterações do conteúdo de <strong>{form.destino.trim()}</strong>? Os textos atuais serão
+                substituídos pelos que você informou.
+              </>
+            ) : (
+              <>
+                Deseja cadastrar o conteúdo do destino <strong>{form.destino.trim()}</strong>?
+              </>
+            )
+          }
+        />
       )}
 
       {excluindo && (

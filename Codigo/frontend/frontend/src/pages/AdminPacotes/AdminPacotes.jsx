@@ -4,6 +4,8 @@ import Badge from '../../components/Admin/Badge/Badge'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Modal from '../../components/Admin/Modal/Modal'
+import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
+import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import {
   alterarPacoteAtivo,
   atualizarPacote,
@@ -60,6 +62,8 @@ function AdminPacotes() {
   const [erros, setErros] = useState({})
   const [erroGeral, setErroGeral] = useState('')
   const [salvando, setSalvando] = useState(false)
+  const [confirmandoSalvar, setConfirmandoSalvar] = useState(false)
+  const [alternando, setAlternando] = useState(null)
 
   const [excluindo, setExcluindo] = useState(null)
   const [apagando, setApagando] = useState(false)
@@ -90,13 +94,6 @@ function AdminPacotes() {
       ativo = false
     }
   }, [recarga])
-
-  // O aviso de sucesso some sozinho depois de alguns segundos.
-  useEffect(() => {
-    if (!aviso) return undefined
-    const timer = setTimeout(() => setAviso(''), 6000)
-    return () => clearTimeout(timer)
-  }, [aviso])
 
   function alterarCampo(campo) {
     return (event) => {
@@ -140,6 +137,15 @@ function AdminPacotes() {
       return
     }
 
+    // Os dados são válidos: pede a confirmação antes de gravar.
+    setConfirmandoSalvar(true)
+  }
+
+  async function confirmarSalvar() {
+    setConfirmandoSalvar(false)
+    if (salvando) return
+    setErroGeral('')
+
     const abertura = aberturaAtual.current
     const dados = dadosDoPacote(form)
     const editando = modal.modo === 'editar'
@@ -174,6 +180,7 @@ function AdminPacotes() {
   }
 
   async function alternarAtivo(pacote) {
+    setAlternando(null)
     setAlterandoId(pacote.id)
     setErroLista('')
     try {
@@ -262,7 +269,7 @@ function AdminPacotes() {
             type="button"
             className="admin-pacotes__action"
             disabled={alterandoId === row.id}
-            onClick={() => alternarAtivo(row)}
+            onClick={() => setAlternando(row)}
           >
             {row.ativo ? 'Inativar' : 'Ativar'}
           </button>
@@ -327,11 +334,7 @@ function AdminPacotes() {
           Não foi possível alterar o pacote: {erroLista}
         </p>
       )}
-      {aviso && (
-        <p className="admin-pacotes__notice" role="status">
-          {aviso}
-        </p>
-      )}
+      {aviso && <SuccessModal title="Pacote atualizado" message={aviso} onClose={() => setAviso('')} />}
 
       <ChartCard
         title="Pacotes cadastrados"
@@ -482,6 +485,49 @@ function AdminPacotes() {
             )}
           </form>
         </Modal>
+      )}
+
+      {confirmandoSalvar && modal && (
+        <ConfirmModal
+          title={modal.modo === 'editar' ? 'Atualizar pacote' : 'Cadastrar pacote'}
+          confirmLabel={modal.modo === 'editar' ? 'Atualizar pacote' : 'Cadastrar pacote'}
+          onConfirm={confirmarSalvar}
+          onCancel={() => setConfirmandoSalvar(false)}
+          message={
+            modal.modo === 'editar' ? (
+              <>
+                Deseja salvar as alterações do pacote <strong>{form.nome.trim()}</strong>?
+              </>
+            ) : (
+              <>
+                Deseja cadastrar o pacote <strong>{form.nome.trim()}</strong>?
+              </>
+            )
+          }
+        />
+      )}
+
+      {alternando && (
+        <ConfirmModal
+          title={alternando.ativo ? 'Inativar pacote' : 'Ativar pacote'}
+          confirmLabel={alternando.ativo ? 'Inativar pacote' : 'Ativar pacote'}
+          danger={alternando.ativo}
+          onConfirm={() => alternarAtivo(alternando)}
+          onCancel={() => setAlternando(null)}
+          message={
+            alternando.ativo ? (
+              <>
+                Deseja inativar o pacote <strong>{alternando.nome}</strong>? O cliente deixará de vê-lo, mas você poderá
+                reativá-lo depois.
+              </>
+            ) : (
+              <>
+                Deseja ativar o pacote <strong>{alternando.nome}</strong>? Se estiver dentro da vigência, o cliente já poderá
+                solicitá-lo.
+              </>
+            )
+          }
+        />
       )}
 
       {excluindo && (

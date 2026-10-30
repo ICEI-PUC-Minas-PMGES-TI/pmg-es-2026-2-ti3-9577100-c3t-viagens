@@ -5,6 +5,8 @@ import DataTable from '../../components/Admin/DataTable/DataTable'
 import KpiCard from '../../components/Admin/KpiCard/KpiCard'
 import Badge from '../../components/Admin/Badge/Badge'
 import Modal from '../../components/Admin/Modal/Modal'
+import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
+import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import { listarClientesFinanceiro, salvarPagamento } from '../../services/financeiro'
 import { formatCurrencyCents, formatDate } from '../../utils/format'
 import {
@@ -43,6 +45,7 @@ function AdminFinanceiro() {
   const [erros, setErros] = useState({})
   const [erroModal, setErroModal] = useState('')
   const [salvando, setSalvando] = useState(false)
+  const [confirmandoSalvar, setConfirmandoSalvar] = useState(false)
   const [aviso, setAviso] = useState('')
   const [gerandoPdf, setGerandoPdf] = useState(false)
   const [erroPdf, setErroPdf] = useState('')
@@ -98,6 +101,13 @@ function AdminFinanceiro() {
       return
     }
 
+    // Os dados são válidos: pede a confirmação antes de gravar.
+    setConfirmandoSalvar(true)
+  }
+
+  async function confirmarSalvar() {
+    setConfirmandoSalvar(false)
+    setErroModal('')
     setSalvando(true)
     try {
       await salvarPagamento(editando.id, montarPagamento(form))
@@ -196,14 +206,7 @@ function AdminFinanceiro() {
     >
       {erro && <p className="admin-dashboard__error">Não foi possível carregar o financeiro: {erro}</p>}
       {erroPdf && <p className="admin-dashboard__error">{erroPdf}</p>}
-      {aviso && (
-        <p className="admin-financeiro__aviso" role="status">
-          {aviso}{' '}
-          <button type="button" className="admin-financeiro__acao" onClick={() => setAviso('')}>
-            Fechar
-          </button>
-        </p>
-      )}
+      {aviso && <SuccessModal title="Lançamento salvo" message={aviso} onClose={() => setAviso('')} />}
 
       <section className="admin-financeiro__kpis">
         <KpiCard
@@ -400,6 +403,21 @@ function AdminFinanceiro() {
             )}
           </form>
         </Modal>
+      )}
+
+      {confirmandoSalvar && editando && (
+        <ConfirmModal
+          title={editando.pagamento ? 'Atualizar pagamento' : 'Lançar pagamento'}
+          confirmLabel={editando.pagamento ? 'Atualizar pagamento' : 'Lançar pagamento'}
+          onConfirm={confirmarSalvar}
+          onCancel={() => setConfirmandoSalvar(false)}
+          message={
+            <>
+              Deseja {editando.pagamento ? 'salvar as alterações do' : 'registrar o'} pagamento de{' '}
+              <strong>{editando.cliente}</strong> ({editando.destino})?
+            </>
+          }
+        />
       )}
     </AdminLayout>
   )

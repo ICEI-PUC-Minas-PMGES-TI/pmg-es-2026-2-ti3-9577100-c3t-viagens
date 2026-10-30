@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ClienteLayout from '../../components/Cliente/ClienteLayout/ClienteLayout'
 import Modal from '../../components/Admin/Modal/Modal'
+import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
+import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import { listarDestinosComConteudo, urlFotoDestino } from '../../services/conteudoDestinos'
 import { listarPacotesDisponiveis, solicitarPacote } from '../../services/pacotes'
 import { getClienteId, getClienteNome } from '../../services/sessao'
@@ -49,6 +51,7 @@ function Pacotes() {
   const [erros, setErros] = useState({})
   const [erroGeral, setErroGeral] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [confirmandoEnvio, setConfirmandoEnvio] = useState(false)
   const [sucesso, setSucesso] = useState(null)
   // Aviso de um pedido recusado porque o pacote saiu do ar; separado de `erro` (que a recarga da lista limpa).
   const [erroPedido, setErroPedido] = useState('')
@@ -91,13 +94,6 @@ function Pacotes() {
     }
   }, [recarga])
 
-  // O aviso de sucesso some sozinho depois de alguns segundos.
-  useEffect(() => {
-    if (!sucesso) return undefined
-    const timer = setTimeout(() => setSucesso(null), 12000)
-    return () => clearTimeout(timer)
-  }, [sucesso])
-
   function abrir(pacote) {
     setEscolhido(pacote)
     setForm({ ...FORM_VAZIO, dataIda: menorDataDeIda(pacote) })
@@ -130,6 +126,14 @@ function Pacotes() {
       return
     }
 
+    // Os dados são válidos: pede a confirmação antes de enviar a solicitação.
+    setConfirmandoEnvio(true)
+  }
+
+  async function confirmarEnvio() {
+    setConfirmandoEnvio(false)
+    if (enviando) return
+    setErroGeral('')
     setErroPedido('')
     setSucesso(null)
     setEnviando(true)
@@ -176,10 +180,16 @@ function Pacotes() {
       subtitle="Escolha um roteiro pronto, informe a data de ida e quantos viajam. Nossa equipe confirma os detalhes com você."
     >
       {sucesso && (
-        <p className="pacotes__notice" role="status">
-          Solicitação #{sucesso.id} do pacote “{sucesso.pacote}” enviada! Nossa equipe vai analisá-la. Acompanhe a situação em{' '}
-          <Link to="/area">Minhas solicitações</Link>.
-        </p>
+        <SuccessModal
+          title="Solicitação enviada"
+          message={
+            <>
+              Solicitação <strong>#{sucesso.id}</strong> do pacote “{sucesso.pacote}” enviada! Nossa equipe vai analisá-la.
+              Acompanhe a situação em <Link to="/area">Minhas solicitações</Link>.
+            </>
+          }
+          onClose={() => setSucesso(null)}
+        />
       )}
       {erroPedido && (
         <p className="pacotes__error" role="alert">
@@ -364,6 +374,21 @@ function Pacotes() {
             )}
           </form>
         </Modal>
+      )}
+
+      {confirmandoEnvio && escolhido && (
+        <ConfirmModal
+          title="Solicitar pacote"
+          confirmLabel="Enviar solicitação"
+          onConfirm={confirmarEnvio}
+          onCancel={() => setConfirmandoEnvio(false)}
+          message={
+            <>
+              Deseja enviar a solicitação do pacote <strong>{escolhido.nome}</strong> para{' '}
+              <strong>{form.numPassageiros}</strong> passageiro(s), com ida em <strong>{formatDate(form.dataIda)}</strong>?
+            </>
+          }
+        />
       )}
     </ClienteLayout>
   )
