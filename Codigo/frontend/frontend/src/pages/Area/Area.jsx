@@ -83,7 +83,16 @@ function validar(form) {
 }
 
 const SOLICITACOES_COLUNAS = [
-  { key: 'destino', label: 'Destino', render: (row) => <span className="area__destino">{row.destino}</span> },
+  {
+    key: 'destino',
+    label: 'Destino',
+    render: (row) => (
+      <span className="area__destino">
+        {row.destino}
+        {row.pacoteNome && <span className="area__pacote">Pacote: {row.pacoteNome}</span>}
+      </span>
+    ),
+  },
   { key: 'dataIda', label: 'Ida', render: (row) => formatarData(row.dataIda) },
   { key: 'dataVolta', label: 'Volta', render: (row) => formatarData(row.dataVolta) },
   { key: 'numPassageiros', label: 'Passageiros', align: 'right' },

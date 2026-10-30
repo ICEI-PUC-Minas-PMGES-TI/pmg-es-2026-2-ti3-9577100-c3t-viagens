@@ -48,6 +48,15 @@
   color: var(--color-navy-900);
 }
 
+/* Solicitações feitas a partir de um pacote pronto mostram o nome do pacote sob o destino. */
+.area__pacote {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-blue-700);
+}
+
 /* Observações podem ser longas: quebram linha dentro da célula
    (a tabela já rola na horizontal em telas estreitas). */
 .area__obs {

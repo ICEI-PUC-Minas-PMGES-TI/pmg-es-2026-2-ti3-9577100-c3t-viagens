@@ -155,7 +155,8 @@ public class DashboardService {
                         s.getDestino(),
                         s.getDataIda(),
                         s.getCriadaEm() == null ? 0 : Duration.between(s.getCriadaEm(), agora).toDays(),
-                        s.getStatus()))
+                        s.getStatus(),
+                        s.getPacoteNome()))
                 .toList();
     }
 
