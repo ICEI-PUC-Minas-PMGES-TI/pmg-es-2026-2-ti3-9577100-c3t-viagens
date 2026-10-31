@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { solicitacaoAberta } from '../../utils/solicitacao'
 import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import Modal from '../../components/Admin/Modal/Modal'
+import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
+import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import { buscarResumoDashboard } from '../../services/dashboard'
 import { atualizarStatusSolicitacao } from '../../services/reservas'
 import { formatDateShort } from '../../utils/format'
@@ -24,11 +28,20 @@ function urgenciaPorDiasEmAberto(dias) {
 }
 
 /** Colunas da lista; as ações dependem de estado da página, por isso é uma função. */
-function criarColunas({ atualizandoId, aoAlterarStatus, aoPedirCancelamento }) {
+function criarColunas({ atualizandoId, aoPedirAnalise, aoPedirCancelamento }) {
   return [
     { key: 'id', label: 'Nº', render: (row) => `#${row.id}` },
     { key: 'cliente', label: 'Cliente' },
-    { key: 'destino', label: 'Destino' },
+    {
+      key: 'destino',
+      label: 'Destino',
+      render: (row) => (
+        <span>
+          {row.destino}
+          {row.pacoteNome && <span className="admin-solicitacoes__pacote">Pacote: {row.pacoteNome}</span>}
+        </span>
+      ),
+    },
     { key: 'dataIda', label: 'Ida', render: (row) => formatDateShort(row.dataIda) },
     {
       key: 'diasEmAberto',
@@ -51,26 +64,27 @@ function criarColunas({ atualizandoId, aoAlterarStatus, aoPedirCancelamento }) {
       align: 'right',
       render: (row) => {
         const ocupado = atualizandoId === row.id
+        if (!solicitacaoAberta(row.status)) return 'Encerrada'
         return (
           <div className="admin-solicitacoes__row-actions">
-            {row.status !== 'EM_ANALISE' && (
+            {row.status === 'PENDENTE' && (
               <button
                 type="button"
                 className="admin-solicitacoes__action"
                 disabled={ocupado}
-                onClick={() => aoAlterarStatus(row, 'EM_ANALISE')}
+                onClick={() => aoPedirAnalise(row)}
               >
                 Em análise
               </button>
             )}
-            <button
-              type="button"
-              className="admin-solicitacoes__action admin-solicitacoes__action--success"
-              disabled={ocupado}
-              onClick={() => aoAlterarStatus(row, 'CONFIRMADA')}
-            >
-              Confirmar
-            </button>
+            {row.status === 'EM_ANALISE' && !ocupado && (
+              <Link
+                className="admin-solicitacoes__action admin-solicitacoes__action--success"
+                to={`/admin/reservas/nova?solicitacaoId=${row.id}`}
+              >
+                Confirmar e cadastrar viagem
+              </Link>
+            )}
             <button
               type="button"
               className="admin-solicitacoes__action admin-solicitacoes__action--danger"
@@ -92,7 +106,7 @@ function criarColunas({ atualizandoId, aoAlterarStatus, aoPedirCancelamento }) {
  * ficavam dentro do dashboard; agora o dashboard só exibe a lista e aponta para cá.
  *
  * A lista vem de GET /api/dashboard/resumo (campo cotacoesPendentes), o mesmo
- * que o dashboard usa, e a mudança de status usa PATCH /api/solicitacoes-reserva/{id}/status.
+ * que o dashboard usa. A confirmacao abre o cadastro da viagem; os demais estados usam PATCH.
  */
 function AdminSolicitacoes() {
   const [solicitacoes, setSolicitacoes] = useState([])
@@ -105,6 +119,7 @@ function AdminSolicitacoes() {
   const [aviso, setAviso] = useState('')
   const [erroStatus, setErroStatus] = useState('')
   const [cancelando, setCancelando] = useState(null)
+  const [analisando, setAnalisando] = useState(null)
 
   useEffect(() => {
     let ativo = true
@@ -129,13 +144,6 @@ function AdminSolicitacoes() {
     }
   }, [recarga])
 
-  // O aviso de sucesso some sozinho depois de alguns segundos.
-  useEffect(() => {
-    if (!aviso) return undefined
-    const timer = setTimeout(() => setAviso(''), 5000)
-    return () => clearTimeout(timer)
-  }, [aviso])
-
   async function alterarStatus(solicitacao, novoStatus) {
     setAtualizandoId(solicitacao.id)
     setErroStatus('')
@@ -145,6 +153,7 @@ function AdminSolicitacoes() {
         `Solicitação #${solicitacao.id} marcada como "${STATUS_LABEL[novoStatus]}". O cliente já vê a mudança na área dele.`,
       )
       setCancelando(null)
+      setAnalisando(null)
       setRecarga((n) => n + 1)
     } catch (erroAlterar) {
       setErroStatus(erroAlterar.message)
@@ -157,7 +166,10 @@ function AdminSolicitacoes() {
     () =>
       criarColunas({
         atualizandoId,
-        aoAlterarStatus: alterarStatus,
+        aoPedirAnalise: (solicitacao) => {
+          setErroStatus('')
+          setAnalisando(solicitacao)
+        },
         aoPedirCancelamento: (solicitacao) => {
           setErroStatus('')
           setCancelando(solicitacao)
@@ -196,16 +208,12 @@ function AdminSolicitacoes() {
       }
     >
       {erro && <p className="admin-dashboard__error">Não foi possível carregar as solicitações: {erro}</p>}
-      {erroStatus && !cancelando && (
+      {erroStatus && !cancelando && !analisando && (
         <p className="admin-dashboard__error" role="alert">
           Não foi possível alterar o status: {erroStatus}
         </p>
       )}
-      {aviso && (
-        <p className="admin-dashboard__notice" role="status">
-          {aviso}
-        </p>
-      )}
+      {aviso && <SuccessModal title="Situação atualizada" message={aviso} onClose={() => setAviso('')} />}
 
       <ChartCard title="Solicitações em aberto" subtitle={`${linhas.length} solicitação(ões) na lista`}>
         <DataTable
@@ -214,6 +222,24 @@ function AdminSolicitacoes() {
           emptyMessage={carregando ? 'Carregando...' : 'Nenhuma solicitação em aberto no momento.'}
         />
       </ChartCard>
+
+      {analisando && (
+        <ConfirmModal
+          title="Colocar em análise"
+          confirmLabel="Colocar em análise"
+          loadingLabel="Atualizando..."
+          loading={atualizandoId !== null}
+          error={erroStatus}
+          onConfirm={() => alterarStatus(analisando, 'EM_ANALISE')}
+          onCancel={() => setAnalisando(null)}
+          message={
+            <>
+              Deseja colocar a solicitação <strong>#{analisando.id}</strong> de <strong>{analisando.cliente}</strong> para{' '}
+              <strong>{analisando.destino}</strong> em análise? O cliente verá a nova situação na área dele.
+            </>
+          }
+        />
+      )}
 
       {cancelando && (
         <Modal

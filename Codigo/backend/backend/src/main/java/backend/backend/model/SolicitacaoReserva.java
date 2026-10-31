@@ -9,6 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -27,6 +28,9 @@ public class SolicitacaoReserva {
 
     @Column(name = "cliente_id")
     private Long clienteId;
+
+    @Column(name = "viagem_id", unique = true)
+    private Long viagemId;
 
     @Column(nullable = false, length = 120)
     private String destino;
@@ -47,14 +51,22 @@ public class SolicitacaoReserva {
     @Column(nullable = false, length = 20)
     private StatusSolicitacao status;
 
-    /**
-     * Momento em que a solicitacao foi criada. Usado pelo dashboard do admin
-     * para agrupar reservas por mes e calcular "ha quantos dias" uma cotacao
-     * esta em aberto. Solicitacoes gravadas antes deste campo existir ficam
-     * com o valor nulo (a coluna e adicionada pelo ddl-auto=update).
-     */
     @Column(name = "criada_em")
     private LocalDateTime criadaEm;
+
+    /**
+     * Preenchidos so quando a solicitacao nasce de um pacote pronto. Sao colunas anulaveis e sem FK
+     * de proposito: o nome e o preco ficam como estavam no pedido (o pacote pode ser editado ou
+     * excluido depois sem alterar o que o cliente solicitou).
+     */
+    @Column(name = "pacote_id")
+    private Long pacoteId;
+
+    @Column(name = "pacote_nome", length = 120)
+    private String pacoteNome;
+
+    @Column(name = "pacote_valor_pessoa", precision = 12, scale = 2)
+    private BigDecimal pacoteValorPessoa;
 
     public Long getId() {
         return id;
@@ -70,6 +82,14 @@ public class SolicitacaoReserva {
 
     public void setClienteId(Long clienteId) {
         this.clienteId = clienteId;
+    }
+
+    public Long getViagemId() {
+        return viagemId;
+    }
+
+    public void setViagemId(Long viagemId) {
+        this.viagemId = viagemId;
     }
 
     public String getDestino() {
@@ -126,5 +146,29 @@ public class SolicitacaoReserva {
 
     public void setCriadaEm(LocalDateTime criadaEm) {
         this.criadaEm = criadaEm;
+    }
+
+    public Long getPacoteId() {
+        return pacoteId;
+    }
+
+    public void setPacoteId(Long pacoteId) {
+        this.pacoteId = pacoteId;
+    }
+
+    public String getPacoteNome() {
+        return pacoteNome;
+    }
+
+    public void setPacoteNome(String pacoteNome) {
+        this.pacoteNome = pacoteNome;
+    }
+
+    public BigDecimal getPacoteValorPessoa() {
+        return pacoteValorPessoa;
+    }
+
+    public void setPacoteValorPessoa(BigDecimal pacoteValorPessoa) {
+        this.pacoteValorPessoa = pacoteValorPessoa;
     }
 }

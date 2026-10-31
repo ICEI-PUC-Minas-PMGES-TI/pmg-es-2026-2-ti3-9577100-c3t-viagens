@@ -1,0 +1,51 @@
+.admin-receitas__kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.admin-receitas__ano {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-navy-900);
+}
+
+.admin-receitas__ano select {
+  padding: 9px 12px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--color-ink);
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.admin-receitas__ano select:hover {
+  border-color: var(--color-blue-600);
+}
+
+.admin-receitas__ano select:focus-visible {
+  outline: none;
+  border-color: var(--color-blue-600);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.admin-receitas__status,
+.admin-receitas__vazio {
+  margin: 0;
+  padding: 24px 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--color-slate);
+}
+
+.admin-receitas__nota {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--color-slate);
+}

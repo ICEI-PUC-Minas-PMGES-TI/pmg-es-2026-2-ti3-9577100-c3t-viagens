@@ -24,3 +24,7 @@ export function atualizarCliente(id, cliente) {
 export function excluirCliente(id) {
   return request(`/api/clientes/${id}`, { method: 'DELETE' })
 }
+
+export function cadastrarClienteInterno(cliente) {
+  return request('/api/clientes/interno', { method: 'POST', body: cliente })
+}

@@ -4,6 +4,7 @@ import { cadastrarCliente } from "../../services/clientes";
 import { login } from "../../services/auth";
 import { iniciarSessao } from "../../services/sessao";
 import { apenasDigitos, cpfValido } from "../../utils/format";
+import logoC3T from "../../assets/logo-c3t.png";
 import "./Cadastro.css";
 
 const FORM_INICIAL = {
@@ -709,6 +710,7 @@ function Cadastro() {
       <aside className="cad__aside">
         <div className="cad__aside-inner">
           <Link to="/" className="cad__brand">
+            <img src={logoC3T} alt="" className="brand-logo" />
             C3T <span>Viagens</span>
           </Link>
 

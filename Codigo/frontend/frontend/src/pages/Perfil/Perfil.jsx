@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import ClienteLayout from '../../components/Cliente/ClienteLayout/ClienteLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
+import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
+import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import { buscarClientePorId, atualizarCliente } from '../../services/clientes'
 import { getClienteId, getClienteNome, iniciarSessao } from '../../services/sessao'
-import { apenasDigitos, cpfValido, formatCpf, formatDateTime } from '../../utils/format'
+import { apenasDigitos, cpfValido, formatDateTime } from '../../utils/format'
 import './Perfil.css'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -13,7 +15,7 @@ function formInicialDe(cliente) {
     nome: cliente?.nome ?? '',
     email: cliente?.email ?? '',
     telefone: cliente?.telefone ?? '',
-    documento: formatCpf(cliente?.documento),
+    documento: '',
     preferencias: cliente?.preferencias ?? '',
     senha: '',
     confirmarSenha: '',
@@ -79,6 +81,7 @@ function Perfil() {
   const [salvando, setSalvando] = useState(false)
   const [erroSalvar, setErroSalvar] = useState('')
   const [sucesso, setSucesso] = useState('')
+  const [confirmandoSalvar, setConfirmandoSalvar] = useState(false)
 
   useEffect(() => {
     if (!clienteId) {
@@ -139,6 +142,13 @@ function Perfil() {
       return
     }
 
+    // Os dados são válidos: pede a confirmação antes de gravar.
+    setConfirmandoSalvar(true)
+  }
+
+  async function confirmarSalvar() {
+    setConfirmandoSalvar(false)
+    setErroSalvar('')
     setSalvando(true)
     try {
       const clienteAtualizado = await atualizarCliente(clienteId, {
@@ -175,7 +185,7 @@ function Perfil() {
       title="Meu perfil"
       subtitle="Visualize e edite seus dados de cadastro."
     >
-      {sucesso && !modoEdicao && <p className="area__notice">{sucesso}</p>}
+      {sucesso && !modoEdicao && <SuccessModal title="Dados atualizados" message={sucesso} onClose={() => setSucesso('')} />}
       {erro && <p className="area__error">Não foi possível carregar seus dados: {erro}</p>}
 
       <ChartCard
@@ -236,7 +246,10 @@ function Perfil() {
             <div className="perfil__row">
               <div className="perfil__field">
                 <label htmlFor="perfil-documento">
-                  CPF <span className="perfil__optional">(opcional)</span>
+                  CPF{' '}
+                  <span className="perfil__optional">
+                    {cliente?.documentoMascarado ? '(preencha só para alterar)' : '(opcional)'}
+                  </span>
                 </label>
                 <input
                   id="perfil-documento"
@@ -244,6 +257,7 @@ function Perfil() {
                   inputMode="numeric"
                   maxLength={14}
                   value={form.documento}
+                  placeholder={cliente?.documentoMascarado ?? ''}
                   onChange={alterarCampo('documento')}
                   aria-invalid={Boolean(erros.documento)}
                   aria-describedby={erros.documento ? 'perfil-erro-documento' : undefined}
@@ -349,7 +363,7 @@ function Perfil() {
             </div>
             <div className="perfil__detail-row">
               <span>CPF</span>
-              <strong>{formatCpf(cliente.documento) || '—'}</strong>
+              <strong>{cliente.documentoMascarado || '—'}</strong>
             </div>
             <div className="perfil__detail-row">
               <span>Preferências de viagem</span>
@@ -368,6 +382,21 @@ function Perfil() {
           </div>
         )}
       </ChartCard>
+
+      {confirmandoSalvar && (
+        <ConfirmModal
+          title="Salvar alterações"
+          confirmLabel="Salvar alterações"
+          onConfirm={confirmarSalvar}
+          onCancel={() => setConfirmandoSalvar(false)}
+          message={
+            <>
+              Deseja salvar as alterações dos seus dados?
+              {form.senha ? ' Sua senha também será alterada.' : ''}
+            </>
+          }
+        />
+      )}
     </ClienteLayout>
   )
 }

@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -28,5 +29,11 @@ public class ApiExceptionHandler {
     public ResponseEntity<ErroResposta> tratarCorpoInvalido(HttpMessageNotReadableException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ErroResposta(null, "Não foi possível ler os dados enviados. Verifique os campos do formulário."));
+    }
+
+    /** Arquivo maior que o limite do servidor (spring.servlet.multipart.max-file-size). */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErroResposta> tratarArquivoGrande(MaxUploadSizeExceededException ex) {
+        return ResponseEntity.badRequest().body(new ErroResposta("foto", "A foto deve ter no máximo 5 MB."));
     }
 }

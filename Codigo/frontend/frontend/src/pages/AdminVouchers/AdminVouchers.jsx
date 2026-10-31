@@ -4,6 +4,8 @@ import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import Modal from '../../components/Admin/Modal/Modal'
+import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
+import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import BotaoVoucherPdf from '../../components/Cliente/BotaoVoucherPdf/BotaoVoucherPdf'
 import { listarClientes } from '../../services/clientes'
 import { listarViagens } from '../../services/viagens'
@@ -58,6 +60,8 @@ function AdminVouchers() {
   const [viagemSelecionada, setViagemSelecionada] = useState('')
   const [enviandoEmissao, setEnviandoEmissao] = useState(false)
   const [erroEmissao, setErroEmissao] = useState('')
+  const [confirmandoEmissao, setConfirmandoEmissao] = useState(false)
+  const [reenviando, setReenviando] = useState(null)
 
   useEffect(() => {
     let ativo = true
@@ -89,13 +93,6 @@ function AdminVouchers() {
       ativo = false
     }
   }, [recarga])
-
-  // O aviso de sucesso some sozinho depois de alguns segundos.
-  useEffect(() => {
-    if (!aviso) return undefined
-    const timer = setTimeout(() => setAviso(''), 6000)
-    return () => clearTimeout(timer)
-  }, [aviso])
 
   const viagemPorId = useMemo(() => new Map(viagens.map((viagem) => [viagem.id, viagem])), [viagens])
   const nomePorClienteId = useMemo(() => new Map(clientes.map((cliente) => [cliente.id, cliente.nome])), [clientes])
@@ -135,6 +132,7 @@ function AdminVouchers() {
   }, [viagens, vouchers])
 
   async function reenviar(voucher) {
+    setReenviando(null)
     setReenviandoId(voucher.id)
     setErroAcao('')
     try {
@@ -158,11 +156,17 @@ function AdminVouchers() {
     setEmitindo(true)
   }
 
-  async function confirmarEmissao() {
+  function pedirConfirmacaoEmissao() {
     if (!viagemSelecionada) {
       setErroEmissao('Selecione a viagem.')
       return
     }
+    setErroEmissao('')
+    setConfirmandoEmissao(true)
+  }
+
+  async function confirmarEmissao() {
+    setConfirmandoEmissao(false)
     setEnviandoEmissao(true)
     setErroEmissao('')
     try {
@@ -217,7 +221,7 @@ function AdminVouchers() {
               className="admin-vouchers__action"
               disabled={desabilitado}
               title={motivo}
-              onClick={() => reenviar(row)}
+              onClick={() => setReenviando(row)}
             >
               {reenviandoId === row.id ? 'Reenviando...' : 'Reenviar'}
             </button>
@@ -253,11 +257,7 @@ function AdminVouchers() {
           Não foi possível concluir a ação: {erroAcao}
         </p>
       )}
-      {aviso && (
-        <p className="admin-dashboard__notice" role="status">
-          {aviso}
-        </p>
-      )}
+      {aviso && <SuccessModal title="Voucher" message={aviso} onClose={() => setAviso('')} />}
       {existeNaoConfigurado && (
         <p className="admin-vouchers__info">
           O envio por e-mail ainda não está configurado: os vouchers ficam disponíveis para download na área do cliente.
@@ -281,7 +281,7 @@ function AdminVouchers() {
               <button type="button" className="btn btn--outline" onClick={() => setEmitindo(false)} disabled={enviandoEmissao}>
                 Cancelar
               </button>
-              <button type="button" className="btn btn--primary" onClick={confirmarEmissao} disabled={enviandoEmissao}>
+              <button type="button" className="btn btn--primary" onClick={pedirConfirmacaoEmissao} disabled={enviandoEmissao}>
                 {enviandoEmissao ? 'Emitindo...' : 'Emitir voucher'}
               </button>
             </>
@@ -312,6 +312,42 @@ function AdminVouchers() {
             </p>
           )}
         </Modal>
+      )}
+
+      {confirmandoEmissao && (
+        <ConfirmModal
+          title="Emitir voucher"
+          confirmLabel="Emitir voucher"
+          onConfirm={confirmarEmissao}
+          onCancel={() => setConfirmandoEmissao(false)}
+          message={
+            <>
+              Deseja emitir o voucher da viagem{' '}
+              <strong>
+                {(() => {
+                  const viagem = viagemPorId.get(Number(viagemSelecionada))
+                  return viagem ? `#${viagem.id} · ${viagem.destino}` : `#${viagemSelecionada}`
+                })()}
+              </strong>
+              ?
+            </>
+          }
+        />
+      )}
+
+      {reenviando && (
+        <ConfirmModal
+          title="Reenviar voucher"
+          confirmLabel="Reenviar voucher"
+          onConfirm={() => reenviar(reenviando)}
+          onCancel={() => setReenviando(null)}
+          message={
+            <>
+              Deseja reenviar o voucher <strong>{reenviando.codigo}</strong> de <strong>{reenviando.cliente}</strong> por
+              e-mail?
+            </>
+          }
+        />
       )}
     </AdminLayout>
   )

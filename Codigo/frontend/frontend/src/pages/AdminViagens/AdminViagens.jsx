@@ -5,11 +5,13 @@ import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import Modal from '../../components/Admin/Modal/Modal'
+import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
+import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import DestinoAutocomplete from '../../components/BookingRequest/DestinoAutocomplete'
 import { listarClientes } from '../../services/clientes'
 import { atualizarViagem, cancelarViagem, listarViagens } from '../../services/viagens'
 import { formatCurrencyCents } from '../../utils/format'
-import { FORM_INICIAL, MODALIDADES, validar } from '../../utils/viagem'
+import { FORM_INICIAL, MODALIDADES, VALOR_MAXIMO, validar } from '../../utils/viagem'
 import './AdminViagens.css'
 
 const MODAL_LABEL = Object.fromEntries(MODALIDADES.map((m) => [m.value, m.label]))
@@ -39,6 +41,7 @@ function AdminViagens() {
   const [errosEdicao, setErrosEdicao] = useState({})
   const [erroEdicao, setErroEdicao] = useState('')
   const [salvando, setSalvando] = useState(false)
+  const [confirmandoEdicao, setConfirmandoEdicao] = useState(false)
 
   const [viagemExcluindo, setViagemExcluindo] = useState(null)
   const [erroExcluir, setErroExcluir] = useState('')
@@ -100,6 +103,13 @@ function AdminViagens() {
       return
     }
 
+    // Os dados são válidos: pede a confirmação antes de gravar.
+    setConfirmandoEdicao(true)
+  }
+
+  async function confirmarEdicao() {
+    setConfirmandoEdicao(false)
+    setErroEdicao('')
     setSalvando(true)
     try {
       const atualizada = await atualizarViagem(viagemEditando.id, {
@@ -240,11 +250,6 @@ function AdminViagens() {
         title="Viagens cadastradas"
         subtitle={carregandoViagens ? 'Carregando...' : `${viagens.length} viagem(ns) registrada(s)`}
       >
-        {avisoTabela && (
-          <p className="admin-viagens__notice" role="status">
-            {avisoTabela}
-          </p>
-        )}
         {erroViagens && <p className="admin-dashboard__error">Não foi possível carregar as viagens: {erroViagens}</p>}
         {!erroViagens && (
           <DataTable
@@ -375,6 +380,7 @@ function AdminViagens() {
                   type="number"
                   min="0.01"
                   step="0.01"
+                  max={VALOR_MAXIMO}
                   value={formEdicao.valor}
                   onChange={alterarCampoEdicao('valor')}
                   aria-invalid={Boolean(errosEdicao.valor)}
@@ -390,6 +396,23 @@ function AdminViagens() {
             )}
           </form>
         </Modal>
+      )}
+
+      {avisoTabela && <SuccessModal title="Viagem atualizada" message={avisoTabela} onClose={() => setAvisoTabela('')} />}
+
+      {confirmandoEdicao && viagemEditando && (
+        <ConfirmModal
+          title="Atualizar viagem"
+          confirmLabel="Atualizar viagem"
+          onConfirm={confirmarEdicao}
+          onCancel={() => setConfirmandoEdicao(false)}
+          message={
+            <>
+              Deseja salvar as alterações da viagem <strong>#{viagemEditando.id}</strong> para{' '}
+              <strong>{formEdicao.destino.trim()}</strong>?
+            </>
+          }
+        />
       )}
 
       {viagemExcluindo && (

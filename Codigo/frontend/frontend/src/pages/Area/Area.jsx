@@ -6,6 +6,8 @@ import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import Modal from '../../components/Admin/Modal/Modal'
+import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
+import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import DestinoAutocomplete from '../../components/BookingRequest/DestinoAutocomplete'
 import {
   atualizarSolicitacaoReserva,
@@ -13,12 +15,12 @@ import {
   listarSolicitacoesDoCliente,
 } from '../../services/reservas'
 import { encerrarSessao, getClienteId, getClienteNome } from '../../services/sessao'
+import { MAX_PASSAGEIROS, validarPassageiros, solicitacaoAberta } from '../../utils/solicitacao'
 import './Area.css'
 
 /** De quanto em quanto tempo a lista do cliente consulta o backend para refletir mudanças de status do admin. */
 const INTERVALO_ATUALIZACAO_MS = 5000
 const MAX_OBSERVACOES = 500
-const MAX_PASSAGEIROS = 30
 const CAMPOS_DO_FORM = ['destino', 'dataIda', 'dataVolta', 'numPassageiros', 'observacoes']
 
 const STATUS_LABEL = {
@@ -72,12 +74,8 @@ function validar(form) {
     erros.dataVolta = 'A data de volta deve ser posterior à data de ida.'
   }
 
-  const passageiros = Number(form.numPassageiros)
-  if (!passageiros || passageiros < 1) {
-    erros.numPassageiros = 'A viagem deve ter pelo menos 1 passageiro.'
-  } else if (passageiros > MAX_PASSAGEIROS) {
-    erros.numPassageiros = `Para grupos acima de ${MAX_PASSAGEIROS} passageiros, fale com um especialista.`
-  }
+  const erroPassageiros = validarPassageiros(form.numPassageiros)
+  if (erroPassageiros) erros.numPassageiros = erroPassageiros
 
   if (form.observacoes.length > MAX_OBSERVACOES) {
     erros.observacoes = `As observações devem ter no máximo ${MAX_OBSERVACOES} caracteres.`
@@ -87,7 +85,16 @@ function validar(form) {
 }
 
 const SOLICITACOES_COLUNAS = [
-  { key: 'destino', label: 'Destino', render: (row) => <span className="area__destino">{row.destino}</span> },
+  {
+    key: 'destino',
+    label: 'Destino',
+    render: (row) => (
+      <span className="area__destino">
+        {row.destino}
+        {row.pacoteNome && <span className="area__pacote">Pacote: {row.pacoteNome}</span>}
+      </span>
+    ),
+  },
   { key: 'dataIda', label: 'Ida', render: (row) => formatarData(row.dataIda) },
   { key: 'dataVolta', label: 'Volta', render: (row) => formatarData(row.dataVolta) },
   { key: 'numPassageiros', label: 'Passageiros', align: 'right' },
@@ -117,6 +124,7 @@ function Area() {
   const [errosForm, setErrosForm] = useState({})
   const [erroEditar, setErroEditar] = useState('')
   const [salvando, setSalvando] = useState(false)
+  const [confirmandoEdicao, setConfirmandoEdicao] = useState(false)
 
   // Modal de exclusão
   const [solicitacaoExcluindo, setSolicitacaoExcluindo] = useState(null)
@@ -181,13 +189,6 @@ function Area() {
     }
   }, [clienteId])
 
-  // O aviso de sucesso some sozinho depois de alguns segundos.
-  useEffect(() => {
-    if (!aviso) return undefined
-    const timer = setTimeout(() => setAviso(''), 5000)
-    return () => clearTimeout(timer)
-  }, [aviso])
-
   const sair = () => {
     encerrarSessao()
     navigate('/')
@@ -237,11 +238,17 @@ function Area() {
       return
     }
 
+    // Os dados são válidos: pede a confirmação antes de gravar.
+    setConfirmandoEdicao(true)
+  }
+
+  async function confirmarEdicao() {
+    setConfirmandoEdicao(false)
+    setErroEditar('')
     setSalvando(true)
     try {
       const atualizada = await atualizarSolicitacaoReserva(solicitacaoEditando.id, {
-        // O backend regrava o clienteId: mantemos o dono original da solicitação.
-        clienteId: solicitacaoEditando.clienteId ?? clienteId,
+        // O backend preserva o vinculo; o cliente nao faz parte da edicao.
         destino: form.destino.trim(),
         dataIda: form.dataIda,
         dataVolta: form.dataVolta || null,
@@ -310,10 +317,10 @@ function Area() {
       align: 'right',
       render: (row) => (
         <div className="area__row-actions">
-          <button type="button" className="area__action" onClick={() => abrirEditar(row)}>
+          <button type="button" className="area__action" disabled={!solicitacaoAberta(row.status)} onClick={() => abrirEditar(row)}>
             Editar
           </button>
-          <button type="button" className="area__action area__action--danger" onClick={() => abrirExcluir(row)}>
+          <button type="button" className="area__action area__action--danger" disabled={!solicitacaoAberta(row.status)} onClick={() => abrirExcluir(row)}>
             Excluir
           </button>
         </div>
@@ -334,11 +341,7 @@ function Area() {
       }
     >
       {location.state?.boasVindas && <p className="area__notice">Cadastro concluído! Sua conta já está pronta.</p>}
-      {aviso && (
-        <p className="area__notice" role="status">
-          {aviso}
-        </p>
-      )}
+      {aviso && <SuccessModal title="Solicitação atualizada" message={aviso} onClose={() => setAviso('')} />}
 
       <section className="area__kpis">
         <KpiCard label="Solicitações" value={totais.total} format="number" comparativo="enviadas até agora" />
@@ -464,6 +467,7 @@ function Area() {
                   type="number"
                   min={1}
                   max={MAX_PASSAGEIROS}
+                  step={1}
                   value={form.numPassageiros}
                   onChange={alterarCampo('numPassageiros')}
                   aria-invalid={Boolean(errosForm.numPassageiros)}
@@ -516,6 +520,21 @@ function Area() {
             )}
           </form>
         </Modal>
+      )}
+
+      {confirmandoEdicao && solicitacaoEditando && (
+        <ConfirmModal
+          title="Atualizar solicitação"
+          confirmLabel="Atualizar solicitação"
+          onConfirm={confirmarEdicao}
+          onCancel={() => setConfirmandoEdicao(false)}
+          message={
+            <>
+              Deseja salvar as alterações da solicitação <strong>#{solicitacaoEditando.id}</strong> para{' '}
+              <strong>{form.destino.trim()}</strong>?
+            </>
+          }
+        />
       )}
 
       {solicitacaoExcluindo && (
