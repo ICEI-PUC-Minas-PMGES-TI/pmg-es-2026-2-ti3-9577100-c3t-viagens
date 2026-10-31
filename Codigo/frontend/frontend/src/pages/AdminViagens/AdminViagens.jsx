@@ -5,13 +5,12 @@ import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import Modal from '../../components/Admin/Modal/Modal'
-import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
 import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
-import DestinoAutocomplete from '../../components/BookingRequest/DestinoAutocomplete'
+import EditarViagemModal from './EditarViagemModal'
 import { listarClientes } from '../../services/clientes'
-import { atualizarViagem, cancelarViagem, listarViagens } from '../../services/viagens'
+import { cancelarViagem, listarViagens } from '../../services/viagens'
 import { formatCurrencyCents } from '../../utils/format'
-import { FORM_INICIAL, MODALIDADES, VALOR_MAXIMO, validar } from '../../utils/viagem'
+import { MODALIDADES } from '../../utils/viagem'
 import './AdminViagens.css'
 
 const MODAL_LABEL = Object.fromEntries(MODALIDADES.map((m) => [m.value, m.label]))
@@ -37,11 +36,6 @@ function AdminViagens() {
 
   // Edição (modal de atualizar) e exclusão (modal de confirmação) de viagens.
   const [viagemEditando, setViagemEditando] = useState(null)
-  const [formEdicao, setFormEdicao] = useState(FORM_INICIAL)
-  const [errosEdicao, setErrosEdicao] = useState({})
-  const [erroEdicao, setErroEdicao] = useState('')
-  const [salvando, setSalvando] = useState(false)
-  const [confirmandoEdicao, setConfirmandoEdicao] = useState(false)
 
   const [viagemExcluindo, setViagemExcluindo] = useState(null)
   const [erroExcluir, setErroExcluir] = useState('')
@@ -63,77 +57,17 @@ function AdminViagens() {
 
   function abrirEditar(viagem) {
     setViagemEditando(viagem)
-    setFormEdicao({
-      destino: viagem.destino ?? '',
-      dataIda: viagem.dataIda ?? '',
-      dataVolta: viagem.dataVolta ?? '',
-      modalTransporte: viagem.modalTransporte ?? '',
-      companhia: viagem.companhia ?? '',
-      fornecedorNome: viagem.fornecedorNome ?? '',
-      valor: viagem.valor != null ? String(viagem.valor) : '',
-    })
-    setErrosEdicao({})
-    setErroEdicao('')
     setAvisoTabela('')
   }
 
   function fecharEditar() {
-    if (salvando) return
     setViagemEditando(null)
   }
 
-  const alterarCampoEdicao = (campo) => (event) => {
-    const { value } = event.target
-    setFormEdicao((atual) => ({ ...atual, [campo]: value }))
-    setErrosEdicao((atual) => ({ ...atual, [campo]: undefined }))
-  }
-
-  const alterarDestinoEdicao = (valor) => {
-    setFormEdicao((atual) => ({ ...atual, destino: valor }))
-    setErrosEdicao((atual) => ({ ...atual, destino: undefined }))
-  }
-
-  async function salvarEdicao(event) {
-    event.preventDefault()
-    setErroEdicao('')
-
-    const errosEncontrados = validar(formEdicao, null, viagemEditando.dataIda ?? '')
-    if (Object.keys(errosEncontrados).length > 0) {
-      setErrosEdicao(errosEncontrados)
-      return
-    }
-
-    // Os dados são válidos: pede a confirmação antes de gravar.
-    setConfirmandoEdicao(true)
-  }
-
-  async function confirmarEdicao() {
-    setConfirmandoEdicao(false)
-    setErroEdicao('')
-    setSalvando(true)
-    try {
-      const atualizada = await atualizarViagem(viagemEditando.id, {
-        clienteId: viagemEditando.clienteId,
-        destino: formEdicao.destino.trim(),
-        dataIda: formEdicao.dataIda,
-        dataVolta: formEdicao.dataVolta || null,
-        modalTransporte: formEdicao.modalTransporte,
-        companhia: formEdicao.companhia.trim(),
-        fornecedorNome: formEdicao.fornecedorNome.trim(),
-        valor: Number(formEdicao.valor),
-      })
-      setViagens((atual) => atual.map((v) => (v.id === atualizada.id ? atualizada : v)))
-      setAvisoTabela(`A viagem #${atualizada.id} para ${atualizada.destino} foi atualizada.`)
-      setViagemEditando(null)
-    } catch (erro) {
-      if (erro.campo) {
-        setErrosEdicao({ [erro.campo]: erro.message })
-      } else {
-        setErroEdicao(erro.message)
-      }
-    } finally {
-      setSalvando(false)
-    }
+  function aoSalvar(atualizada) {
+    setViagens((atual) => atual.map((v) => (v.id === atualizada.id ? atualizada : v)))
+    setAvisoTabela(`A viagem #${atualizada.id} para ${atualizada.destino} foi atualizada.`)
+    setViagemEditando(null)
   }
 
   function abrirExcluir(viagem) {
@@ -261,159 +195,16 @@ function AdminViagens() {
       </ChartCard>
 
       {viagemEditando && (
-        <Modal
-          title={`Atualizar viagem #${viagemEditando.id}`}
-          onClose={fecharEditar}
-          footer={
-            <>
-              <button type="button" className="btn btn--outline" onClick={fecharEditar} disabled={salvando}>
-                Cancelar
-              </button>
-              <button type="submit" form="form-editar-viagem" className="btn btn--primary" disabled={salvando}>
-                {salvando ? 'Salvando...' : 'Salvar alterações'}
-              </button>
-            </>
-          }
-        >
-          <form id="form-editar-viagem" className="admin-modal__form admin-viagens__modal-form" onSubmit={salvarEdicao} noValidate>
-            <p className="admin-viagens__modal-cliente">
-              Cliente: <strong>{nomePorClienteId[viagemEditando.clienteId] ?? `Cliente #${viagemEditando.clienteId}`}</strong>
-            </p>
-
-            <div className="admin-modal__field">
-              <label htmlFor="edit-destino">Destino</label>
-              <DestinoAutocomplete
-                id="edit-destino"
-                placeholder="Busque um lugar. Ex.: Santiago, Paris"
-                value={formEdicao.destino}
-                onChange={alterarDestinoEdicao}
-                invalid={Boolean(errosEdicao.destino)}
-                describedBy={errosEdicao.destino ? 'edit-erro-destino' : undefined}
-              />
-              {errosEdicao.destino && (
-                <span className="admin-modal__error" id="edit-erro-destino">
-                  {errosEdicao.destino}
-                </span>
-              )}
-            </div>
-
-            <div className="admin-viagens__modal-grid">
-              <div className="admin-modal__field">
-                <label htmlFor="edit-dataIda">Data de ida</label>
-                <input
-                  id="edit-dataIda"
-                  type="date"
-                  value={formEdicao.dataIda}
-                  onChange={alterarCampoEdicao('dataIda')}
-                  aria-invalid={Boolean(errosEdicao.dataIda)}
-                />
-                {errosEdicao.dataIda && <span className="admin-modal__error">{errosEdicao.dataIda}</span>}
-              </div>
-
-              <div className="admin-modal__field">
-                <label htmlFor="edit-dataVolta">
-                  Data de volta <span className="admin-modal__optional">(opcional)</span>
-                </label>
-                <input
-                  id="edit-dataVolta"
-                  type="date"
-                  min={formEdicao.dataIda || undefined}
-                  value={formEdicao.dataVolta}
-                  onChange={alterarCampoEdicao('dataVolta')}
-                  aria-invalid={Boolean(errosEdicao.dataVolta)}
-                />
-                {errosEdicao.dataVolta && <span className="admin-modal__error">{errosEdicao.dataVolta}</span>}
-              </div>
-
-              <div className="admin-modal__field">
-                <label htmlFor="edit-modalTransporte">Modal de transporte</label>
-                <select
-                  id="edit-modalTransporte"
-                  value={formEdicao.modalTransporte}
-                  onChange={alterarCampoEdicao('modalTransporte')}
-                  aria-invalid={Boolean(errosEdicao.modalTransporte)}
-                >
-                  <option value="">Selecione...</option>
-                  {MODALIDADES.map((modalidade) => (
-                    <option key={modalidade.value} value={modalidade.value}>
-                      {modalidade.label}
-                    </option>
-                  ))}
-                </select>
-                {errosEdicao.modalTransporte && (
-                  <span className="admin-modal__error">{errosEdicao.modalTransporte}</span>
-                )}
-              </div>
-
-              <div className="admin-modal__field">
-                <label htmlFor="edit-companhia">Companhia</label>
-                <input
-                  id="edit-companhia"
-                  type="text"
-                  maxLength={120}
-                  value={formEdicao.companhia}
-                  onChange={alterarCampoEdicao('companhia')}
-                  aria-invalid={Boolean(errosEdicao.companhia)}
-                />
-                {errosEdicao.companhia && <span className="admin-modal__error">{errosEdicao.companhia}</span>}
-              </div>
-
-              <div className="admin-modal__field">
-                <label htmlFor="edit-fornecedorNome">Fornecedor/Consolidadora</label>
-                <input
-                  id="edit-fornecedorNome"
-                  type="text"
-                  maxLength={150}
-                  value={formEdicao.fornecedorNome}
-                  onChange={alterarCampoEdicao('fornecedorNome')}
-                  aria-invalid={Boolean(errosEdicao.fornecedorNome)}
-                />
-                {errosEdicao.fornecedorNome && (
-                  <span className="admin-modal__error">{errosEdicao.fornecedorNome}</span>
-                )}
-              </div>
-
-              <div className="admin-modal__field">
-                <label htmlFor="edit-valor">Valor final (R$)</label>
-                <input
-                  id="edit-valor"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  max={VALOR_MAXIMO}
-                  value={formEdicao.valor}
-                  onChange={alterarCampoEdicao('valor')}
-                  aria-invalid={Boolean(errosEdicao.valor)}
-                />
-                {errosEdicao.valor && <span className="admin-modal__error">{errosEdicao.valor}</span>}
-              </div>
-            </div>
-
-            {erroEdicao && (
-              <p className="admin-modal__error admin-modal__error--form" role="alert">
-                {erroEdicao}
-              </p>
-            )}
-          </form>
-        </Modal>
+        <EditarViagemModal
+          key={viagemEditando.id}
+          viagem={viagemEditando}
+          nomeCliente={nomePorClienteId[viagemEditando.clienteId] ?? `Cliente #${viagemEditando.clienteId}`}
+          onFechar={fecharEditar}
+          onSalva={aoSalvar}
+        />
       )}
 
       {avisoTabela && <SuccessModal title="Viagem atualizada" message={avisoTabela} onClose={() => setAvisoTabela('')} />}
-
-      {confirmandoEdicao && viagemEditando && (
-        <ConfirmModal
-          title="Atualizar viagem"
-          confirmLabel="Atualizar viagem"
-          onConfirm={confirmarEdicao}
-          onCancel={() => setConfirmandoEdicao(false)}
-          message={
-            <>
-              Deseja salvar as alterações da viagem <strong>#{viagemEditando.id}</strong> para{' '}
-              <strong>{formEdicao.destino.trim()}</strong>?
-            </>
-          }
-        />
-      )}
 
       {viagemExcluindo && (
         <Modal

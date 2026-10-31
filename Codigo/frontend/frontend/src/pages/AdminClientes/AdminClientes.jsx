@@ -5,20 +5,12 @@ import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import Modal from '../../components/Admin/Modal/Modal'
-import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
 import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
-import { listarClientes, excluirCliente, cadastrarClienteInterno } from '../../services/clientes'
+import { listarClientes, excluirCliente } from '../../services/clientes'
+import NovoClienteModal from './NovoClienteModal'
 import { listarViagensDoCliente } from '../../services/viagens'
 import { listarSolicitacoesDoCliente } from '../../services/reservas'
-import { formatCurrencyCents, formatDateTime, mascaraCpf, mascaraTelefone } from '../../utils/format'
-import {
-  MAX_EMAIL,
-  MAX_NOME,
-  MAX_PREFERENCIAS,
-  formClienteVazio,
-  montarClienteInterno,
-  validarClienteInterno,
-} from '../../utils/cliente'
+import { formatCurrencyCents, formatDateTime } from '../../utils/format'
 import './AdminClientes.css'
 
 const STATUS_LABEL = {
@@ -68,12 +60,7 @@ function AdminClientes() {
   const [excluindo, setExcluindo] = useState(false)
   const [erroExcluir, setErroExcluir] = useState('')
   const [novoAberto, setNovoAberto] = useState(false)
-  const [formNovo, setFormNovo] = useState(formClienteVazio)
-  const [errosNovo, setErrosNovo] = useState({})
-  const [erroNovo, setErroNovo] = useState('')
-  const [salvandoNovo, setSalvandoNovo] = useState(false)
   const [avisoCadastro, setAvisoCadastro] = useState('')
-  const [confirmandoNovo, setConfirmandoNovo] = useState(false)
 
   async function carregarClientes() {
     setCarregando(true)
@@ -122,61 +109,21 @@ function AdminClientes() {
   }
 
   function abrirNovo() {
-    setFormNovo(formClienteVazio())
-    setErrosNovo({})
-    setErroNovo('')
     setNovoAberto(true)
   }
 
   function fecharNovo() {
-    if (salvandoNovo) return
     setNovoAberto(false)
   }
 
-  function alterarCampoNovo(campo, mascara) {
-    return (event) => {
-      const valor = mascara ? mascara(event.target.value) : event.target.value
-      setFormNovo((atual) => ({ ...atual, [campo]: valor }))
-      setErrosNovo((atual) => ({ ...atual, [campo]: undefined }))
-    }
-  }
-
-  async function cadastrarNovo(event) {
-    event.preventDefault()
-    setErroNovo('')
-
-    const errosEncontrados = validarClienteInterno(formNovo)
-    if (Object.keys(errosEncontrados).length > 0) {
-      setErrosNovo(errosEncontrados)
-      return
-    }
-
-    // Os dados são válidos: pede a confirmação antes de gravar.
-    setConfirmandoNovo(true)
-  }
-
-  async function confirmarCadastroNovo() {
-    setConfirmandoNovo(false)
-    setErroNovo('')
-    setSalvandoNovo(true)
-    try {
-      const criado = await cadastrarClienteInterno(montarClienteInterno(formNovo))
-      setClientes((atual) => [criado, ...atual])
-      setNovoAberto(false)
-      setAvisoCadastro(
-        criado.documentoMascarado
-          ? `${criado.nome} foi cadastrado. Para entrar na área do cliente, ele define a senha em "Esqueci minha senha" na tela de login, com o e-mail e o CPF.`
-          : `${criado.nome} foi cadastrado sem CPF. Sem o CPF ele não consegue definir a própria senha sozinho: fale com a equipe para completar o cadastro.`,
-      )
-    } catch (erroCadastro) {
-      if (erroCadastro.campo) {
-        setErrosNovo({ [erroCadastro.campo]: erroCadastro.message })
-      } else {
-        setErroNovo(erroCadastro.message)
-      }
-    } finally {
-      setSalvandoNovo(false)
-    }
+  function aoCadastrar(criado) {
+    setClientes((atual) => [criado, ...atual])
+    setNovoAberto(false)
+    setAvisoCadastro(
+      criado.documentoMascarado
+        ? `${criado.nome} foi cadastrado. Para entrar na área do cliente, ele define a senha em "Esqueci minha senha" na tela de login, com o e-mail e o CPF.`
+        : `${criado.nome} foi cadastrado sem CPF. Sem o CPF ele não consegue definir a própria senha sozinho: fale com a equipe para completar o cadastro.`,
+    )
   }
 
   function novaViagem(cliente) {
@@ -287,153 +234,7 @@ function AdminClientes() {
         />
       </ChartCard>
 
-      {novoAberto && (
-        <Modal
-          title="Novo cliente"
-          onClose={fecharNovo}
-          footer={
-            <>
-              <button type="button" className="btn btn--outline" onClick={fecharNovo} disabled={salvandoNovo}>
-                Cancelar
-              </button>
-              <button type="submit" form="form-novo-cliente" className="btn btn--primary" disabled={salvandoNovo}>
-                {salvandoNovo ? 'Salvando...' : 'Cadastrar cliente'}
-              </button>
-            </>
-          }
-        >
-          <form id="form-novo-cliente" className="admin-modal__form admin-clientes__form" onSubmit={cadastrarNovo} noValidate>
-            <p className="admin-clientes__ajuda">
-              O cliente define a própria senha depois, em "Esqueci minha senha" na tela de login, com o e-mail e o CPF.
-            </p>
-
-            <div className="admin-modal__field">
-              <label htmlFor="novo-nome">Nome completo</label>
-              <input
-                id="novo-nome"
-                type="text"
-                autoFocus
-                maxLength={MAX_NOME}
-                autoComplete="off"
-                value={formNovo.nome}
-                onChange={alterarCampoNovo('nome')}
-                aria-invalid={Boolean(errosNovo.nome)}
-                aria-describedby={errosNovo.nome ? 'novo-erro-nome' : undefined}
-              />
-              {errosNovo.nome && (
-                <span className="admin-modal__error" id="novo-erro-nome">
-                  {errosNovo.nome}
-                </span>
-              )}
-            </div>
-
-            <div className="admin-modal__field">
-              <label htmlFor="novo-email">E-mail</label>
-              <input
-                id="novo-email"
-                type="email"
-                maxLength={MAX_EMAIL}
-                autoComplete="off"
-                value={formNovo.email}
-                onChange={alterarCampoNovo('email')}
-                aria-invalid={Boolean(errosNovo.email)}
-                aria-describedby={errosNovo.email ? 'novo-erro-email' : undefined}
-              />
-              {errosNovo.email && (
-                <span className="admin-modal__error" id="novo-erro-email">
-                  {errosNovo.email}
-                </span>
-              )}
-            </div>
-
-            <div className="admin-modal__field">
-              <label htmlFor="novo-telefone">
-                Telefone <span className="admin-modal__optional">(opcional)</span>
-              </label>
-              <input
-                id="novo-telefone"
-                type="text"
-                inputMode="tel"
-                maxLength={15}
-                autoComplete="off"
-                placeholder="(31) 99999-9999"
-                value={formNovo.telefone}
-                onChange={alterarCampoNovo('telefone', mascaraTelefone)}
-                aria-invalid={Boolean(errosNovo.telefone)}
-                aria-describedby={errosNovo.telefone ? 'novo-erro-telefone' : undefined}
-              />
-              {errosNovo.telefone && (
-                <span className="admin-modal__error" id="novo-erro-telefone">
-                  {errosNovo.telefone}
-                </span>
-              )}
-            </div>
-
-            <div className="admin-modal__field">
-              <label htmlFor="novo-documento">
-                CPF <span className="admin-modal__optional">(opcional, necessário para o cliente definir a senha)</span>
-              </label>
-              <input
-                id="novo-documento"
-                type="text"
-                inputMode="numeric"
-                maxLength={14}
-                autoComplete="off"
-                placeholder="000.000.000-00"
-                value={formNovo.documento}
-                onChange={alterarCampoNovo('documento', mascaraCpf)}
-                aria-invalid={Boolean(errosNovo.documento)}
-                aria-describedby={errosNovo.documento ? 'novo-erro-documento' : undefined}
-              />
-              {errosNovo.documento && (
-                <span className="admin-modal__error" id="novo-erro-documento">
-                  {errosNovo.documento}
-                </span>
-              )}
-            </div>
-
-            <div className="admin-modal__field">
-              <label htmlFor="novo-preferencias">
-                Preferências de viagem <span className="admin-modal__optional">(opcional)</span>
-              </label>
-              <textarea
-                id="novo-preferencias"
-                rows={3}
-                maxLength={MAX_PREFERENCIAS}
-                value={formNovo.preferencias}
-                onChange={alterarCampoNovo('preferencias')}
-                aria-invalid={Boolean(errosNovo.preferencias)}
-                aria-describedby={errosNovo.preferencias ? 'novo-erro-preferencias' : undefined}
-              />
-              {errosNovo.preferencias && (
-                <span className="admin-modal__error" id="novo-erro-preferencias">
-                  {errosNovo.preferencias}
-                </span>
-              )}
-            </div>
-
-            {erroNovo && (
-              <p className="admin-modal__error admin-modal__error--form" role="alert">
-                {erroNovo}
-              </p>
-            )}
-          </form>
-        </Modal>
-      )}
-
-      {confirmandoNovo && (
-        <ConfirmModal
-          title="Cadastrar cliente"
-          confirmLabel="Cadastrar cliente"
-          onConfirm={confirmarCadastroNovo}
-          onCancel={() => setConfirmandoNovo(false)}
-          message={
-            <>
-              Deseja cadastrar <strong>{formNovo.nome.trim()}</strong> ({formNovo.email.trim()}) como novo cliente?
-            </>
-          }
-        />
-      )}
+      {novoAberto && <NovoClienteModal onFechar={fecharNovo} onCadastrado={aoCadastrar} />}
 
       {clienteVisualizando && (
         <Modal
