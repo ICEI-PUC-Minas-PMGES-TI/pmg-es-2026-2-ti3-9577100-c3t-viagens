@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import ClienteLayout from '../../components/Cliente/ClienteLayout/ClienteLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import Modal from '../../components/Admin/Modal/Modal'
-import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
 import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
+import Wizard from '../../components/Wizard/Wizard'
+import Campo from '../../components/Wizard/Campo'
+import { Destaque, Linha } from '../../components/Wizard/Pecas'
+import { useWizard } from '../../components/Wizard/useWizard'
 import { cancelarAlertaPreco, criarAlertaPreco, listarAlertasPreco } from '../../services/alertasPreco'
 import { getClienteId, getClienteNome } from '../../services/sessao'
 import { formatCurrencyCents, formatDate } from '../../utils/format'
@@ -23,19 +26,24 @@ import {
 } from '../../utils/alertaPreco'
 import './AlertasPreco.css'
 
-const CAMPOS = ['origem', 'destino', 'valorMeta', 'validade']
-
-const ID_DO_CAMPO = {
-  origem: 'alerta-origem',
-  destino: 'alerta-destino',
-  valorMeta: 'alerta-valor',
-  validade: 'alerta-validade',
-}
-
-function focarPrimeiroErro(erros) {
-  const campo = CAMPOS.find((nome) => erros[nome])
-  if (campo) document.getElementById(ID_DO_CAMPO[campo])?.focus()
-}
+const ETAPAS = [
+  {
+    rotulo: 'Trecho',
+    resumo: 'Origem e destino',
+    titulo: 'Qual trecho você quer acompanhar?',
+    descricao: 'Informe de onde você sai e para onde quer ir.',
+    campos: ['origem', 'destino'],
+    foco: 'origem',
+  },
+  {
+    rotulo: 'Meta',
+    resumo: 'Valor e validade',
+    titulo: 'Quanto você quer pagar?',
+    descricao: 'Defina o valor desejado e por quanto tempo o alerta deve valer.',
+    campos: ['valorMeta', 'validade'],
+    foco: 'valorMeta',
+  },
+]
 
 function AlertasPreco() {
   const clienteId = getClienteId()
@@ -44,14 +52,10 @@ function AlertasPreco() {
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
   const [form, setForm] = useState(formAlertaVazio)
-  const [erros, setErros] = useState({})
-  const [erroGeral, setErroGeral] = useState('')
-  const [salvando, setSalvando] = useState(false)
   const [aviso, setAviso] = useState('')
   const [cancelando, setCancelando] = useState(null)
   const [erroCancelar, setErroCancelar] = useState('')
   const [confirmando, setConfirmando] = useState(false)
-  const [confirmandoCriar, setConfirmandoCriar] = useState(false)
 
   async function carregar() {
     setCarregando(true)
@@ -70,49 +74,105 @@ function AlertasPreco() {
     carregar()
   }, [])
 
+  const erros = useMemo(() => validarAlerta(form), [form])
+
+  async function criarAlerta() {
+    const criado = await criarAlertaPreco(montarAlerta(form, clienteId))
+    setForm(formAlertaVazio())
+    setAviso(`Alerta criado: ${criado.origem} para ${criado.destino}.`)
+    w.reiniciar()
+    await carregar()
+    // O fluxo recomeça para o próximo alerta, em vez de ficar como "concluído".
+    return false
+  }
+
+  const w = useWizard({
+    etapas: ETAPAS,
+    erros,
+    onEnviar: criarAlerta,
+    idDe: (campo) => `alerta-${campo}`,
+  })
+
   function alterarCampo(campo) {
     return (event) => {
       const valor = event.target.value
       setForm((atual) => ({ ...atual, [campo]: valor }))
-      setErros((atual) => ({ ...atual, [campo]: undefined }))
+      w.alterou(campo)
     }
   }
 
-  async function criar(event) {
-    event.preventDefault()
-    setErroGeral('')
-    setAviso('')
-
-    const errosEncontrados = validarAlerta(form)
-    if (Object.keys(errosEncontrados).length > 0) {
-      setErros(errosEncontrados)
-      focarPrimeiroErro(errosEncontrados)
-      return
+  function conteudoEtapa(etapa) {
+    if (etapa === 0) {
+      return (
+        <>
+          <Campo
+            id="alerta-origem"
+            rotulo="Origem"
+            icone="pin"
+            type="text"
+            maxLength={MAX_LOCAL}
+            autoComplete="off"
+            placeholder="Ex.: Belo Horizonte"
+            value={form.origem}
+            onChange={alterarCampo('origem')}
+            {...w.props('origem', form.origem)}
+          />
+          <Campo
+            id="alerta-destino"
+            rotulo="Destino"
+            icone="send"
+            type="text"
+            maxLength={MAX_LOCAL}
+            autoComplete="off"
+            placeholder="Ex.: Lisboa"
+            value={form.destino}
+            onChange={alterarCampo('destino')}
+            {...w.props('destino', form.destino)}
+          />
+        </>
+      )
     }
 
-    // Os dados são válidos: pede a confirmação antes de gravar.
-    setConfirmandoCriar(true)
-  }
-
-  async function confirmarCriacao() {
-    setConfirmandoCriar(false)
-    setErroGeral('')
-    setSalvando(true)
-    try {
-      const criado = await criarAlertaPreco(montarAlerta(form, clienteId))
-      setForm(formAlertaVazio())
-      setErros({})
-      setAviso(`Alerta criado: ${criado.origem} para ${criado.destino}.`)
-      await carregar()
-    } catch (erroCriar) {
-      if (CAMPOS.includes(erroCriar.campo)) {
-        setErros({ [erroCriar.campo]: erroCriar.message })
-      } else {
-        setErroGeral(erroCriar.message)
-      }
-    } finally {
-      setSalvando(false)
-    }
+    return (
+      <>
+        <Destaque
+          icone="send"
+          titulo={`${form.origem.trim()} → ${form.destino.trim()}`}
+          subtitulo="Trecho do alerta"
+          acao={
+            <button type="button" className="wz-destaque__acao" onClick={() => w.irPara(0)} disabled={w.enviando}>
+              Revisar
+            </button>
+          }
+        />
+        <Linha>
+          <Campo
+            id="alerta-valorMeta"
+            rotulo="Valor desejado (R$)"
+            icone="money"
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="0,00"
+            value={form.valorMeta}
+            onChange={alterarCampo('valorMeta')}
+            {...w.props('valorMeta', form.valorMeta)}
+          />
+          <Campo
+            id="alerta-validade"
+            rotulo="Válido até"
+            icone="calendar"
+            type="date"
+            min={hoje()}
+            max={limiteDaValidade()}
+            dica="Até 365 dias a partir de hoje."
+            value={form.validade}
+            onChange={alterarCampo('validade')}
+            {...w.props('validade', form.validade)}
+          />
+        </Linha>
+      </>
+    )
   }
 
   function abrirCancelamento(alerta) {
@@ -190,100 +250,16 @@ function AlertasPreco() {
       )}
       {aviso && <SuccessModal title="Alerta de preço" message={aviso} onClose={() => setAviso('')} />}
 
-      <ChartCard title="Novo alerta" subtitle="O alerta pode valer por até 365 dias.">
-        <form className="alertas__form" onSubmit={criar} noValidate>
-          <div className="alertas__campo">
-            <label htmlFor="alerta-origem">Origem</label>
-            <input
-              id="alerta-origem"
-              type="text"
-              maxLength={MAX_LOCAL}
-              autoComplete="off"
-              placeholder="Ex.: Belo Horizonte"
-              value={form.origem}
-              onChange={alterarCampo('origem')}
-              aria-invalid={Boolean(erros.origem)}
-              aria-describedby={erros.origem ? 'alerta-erro-origem' : undefined}
-            />
-            {erros.origem && (
-              <span className="alertas__erro-campo" id="alerta-erro-origem">
-                {erros.origem}
-              </span>
-            )}
-          </div>
-
-          <div className="alertas__campo">
-            <label htmlFor="alerta-destino">Destino</label>
-            <input
-              id="alerta-destino"
-              type="text"
-              maxLength={MAX_LOCAL}
-              autoComplete="off"
-              placeholder="Ex.: Lisboa"
-              value={form.destino}
-              onChange={alterarCampo('destino')}
-              aria-invalid={Boolean(erros.destino)}
-              aria-describedby={erros.destino ? 'alerta-erro-destino' : undefined}
-            />
-            {erros.destino && (
-              <span className="alertas__erro-campo" id="alerta-erro-destino">
-                {erros.destino}
-              </span>
-            )}
-          </div>
-
-          <div className="alertas__campo">
-            <label htmlFor="alerta-valor">Valor desejado (R$)</label>
-            <input
-              id="alerta-valor"
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder="0,00"
-              value={form.valorMeta}
-              onChange={alterarCampo('valorMeta')}
-              aria-invalid={Boolean(erros.valorMeta)}
-              aria-describedby={erros.valorMeta ? 'alerta-erro-valor' : undefined}
-            />
-            {erros.valorMeta && (
-              <span className="alertas__erro-campo" id="alerta-erro-valor">
-                {erros.valorMeta}
-              </span>
-            )}
-          </div>
-
-          <div className="alertas__campo">
-            <label htmlFor="alerta-validade">Válido até</label>
-            <input
-              id="alerta-validade"
-              type="date"
-              min={hoje()}
-              max={limiteDaValidade()}
-              value={form.validade}
-              onChange={alterarCampo('validade')}
-              aria-invalid={Boolean(erros.validade)}
-              aria-describedby={erros.validade ? 'alerta-erro-validade' : undefined}
-            />
-            {erros.validade && (
-              <span className="alertas__erro-campo" id="alerta-erro-validade">
-                {erros.validade}
-              </span>
-            )}
-          </div>
-
-          {erroGeral && (
-            <p className="alertas__erro alertas__campo--largo" role="alert">
-              {erroGeral}
-            </p>
-          )}
-
-          <div className="alertas__acoes alertas__campo--largo">
-            <button type="submit" className="btn btn--primary" disabled={salvando}>
-              {salvando ? 'Criando...' : 'Criar alerta'}
-            </button>
-          </div>
-        </form>
-      </ChartCard>
+      <Wizard
+        w={w}
+        variante="lateral"
+        formId="form-novo-alerta"
+        titulo="Novo alerta de preço"
+        descricao="Diga quanto você quer pagar por um trecho e a validade do alerta."
+        conteudo={conteudoEtapa}
+        rotuloFinal="Criar alerta"
+        rotuloEnviando="Criando…"
+      />
 
       <ChartCard title="Meus alertas" subtitle={`${contarAtivos(alertas)} ativo(s) de ${alertas.length}`}>
         <DataTable
@@ -292,21 +268,6 @@ function AlertasPreco() {
           emptyMessage={carregando ? 'Carregando...' : 'Você ainda não criou nenhum alerta de preço.'}
         />
       </ChartCard>
-
-      {confirmandoCriar && (
-        <ConfirmModal
-          title="Criar alerta de preço"
-          confirmLabel="Criar alerta"
-          onConfirm={confirmarCriacao}
-          onCancel={() => setConfirmandoCriar(false)}
-          message={
-            <>
-              Deseja criar o alerta de preço para <strong>{form.origem.trim()}</strong> →{' '}
-              <strong>{form.destino.trim()}</strong>?
-            </>
-          }
-        />
-      )}
 
       {cancelando && (
         <Modal
