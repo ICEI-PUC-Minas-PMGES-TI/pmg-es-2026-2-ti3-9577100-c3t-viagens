@@ -1,9 +1,14 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import ChartCard from '../Admin/ChartCard/ChartCard'
+import Wizard from '../Wizard/Wizard'
+import Campo from '../Wizard/Campo'
+import Icone from '../Wizard/Icone'
+import { Contador, Destaque, Linha, PainelSucesso } from '../Wizard/Pecas'
+import { useWizard } from '../Wizard/useWizard'
 import DestinoAutocomplete from './DestinoAutocomplete'
 import { criarSolicitacaoReserva } from '../../services/reservas'
 import { getClienteId } from '../../services/sessao'
+import { formatDate } from '../../utils/format'
 import { MAX_PASSAGEIROS, validarPassageiros } from '../../utils/solicitacao'
 import './BookingRequest.css'
 
@@ -16,6 +21,33 @@ const FORM_INICIAL = {
   numPassageiros: 1,
   observacoes: '',
 }
+
+const ETAPAS = [
+  {
+    rotulo: 'Destino',
+    resumo: 'Para onde você vai',
+    titulo: 'Para onde você quer ir?',
+    descricao: 'Busque a cidade ou o lugar. Se não encontrar, vale o nome que você digitar.',
+    campos: ['destino'],
+    foco: 'destino',
+  },
+  {
+    rotulo: 'Datas',
+    resumo: 'Ida e volta',
+    titulo: 'Quando você viaja?',
+    descricao: 'A data de volta é opcional. Sem ela, montamos só a ida.',
+    campos: ['dataIda', 'dataVolta'],
+    foco: 'dataIda',
+  },
+  {
+    rotulo: 'Viajantes',
+    resumo: 'Passageiros e detalhes',
+    titulo: 'Quem vai com você?',
+    descricao: 'Conte quantas pessoas viajam e o que for importante para o roteiro.',
+    campos: ['numPassageiros', 'observacoes'],
+    foco: 'numPassageiros',
+  },
+]
 
 function hoje() {
   return new Date().toISOString().slice(0, 10)
@@ -50,224 +82,189 @@ function validar(form) {
   return erros
 }
 
+function descreverViagem(form) {
+  const ida = form.dataIda ? formatDate(form.dataIda) : ''
+  const volta = form.dataVolta ? formatDate(form.dataVolta) : ''
+  const datas = ida && volta ? `${ida} a ${volta}` : ida ? `Ida em ${ida}` : ''
+  return datas
+}
+
+/**
+ * Solicitação de reserva (UC04) no fluxo em etapas: destino, datas e viajantes.
+ * As regras de validação e o envio são os mesmos de antes; só mudou a apresentação.
+ */
 function BookingRequest() {
   const [form, setForm] = useState(FORM_INICIAL)
-  const [erros, setErros] = useState({})
-  const [enviando, setEnviando] = useState(false)
   const [protocolo, setProtocolo] = useState(null)
-  const [erroEnvio, setErroEnvio] = useState('')
+  const erros = useMemo(() => validar(form), [form])
+
+  const enviar = async () => {
+    const solicitacao = await criarSolicitacaoReserva({
+      clienteId: getClienteId(),
+      destino: form.destino.trim(),
+      dataIda: form.dataIda,
+      dataVolta: form.dataVolta || null,
+      numPassageiros: Number(form.numPassageiros),
+      observacoes: form.observacoes.trim() || null,
+    })
+    setProtocolo(solicitacao.id)
+  }
+
+  const w = useWizard({ etapas: ETAPAS, erros, onEnviar: enviar })
 
   const alterarCampo = (campo) => (event) => {
     const { value } = event.target
     setForm((atual) => ({ ...atual, [campo]: value }))
-    setErros((atual) => ({ ...atual, [campo]: undefined }))
+    w.alterou(campo)
   }
 
   const alterarDestino = (valor) => {
     setForm((atual) => ({ ...atual, destino: valor }))
-    setErros((atual) => ({ ...atual, destino: undefined }))
+    w.alterou('destino')
   }
 
-  const ajustarPassageiros = (delta) => () => {
-    setForm((atual) => ({
-      ...atual,
-      numPassageiros: Math.min(MAX_PASSAGEIROS, Math.max(1, Number(atual.numPassageiros || 1) + delta)),
-    }))
-    setErros((atual) => ({ ...atual, numPassageiros: undefined }))
+  const alterarPassageiros = (valor) => {
+    setForm((atual) => ({ ...atual, numPassageiros: valor }))
+    w.alterou('numPassageiros')
   }
 
-  const enviar = async (event) => {
-    event.preventDefault()
-    setErroEnvio('')
+  const novaSolicitacao = () => {
+    setForm(FORM_INICIAL)
+    setProtocolo(null)
+    w.reiniciar()
+  }
 
-    const errosEncontrados = validar(form)
-    if (Object.keys(errosEncontrados).length > 0) {
-      setErros(errosEncontrados)
-      return
+  const conteudo = (etapa) => {
+    if (etapa === 0) {
+      return (
+        <Campo
+          id="destino"
+          rotulo="Destino"
+          icone="pin"
+          controle="custom"
+          erro={w.erroDe('destino')}
+          valido={w.validoDe('destino', form.destino)}
+        >
+          <DestinoAutocomplete
+            id="destino"
+            placeholder="Ex.: Santiago, Paris, Machu Picchu"
+            value={form.destino}
+            onChange={alterarDestino}
+            invalid={Boolean(w.erroDe('destino'))}
+            describedBy={w.erroDe('destino') ? 'msg-destino' : undefined}
+          />
+        </Campo>
+      )
     }
 
-    setEnviando(true)
-    try {
-      const solicitacao = await criarSolicitacaoReserva({
-        clienteId: getClienteId(),
-        destino: form.destino.trim(),
-        dataIda: form.dataIda,
-        dataVolta: form.dataVolta || null,
-        numPassageiros: Number(form.numPassageiros),
-        observacoes: form.observacoes.trim() || null,
-      })
-
-      setProtocolo(solicitacao.id)
-      setForm(FORM_INICIAL)
-      setErros({})
-    } catch (erro) {
-      if (erro.campo) {
-        setErros({ [erro.campo]: erro.message })
-      } else {
-        setErroEnvio(erro.message)
-      }
-    } finally {
-      setEnviando(false)
+    if (etapa === 1) {
+      return (
+        <Linha>
+          <Campo
+            id="dataIda"
+            rotulo="Data de ida"
+            icone="calendar"
+            type="date"
+            min={hoje()}
+            value={form.dataIda}
+            onChange={alterarCampo('dataIda')}
+            {...w.props('dataIda', form.dataIda)}
+          />
+          <Campo
+            id="dataVolta"
+            rotulo="Data de volta"
+            icone="calendar"
+            opcional
+            type="date"
+            min={form.dataIda || hoje()}
+            value={form.dataVolta}
+            onChange={alterarCampo('dataVolta')}
+            {...w.props('dataVolta', form.dataVolta)}
+          />
+        </Linha>
+      )
     }
-  }
 
-  if (protocolo) {
     return (
-      <section className="booking" id="reserva">
-        <ChartCard title="Recebemos seu pedido" subtitle="Solicitação enviada">
-          <p className="booking__done-text">
-            Sua solicitação foi registrada sob o número <strong>#{protocolo}</strong> e está com o
-            status <strong>pendente</strong>. Um especialista da C3T entra em contato com as
-            opções de roteiro.
-          </p>
-          <div className="booking__done-actions">
-            <button type="button" className="btn btn--primary cliente__btn" onClick={() => setProtocolo(null)}>
-              Fazer nova solicitação
+      <>
+        <Destaque
+          icone="pin"
+          titulo={form.destino.trim()}
+          subtitulo={descreverViagem(form)}
+          acao={
+            <button type="button" className="wz-destaque__acao" onClick={() => w.irPara(0)} disabled={w.enviando}>
+              Revisar
             </button>
-            {getClienteId() && (
-              <Link to="/area" className="btn btn--outline cliente__btn">
-                Ver minhas solicitações
-              </Link>
-            )}
-          </div>
-        </ChartCard>
-      </section>
+          }
+        />
+
+        <Campo
+          id="numPassageiros"
+          rotulo="Passageiros"
+          controle="custom"
+          erro={w.erroDe('numPassageiros')}
+          dica={`De 1 a ${MAX_PASSAGEIROS} pessoas.`}
+        >
+          <Contador
+            id="numPassageiros"
+            rotulo="Passageiros"
+            valor={form.numPassageiros}
+            max={MAX_PASSAGEIROS}
+            onChange={alterarPassageiros}
+            invalido={Boolean(w.erroDe('numPassageiros'))}
+            descricao="msg-numPassageiros"
+          />
+        </Campo>
+
+        <Campo
+          id="observacoes"
+          rotulo="Algo mais que devemos saber?"
+          opcional
+          controle="textarea"
+          rows={4}
+          maxLength={MAX_OBSERVACOES}
+          placeholder="Ex.: prefiro voo direto e assentos juntos."
+          value={form.observacoes}
+          onChange={alterarCampo('observacoes')}
+          contador={`${form.observacoes.length}/${MAX_OBSERVACOES}`}
+          {...w.props('observacoes', '')}
+        />
+      </>
     )
   }
 
+  const sucesso = (
+    <PainelSucesso titulo="Recebemos seu pedido">
+      <p>
+        Sua solicitação foi registrada sob o número <strong>#{protocolo}</strong> e está com o status{' '}
+        <strong>pendente</strong>. Um especialista da C3T entra em contato com as opções de roteiro.
+      </p>
+      <div className="wz-sucesso__acoes">
+        <button type="button" className="btn btn--primary cliente__btn" onClick={novaSolicitacao}>
+          Fazer nova solicitação
+        </button>
+        {getClienteId() && (
+          <Link to="/area" className="btn btn--outline cliente__btn">
+            <Icone nome="arrow" tamanho={16} /> Ver minhas solicitações
+          </Link>
+        )}
+      </div>
+    </PainelSucesso>
+  )
+
   return (
     <section className="booking" id="reserva">
-      <ChartCard title="Dados da viagem" subtitle="Informe destino, datas e número de passageiros.">
-        <form className="booking__form" onSubmit={enviar} noValidate>
-          <div className="booking__field booking__field--wide">
-            <label htmlFor="destino">Destino</label>
-            <DestinoAutocomplete
-              id="destino"
-              placeholder="Busque um lugar. Ex.: Santiago, Paris, Machu Picchu"
-              value={form.destino}
-              onChange={alterarDestino}
-              invalid={Boolean(erros.destino)}
-              describedBy={erros.destino ? 'erro-destino' : undefined}
-            />
-            {erros.destino && (
-              <span className="booking__error" id="erro-destino">
-                {erros.destino}
-              </span>
-            )}
-          </div>
-
-          <div className="booking__field">
-            <label htmlFor="dataIda">Data de ida</label>
-            <input
-              id="dataIda"
-              type="date"
-              min={hoje()}
-              value={form.dataIda}
-              onChange={alterarCampo('dataIda')}
-              aria-invalid={Boolean(erros.dataIda)}
-              aria-describedby={erros.dataIda ? 'erro-dataIda' : undefined}
-            />
-            {erros.dataIda && (
-              <span className="booking__error" id="erro-dataIda">
-                {erros.dataIda}
-              </span>
-            )}
-          </div>
-
-          <div className="booking__field">
-            <label htmlFor="dataVolta">
-              Data de volta <span className="booking__optional">(opcional)</span>
-            </label>
-            <input
-              id="dataVolta"
-              type="date"
-              min={form.dataIda || hoje()}
-              value={form.dataVolta}
-              onChange={alterarCampo('dataVolta')}
-              aria-invalid={Boolean(erros.dataVolta)}
-              aria-describedby={erros.dataVolta ? 'erro-dataVolta' : undefined}
-            />
-            {erros.dataVolta && (
-              <span className="booking__error" id="erro-dataVolta">
-                {erros.dataVolta}
-              </span>
-            )}
-          </div>
-
-          <div className="booking__field">
-            <label htmlFor="numPassageiros">Passageiros</label>
-            <div className="booking__stepper">
-              <button
-                type="button"
-                onClick={ajustarPassageiros(-1)}
-                aria-label="Remover um passageiro"
-                disabled={Number(form.numPassageiros) <= 1}
-              >
-                &minus;
-              </button>
-              <input
-                id="numPassageiros"
-                type="number"
-                min={1}
-                max={MAX_PASSAGEIROS}
-                  step={1}
-                value={form.numPassageiros}
-                onChange={alterarCampo('numPassageiros')}
-                aria-invalid={Boolean(erros.numPassageiros)}
-                aria-describedby={erros.numPassageiros ? 'erro-numPassageiros' : undefined}
-              />
-              <button
-                type="button"
-                onClick={ajustarPassageiros(1)}
-                aria-label="Adicionar um passageiro"
-                disabled={Number(form.numPassageiros) >= MAX_PASSAGEIROS}
-              >
-                +
-              </button>
-            </div>
-            {erros.numPassageiros && (
-              <span className="booking__error" id="erro-numPassageiros">
-                {erros.numPassageiros}
-              </span>
-            )}
-          </div>
-
-          <div className="booking__field booking__field--wide">
-            <label htmlFor="observacoes">
-              Observações <span className="booking__optional">(opcional)</span>
-            </label>
-            <textarea
-              id="observacoes"
-              rows={4}
-              maxLength={MAX_OBSERVACOES}
-              placeholder="Ex.: prefiro voo direto e assentos juntos."
-              value={form.observacoes}
-              onChange={alterarCampo('observacoes')}
-              aria-invalid={Boolean(erros.observacoes)}
-              aria-describedby={erros.observacoes ? 'erro-observacoes' : undefined}
-            />
-            <span className="booking__count">
-              {form.observacoes.length}/{MAX_OBSERVACOES}
-            </span>
-            {erros.observacoes && (
-              <span className="booking__error" id="erro-observacoes">
-                {erros.observacoes}
-              </span>
-            )}
-          </div>
-
-          <div className="booking__actions">
-            <button type="submit" className="btn btn--primary cliente__btn" disabled={enviando}>
-              {enviando ? 'Enviando...' : 'Enviar solicitação'}
-            </button>
-            {erroEnvio && (
-              <span className="booking__error booking__error--form" role="alert">
-                {erroEnvio}
-              </span>
-            )}
-          </div>
-        </form>
-      </ChartCard>
+      <Wizard
+        w={w}
+        variante="lateral"
+        formId="form-solicitacao-reserva"
+        titulo="Sua viagem em 3 passos"
+        descricao="Responda o essencial e nossa equipe prepara um roteiro com as melhores opções."
+        conteudo={conteudo}
+        sucesso={sucesso}
+        rotuloFinal="Enviar solicitação"
+        rotuloEnviando="Enviando…"
+      />
     </section>
   )
 }
