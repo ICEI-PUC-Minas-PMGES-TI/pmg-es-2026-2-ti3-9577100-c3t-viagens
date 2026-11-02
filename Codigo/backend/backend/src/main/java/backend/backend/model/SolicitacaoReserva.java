@@ -9,6 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -52,6 +53,20 @@ public class SolicitacaoReserva {
 
     @Column(name = "criada_em")
     private LocalDateTime criadaEm;
+
+    /**
+     * Preenchidos so quando a solicitacao nasce de um pacote pronto. Sao colunas anulaveis e sem FK
+     * de proposito: o nome e o preco ficam como estavam no pedido (o pacote pode ser editado ou
+     * excluido depois sem alterar o que o cliente solicitou).
+     */
+    @Column(name = "pacote_id")
+    private Long pacoteId;
+
+    @Column(name = "pacote_nome", length = 120)
+    private String pacoteNome;
+
+    @Column(name = "pacote_valor_pessoa", precision = 12, scale = 2)
+    private BigDecimal pacoteValorPessoa;
 
     public Long getId() {
         return id;
@@ -131,5 +146,29 @@ public class SolicitacaoReserva {
 
     public void setCriadaEm(LocalDateTime criadaEm) {
         this.criadaEm = criadaEm;
+    }
+
+    public Long getPacoteId() {
+        return pacoteId;
+    }
+
+    public void setPacoteId(Long pacoteId) {
+        this.pacoteId = pacoteId;
+    }
+
+    public String getPacoteNome() {
+        return pacoteNome;
+    }
+
+    public void setPacoteNome(String pacoteNome) {
+        this.pacoteNome = pacoteNome;
+    }
+
+    public BigDecimal getPacoteValorPessoa() {
+        return pacoteValorPessoa;
+    }
+
+    public void setPacoteValorPessoa(BigDecimal pacoteValorPessoa) {
+        this.pacoteValorPessoa = pacoteValorPessoa;
     }
 }

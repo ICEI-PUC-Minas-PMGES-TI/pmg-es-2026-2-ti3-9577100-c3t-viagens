@@ -115,6 +115,48 @@ class ClienteServiceTest {
         assertEquals(CPF_VALIDO, salvo.getDocumento());
     }
 
+    private Cliente clienteExistenteComCpf() {
+        Cliente existente = new Cliente();
+        existente.setId(1L);
+        existente.setEmail("maria@email.com");
+        existente.setDocumento(CPF_VALIDO);
+        when(repository.findById(1L)).thenReturn(Optional.of(existente));
+        return existente;
+    }
+
+    @Test
+    void atualizacaoSemCpfMantemOCpfCadastrado() {
+        clienteExistenteComCpf();
+
+        Cliente semCpf = service.atualizar(1L, new ClienteUpdateDTO("Maria", "maria@email.com", null, null, null, null));
+        assertEquals(CPF_VALIDO, semCpf.getDocumento());
+
+        Cliente cpfEmBranco = service.atualizar(1L, new ClienteUpdateDTO("Maria", "maria@email.com", null, null, "   ", null));
+        assertEquals(CPF_VALIDO, cpfEmBranco.getDocumento());
+    }
+
+    @Test
+    void atualizacaoComCpfNovoValidoTrocaOCpf() {
+        clienteExistenteComCpf();
+        when(repository.existsByDocumento("11144477735")).thenReturn(false);
+
+        Cliente salvo = service.atualizar(1L,
+                new ClienteUpdateDTO("Maria", "maria@email.com", null, null, "111.444.777-35", null));
+
+        assertEquals("11144477735", salvo.getDocumento());
+    }
+
+    @Test
+    void atualizacaoComCpfInvalidoRecusaEMantemOAtual() {
+        Cliente existente = clienteExistenteComCpf();
+
+        ValidacaoException erro = assertThrows(ValidacaoException.class, () -> service.atualizar(1L,
+                new ClienteUpdateDTO("Maria", "maria@email.com", null, null, "52998224726", null)));
+
+        assertEquals("documento", erro.getCampo());
+        assertEquals(CPF_VALIDO, existente.getDocumento());
+    }
+
     @Test
     void atualizacaoRejeitaCpfDeOutroCliente() {
         Cliente existente = new Cliente();

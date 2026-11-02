@@ -13,6 +13,9 @@
 }
 
 .site-footer__logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   font-family: var(--font-serif);
   font-size: 20px;
   color: var(--color-white);

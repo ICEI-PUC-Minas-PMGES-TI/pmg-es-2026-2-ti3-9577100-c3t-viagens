@@ -22,6 +22,11 @@
   overflow: hidden;
 }
 
+.admin-modal--wide {
+  max-width: 620px;
+  max-height: min(760px, 94svh);
+}
+
 .admin-modal__head {
   display: flex;
   align-items: center;

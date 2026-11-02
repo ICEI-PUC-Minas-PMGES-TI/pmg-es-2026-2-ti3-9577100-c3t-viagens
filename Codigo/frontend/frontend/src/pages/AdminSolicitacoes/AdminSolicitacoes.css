@@ -52,3 +52,12 @@
 .admin-solicitacoes__btn-danger:hover {
   background: #8f1e18;
 }
+
+/* Solicitações feitas a partir de um pacote pronto mostram o nome do pacote sob o destino. */
+.admin-solicitacoes__pacote {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-blue-700);
+}

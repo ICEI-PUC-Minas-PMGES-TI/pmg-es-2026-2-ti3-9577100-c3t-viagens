@@ -9,6 +9,7 @@ import {
   estaAutenticado,
   getClienteNome,
 } from '../../services/sessao'
+import logoC3T from '../../assets/logo-c3t.png'
 import './Header.css'
 
 /** Links com "to" sao rotas do React Router; os demais sao ancoras da home. */
@@ -66,7 +67,8 @@ function Header() {
     <header className={`site-header${scrolled ? ' is-scrolled' : ''}${menuOpen ? ' is-open' : ''}`}>
       <div className="site-header__inner container container--wide">
         <Link to="/" className="site-header__brand">
-          C3T <span>Viagens</span>
+          <img src={logoC3T} alt="" className="brand-logo" />
+          <b>C3T <span>Viagens</span></b>
         </Link>
 
         <nav className="site-header__links" aria-label="Navegação principal">

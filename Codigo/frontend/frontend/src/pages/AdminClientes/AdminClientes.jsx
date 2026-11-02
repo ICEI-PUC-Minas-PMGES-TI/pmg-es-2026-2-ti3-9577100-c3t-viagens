@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import Modal from '../../components/Admin/Modal/Modal'
+import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import { listarClientes, excluirCliente } from '../../services/clientes'
+import NovoClienteModal from './NovoClienteModal'
 import { listarViagensDoCliente } from '../../services/viagens'
 import { listarSolicitacoesDoCliente } from '../../services/reservas'
-import { apenasDigitos, formatCpf, formatCurrencyCents, formatDateTime } from '../../utils/format'
+import { formatCurrencyCents, formatDateTime } from '../../utils/format'
 import './AdminClientes.css'
 
 const STATUS_LABEL = {
@@ -57,6 +59,8 @@ function AdminClientes() {
   const [clienteExcluindo, setClienteExcluindo] = useState(null)
   const [excluindo, setExcluindo] = useState(false)
   const [erroExcluir, setErroExcluir] = useState('')
+  const [novoAberto, setNovoAberto] = useState(false)
+  const [avisoCadastro, setAvisoCadastro] = useState('')
 
   async function carregarClientes() {
     setCarregando(true)
@@ -78,14 +82,11 @@ function AdminClientes() {
   const clientesFiltrados = useMemo(() => {
     const termo = busca.trim().toLowerCase()
     if (!termo) return clientes
-    // O CPF é guardado só com dígitos; compara assim para aceitar a máscara na busca.
-    const termoDigitos = apenasDigitos(termo)
     return clientes.filter(
       (cliente) =>
         cliente.nome?.toLowerCase().includes(termo) ||
         cliente.email?.toLowerCase().includes(termo) ||
-        cliente.telefone?.toLowerCase().includes(termo) ||
-        (termoDigitos && cliente.documento?.includes(termoDigitos)),
+        cliente.telefone?.toLowerCase().includes(termo),
     )
   }, [clientes, busca])
 
@@ -105,6 +106,24 @@ function AdminClientes() {
       if (clienteAbertoRef.current !== cliente.id) return
       setHistorico({ carregando: false, erro: erroHistorico.message, viagens: [], solicitacoes: [] })
     }
+  }
+
+  function abrirNovo() {
+    setNovoAberto(true)
+  }
+
+  function fecharNovo() {
+    setNovoAberto(false)
+  }
+
+  function aoCadastrar(criado) {
+    setClientes((atual) => [criado, ...atual])
+    setNovoAberto(false)
+    setAvisoCadastro(
+      criado.documentoMascarado
+        ? `${criado.nome} foi cadastrado. Para entrar na área do cliente, ele define a senha em "Esqueci minha senha" na tela de login, com o e-mail e o CPF.`
+        : `${criado.nome} foi cadastrado sem CPF. Sem o CPF ele não consegue definir a própria senha sozinho: fale com a equipe para completar o cadastro.`,
+    )
   }
 
   function novaViagem(cliente) {
@@ -165,24 +184,31 @@ function AdminClientes() {
     <AdminLayout
       eyebrow="Painel administrativo"
       title="Clientes"
-      subtitle="Visualize e gerencie os clientes cadastrados na C3T Viagens. A edição dos dados é feita pelo próprio cliente, em seu perfil."
+      subtitle="Cadastre, visualize e gerencie os clientes da C3T Viagens. A edição dos dados é feita pelo próprio cliente, em seu perfil."
       actions={
-        <div className="admin-clientes__search">
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-            <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-            <path d="M20 20l-4.6-4.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
-          <input
-            type="search"
-            placeholder="Buscar por nome, e-mail, CPF ou telefone"
-            value={busca}
-            onChange={(event) => setBusca(event.target.value)}
-            aria-label="Buscar cliente"
-          />
-        </div>
+        <>
+          <button type="button" className="btn btn--primary" onClick={abrirNovo}>
+            Novo cliente
+          </button>
+          <div className="admin-clientes__search">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <path d="M20 20l-4.6-4.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+            <input
+              type="search"
+              placeholder="Buscar por nome, e-mail ou telefone"
+              value={busca}
+              onChange={(event) => setBusca(event.target.value)}
+              aria-label="Buscar cliente"
+            />
+          </div>
+        </>
       }
     >
       {erro && <p className="admin-dashboard__error">Não foi possível carregar os clientes: {erro}</p>}
+
+      {avisoCadastro && <SuccessModal title="Cliente cadastrado" message={avisoCadastro} onClose={() => setAvisoCadastro('')} />}
 
       <ChartCard
         title="Clientes cadastrados"
@@ -196,7 +222,10 @@ function AdminClientes() {
               'Carregando...'
             ) : busca ? (
               <>
-                Nenhum cliente encontrado para essa busca. <Link to="/cadastro">Iniciar um novo cadastro</Link>
+                Nenhum cliente encontrado para essa busca.{' '}
+                <button type="button" className="admin-clientes__action" onClick={abrirNovo}>
+                  Cadastrar novo cliente
+                </button>
               </>
             ) : (
               'Nenhum cliente cadastrado ainda.'
@@ -204,6 +233,8 @@ function AdminClientes() {
           }
         />
       </ChartCard>
+
+      {novoAberto && <NovoClienteModal onFechar={fecharNovo} onCadastrado={aoCadastrar} />}
 
       {clienteVisualizando && (
         <Modal
@@ -233,7 +264,7 @@ function AdminClientes() {
             </div>
             <div className="admin-modal__detail-row">
               <span>CPF</span>
-              <strong>{formatCpf(clienteVisualizando.documento) || '—'}</strong>
+              <strong>{clienteVisualizando.documentoMascarado || '—'}</strong>
             </div>
             <div className="admin-modal__detail-row">
               <span>Preferências de viagem</span>

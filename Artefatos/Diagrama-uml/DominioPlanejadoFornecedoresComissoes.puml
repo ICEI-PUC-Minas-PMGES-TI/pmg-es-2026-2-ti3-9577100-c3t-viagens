@@ -1,0 +1,84 @@
+@startuml
+!theme lightgray
+title Domínio planejado de fornecedores e comissões
+
+left to right direction
+
+hide methods
+hide circle
+hide empty members
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 0
+
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam classAttributeIconSize 0
+skinparam minClassWidth 200
+
+skinparam nodesep 65
+skinparam ranksep 85
+
+skinparam class {
+    BackgroundColor #FFFFFF
+    HeaderBackgroundColor #F5F5F5
+    BorderColor #333333
+    FontColor #111111
+    FontSize 14
+    AttributeFontSize 12
+    BorderThickness 1
+}
+
+skinparam ArrowColor #333333
+skinparam ArrowThickness 1
+
+skinparam title {
+    FontName Arial
+    FontSize 20
+    FontColor #111111
+}
+
+class "Fornecedor / Consolidadora" as Fornecedor <<planejado>> {
+    nome
+    CNPJ
+    percentualContratual
+    contatosSuporte
+    modalidadesPagamento
+}
+
+class "Viagem" as Viagem {
+    destino
+    dataIda
+    dataVolta [opcional]
+    valor
+    situação
+}
+
+class "Comissão" as Comissao <<planejado>> {
+    baseCálculo
+    percentualAplicado
+    valor
+    ajuste [opcional]
+    justificativa [opcional]
+}
+
+Fornecedor "1" -right- "0..*" Viagem : fornece
+
+Viagem "1" -right- "0..1" Comissao : gera
+
+legend bottom
+    Extensão planejada do domínio para UC03, UC09 e UC13.
+    Fornecedor e Comissão ainda não estão implementados.
+    Viagem é o mesmo conceito apresentado no diagrama principal,
+    com atributos resumidos nesta visão.
+
+    Cada viagem vincula um fornecedor.
+    Um fornecedor pode estar associado a várias viagens.
+    Cada comissão pertence a uma viagem.
+    Uma viagem pode ter uma comissão consolidada.
+
+    A ausência de comissão representa cálculo ainda não realizado.
+    Multiplicidades propostas, sujeitas à confirmação da equipe.
+endlegend
+@enduml

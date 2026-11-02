@@ -1,0 +1,142 @@
+@startuml
+title Diagrama de Classes de Domínio — C3T Viagens
+
+top to bottom direction
+
+hide methods
+hide circle
+hide empty members
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 0
+
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam classAttributeIconSize 0
+skinparam minClassWidth 200
+
+skinparam nodesep 65
+skinparam ranksep 85
+
+skinparam class {
+    BackgroundColor #FFFFFF
+    HeaderBackgroundColor #F5F5F5
+    BorderColor #333333
+    FontColor #111111
+    FontSize 14
+    AttributeFontSize 12
+    BorderThickness 1
+}
+
+skinparam ArrowColor #333333
+skinparam ArrowThickness 1
+
+skinparam title {
+    FontName Arial
+    FontSize 20
+    FontColor #111111
+}
+
+class "Solicitação de Reserva" as SolicitacaoReserva {
+    destino
+    dataIda
+    dataVolta [opcional]
+    quantidadePassageiros
+    observações [opcional]
+    situação
+    dataCriação
+}
+
+class "Cliente" as Cliente {
+    nome
+    email
+    telefone [opcional]
+    CPF [opcional]
+    preferências [opcional]
+    dataCadastro
+}
+
+class "Alerta de Preço" as AlertaPreco {
+    origem
+    destino
+    valorMeta
+    validade
+    situação
+    dataCriação
+}
+
+class "Lembrete de Check-in" as LembreteCheckin {
+    situação
+    dataÚltimaTentativa [opcional]
+    dataEnvio [opcional]
+}
+
+class "Viagem" as Viagem {
+    destino
+    dataIda
+    dataVolta [opcional]
+    modalTransporte
+    companhia
+    nomeFornecedor
+    valor
+    situação
+    dataCriação
+}
+
+class "Voucher" as Voucher {
+    código
+    dataGeração
+    situaçãoEnvio
+    dataEnvio [opcional]
+}
+
+class "Administrador" as Administrador {
+    nome
+    email
+    perfil
+    dataCadastro
+}
+
+class "Conteúdo de Destino" as ConteudoDestino {
+    destino
+    requisitosDocumentais
+    vistos
+    dicas
+    dataAtualização
+}
+
+' Associações
+Cliente "0..1" -left- "0..*" SolicitacaoReserva : registra
+Cliente "1" -right- "0..*" AlertaPreco : mantém
+Cliente "1" -down- "0..*" Viagem : contrata
+Viagem "1" -left- "0..1" LembreteCheckin : origina
+
+' Composição: o losango fica no lado de Viagem
+Viagem "1" *-right- "0..1" Voucher : possui
+
+' Dependência funcional de manutenção
+Administrador ..> ConteudoDestino : cadastra, edita e exclui
+
+
+' Ligações invisíveis para organizar o desenho
+SolicitacaoReserva -[hidden]down-> LembreteCheckin
+AlertaPreco -[hidden]down-> Voucher
+LembreteCheckin -[hidden]down-> Administrador
+Viagem -[hidden]down-> ConteudoDestino
+Administrador -[hidden]right-> ConteudoDestino
+
+legend bottom
+    Linha contínua: associação.
+    Losango preenchido: composição.
+    Seta tracejada: dependência funcional de manutenção.
+
+    1 = exatamente um
+    0..1 = nenhum ou um
+    0..* = nenhum ou vários
+
+    A solicitação pública pode não estar vinculada a um cliente.
+    Cada voucher pertence exclusivamente a uma viagem.
+    O voucher não existe sem sua viagem e é excluído junto com ela.
+endlegend
+@enduml

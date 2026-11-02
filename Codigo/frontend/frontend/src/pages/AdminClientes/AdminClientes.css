@@ -115,3 +115,19 @@
 .admin-clientes__historico-lista strong {
   color: var(--color-ink);
 }
+
+.admin-clientes__ajuda {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-slate);
+}
+
+.admin-clientes__aviso {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  font-size: 14px;
+  color: #14532d;
+  background: #e8f5ec;
+  border: 1px solid rgba(22, 101, 52, 0.25);
+  border-radius: var(--radius-sm);
+}

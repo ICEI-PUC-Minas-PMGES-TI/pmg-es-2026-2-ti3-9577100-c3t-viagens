@@ -1,0 +1,51 @@
+.admin-lembretes__kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.admin-lembretes__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.admin-lembretes__select {
+  padding: 9px 12px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--color-ink);
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.admin-lembretes__select:hover {
+  border-color: var(--color-blue-600);
+}
+
+.admin-lembretes__select:focus-visible {
+  outline: none;
+  border-color: var(--color-blue-600);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.admin-lembretes__aviso {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  font-size: 14px;
+  color: #7a4b00;
+  background: #fff4dc;
+  border: 1px solid rgba(180, 110, 0, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+.admin-lembretes__nota {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--color-slate);
+}

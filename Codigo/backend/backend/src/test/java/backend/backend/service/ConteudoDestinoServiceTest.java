@@ -15,6 +15,7 @@ import backend.backend.exception.RecursoNaoEncontradoException;
 import backend.backend.exception.ValidacaoException;
 import backend.backend.model.ConteudoDestino;
 import backend.backend.repository.ConteudoDestinoRepository;
+import backend.backend.repository.FotoDestinoRepository;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,13 +27,15 @@ import org.springframework.dao.DataIntegrityViolationException;
 class ConteudoDestinoServiceTest {
 
     private ConteudoDestinoRepository repository;
+    private FotoDestinoRepository fotoRepository;
     private ConteudoDestinoService service;
 
     @BeforeEach
     void preparar() {
         repository = mock(ConteudoDestinoRepository.class);
         when(repository.saveAndFlush(any(ConteudoDestino.class))).thenAnswer(inv -> inv.getArgument(0));
-        service = new ConteudoDestinoService(repository);
+        fotoRepository = mock(FotoDestinoRepository.class);
+        service = new ConteudoDestinoService(repository, fotoRepository);
     }
 
     private ConteudoDestinoRequestDTO pedido(String destino, String requisitos, String vistos, String dicas) {
@@ -196,6 +199,7 @@ class ConteudoDestinoServiceTest {
         service.excluir(1L);
 
         verify(repository).delete(paris);
+        verify(fotoRepository).deleteById(1L);
     }
 
     @Test

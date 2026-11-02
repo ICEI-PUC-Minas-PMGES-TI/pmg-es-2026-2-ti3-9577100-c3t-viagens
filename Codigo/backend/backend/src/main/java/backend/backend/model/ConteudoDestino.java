@@ -48,6 +48,17 @@ public class ConteudoDestino {
     @Column(name = "atualizado_em", nullable = false)
     private LocalDateTime atualizadoEm;
 
+    /**
+     * Tipo da foto de capa (image/jpeg, image/png ou image/webp); nulo quando o destino nao tem
+     * foto. Os bytes ficam em FotoDestino, para a listagem nao carregar imagens.
+     */
+    @Column(name = "foto_tipo", length = 20)
+    private String fotoTipo;
+
+    /** Momento do ultimo envio da foto; vira a versao na URL, para o navegador nao exibir foto velha. */
+    @Column(name = "foto_atualizada_em")
+    private LocalDateTime fotoAtualizadaEm;
+
     public Long getId() {
         return id;
     }
@@ -102,5 +113,25 @@ public class ConteudoDestino {
 
     public void setAtualizadoEm(LocalDateTime atualizadoEm) {
         this.atualizadoEm = atualizadoEm;
+    }
+
+    public String getFotoTipo() {
+        return fotoTipo;
+    }
+
+    public void setFotoTipo(String fotoTipo) {
+        this.fotoTipo = fotoTipo;
+    }
+
+    public LocalDateTime getFotoAtualizadaEm() {
+        return fotoAtualizadaEm;
+    }
+
+    public void setFotoAtualizadaEm(LocalDateTime fotoAtualizadaEm) {
+        this.fotoAtualizadaEm = fotoAtualizadaEm;
+    }
+
+    public boolean temFoto() {
+        return fotoTipo != null;
     }
 }

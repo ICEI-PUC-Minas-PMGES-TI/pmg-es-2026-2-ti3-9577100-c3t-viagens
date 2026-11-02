@@ -3,11 +3,13 @@ import Home from '../pages/Home/Home'
 import Reserva from '../pages/Reserva/Reserva'
 import Cadastro from '../pages/Cadastro/Cadastro'
 import Login from '../pages/Login/Login'
+import RecuperarSenha from '../pages/RecuperarSenha/RecuperarSenha'
 import Area from '../pages/Area/Area'
 import Perfil from '../pages/Perfil/Perfil'
 import Vouchers from '../pages/Vouchers/Vouchers'
 import MinhasViagens from '../pages/MinhasViagens/MinhasViagens'
 import Destinos from '../pages/Destinos/Destinos'
+import Pacotes from '../pages/Pacotes/Pacotes'
 import AdminDashboard from '../pages/AdminDashboard/AdminDashboard'
 import AdminClientes from '../pages/AdminClientes/AdminClientes'
 import AdminReservaNova from '../pages/AdminReservaNova/AdminReservaNova'
@@ -15,6 +17,12 @@ import AdminViagens from '../pages/AdminViagens/AdminViagens'
 import AdminSolicitacoes from '../pages/AdminSolicitacoes/AdminSolicitacoes'
 import AdminVouchers from '../pages/AdminVouchers/AdminVouchers'
 import AdminDestinos from '../pages/AdminDestinos/AdminDestinos'
+import AdminPacotes from '../pages/AdminPacotes/AdminPacotes'
+import AdminFinanceiro from '../pages/AdminFinanceiro/AdminFinanceiro'
+import AdminReceitas from '../pages/AdminReceitas/AdminReceitas'
+import AdminLembretes from '../pages/AdminLembretes/AdminLembretes'
+import AdminCotacao from '../pages/AdminCotacao/AdminCotacao'
+import AlertasPreco from '../pages/AlertasPreco/AlertasPreco'
 import RotaProtegida from './RotaProtegida'
 import RotaAdminProtegida from './RotaAdminProtegida'
 
@@ -26,6 +34,7 @@ function AppRoutes() {
       <Route path="/destinos" element={<Destinos />} />
       <Route path="/cadastro" element={<Cadastro />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/recuperar-senha" element={<RecuperarSenha />} />
       <Route
         path="/area"
         element={
@@ -117,6 +126,62 @@ function AppRoutes() {
           <RotaAdminProtegida>
             <AdminDestinos />
           </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/admin/financeiro"
+        element={
+          <RotaAdminProtegida>
+            <AdminFinanceiro />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/admin/receitas"
+        element={
+          <RotaAdminProtegida>
+            <AdminReceitas />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/admin/lembretes-checkin"
+        element={
+          <RotaAdminProtegida>
+            <AdminLembretes />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/admin/reservas/cotacao"
+        element={
+          <RotaAdminProtegida>
+            <AdminCotacao />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/area/pacotes"
+        element={
+          <RotaProtegida>
+            <Pacotes />
+          </RotaProtegida>
+        }
+      />
+      <Route
+        path="/admin/pacotes"
+        element={
+          <RotaAdminProtegida>
+            <AdminPacotes />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/area/alertas"
+        element={
+          <RotaProtegida>
+            <AlertasPreco />
+          </RotaProtegida>
         }
       />
     </Routes>

@@ -1,6 +1,6 @@
-import { request } from './api'
+import { request, urlDaApi } from './api'
 
-/** GET /api/conteudo-destinos — destinos que têm conteúdo cadastrado: [{ id, destino }], em ordem alfabética. */
+/** GET /api/conteudo-destinos — destinos que têm conteúdo cadastrado: [{ id, destino, fotoUrl }], em ordem alfabética. */
 export function listarDestinosComConteudo() {
   return request('/api/conteudo-destinos')
 }
@@ -30,4 +30,24 @@ export function atualizarConteudoDestino(id, conteudo) {
 /** DELETE /api/conteudo-destinos/{id} — responde 204 sem corpo. */
 export function excluirConteudoDestino(id) {
   return request(`/api/conteudo-destinos/${id}`, { method: 'DELETE' })
+}
+
+/**
+ * URL completa da foto de capa para usar em <img src>. `fotoUrl` é o caminho que a API devolve
+ * em cada destino (null quando o destino não tem foto); ele já leva ?v= para renovar o cache.
+ */
+export function urlFotoDestino(fotoUrl) {
+  return fotoUrl ? urlDaApi(fotoUrl) : null
+}
+
+/** PUT /api/conteudo-destinos/{id}/foto — envia ou troca a foto (File JPG/PNG/WebP, até 5 MB). */
+export function enviarFotoDestino(id, arquivo) {
+  const dados = new FormData()
+  dados.append('foto', arquivo)
+  return request(`/api/conteudo-destinos/${id}/foto`, { method: 'PUT', body: dados })
+}
+
+/** DELETE /api/conteudo-destinos/{id}/foto — remove a foto de capa. */
+export function removerFotoDestino(id) {
+  return request(`/api/conteudo-destinos/${id}/foto`, { method: 'DELETE' })
 }

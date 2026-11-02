@@ -1,0 +1,12 @@
+/* Garante que a confirmação fique por cima de outro modal aberto (ex.: formulário). */
+.admin-confirm .admin-modal__overlay {
+  z-index: 80;
+}
+
+.admin-confirm__btn-danger {
+  background: var(--chart-negative);
+}
+
+.admin-confirm__btn-danger:hover {
+  background: #8f1e18;
+}
