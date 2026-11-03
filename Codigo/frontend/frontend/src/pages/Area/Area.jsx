@@ -15,7 +15,18 @@ import {
 } from '../../services/reservas'
 import { encerrarSessao, getClienteId, getClienteNome } from '../../services/sessao'
 import { MAX_PASSAGEIROS, validarPassageiros, solicitacaoAberta } from '../../utils/solicitacao'
-import { Aviso, CtaSolicitar, KpiFiltro, ProximaViagem, StatusAoVivo, TabelaEsqueleto } from './AreaWidgets'
+import {
+  Aviso,
+  BarraFiltro,
+  CartaoAcao,
+  ErroComRetry,
+  EstadoVazio,
+  KpiFiltro,
+  ProximaViagem,
+  StatusAoVivo,
+  TabelaEsqueleto,
+} from '../../components/Cliente/Painel/Painel'
+import { diasAte } from '../../utils/data'
 import './Area.css'
 
 /** De quanto em quanto tempo a lista do cliente consulta o backend para refletir mudanças de status do admin. */
@@ -46,14 +57,6 @@ function formatarData(data) {
   if (!data) return '—'
   const [ano, mes, dia] = data.split('-')
   return `${dia}/${mes}/${ano}`
-}
-
-/** Quantos dias faltam (no fuso local) até uma data yyyy-mm-dd. */
-function diasAte(data) {
-  const [ano, mes, dia] = data.split('-').map(Number)
-  const agora = new Date()
-  const base = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate())
-  return Math.round((new Date(ano, mes - 1, dia) - base) / 86_400_000)
 }
 
 /** Data de hoje (yyyy-mm-dd) no fuso local, igual à regra "não anterior a hoje" do backend. */
@@ -136,7 +139,7 @@ const SOLICITACOES_COLUNAS = [
     align: 'right',
     render: (row) => (
       <Badge tone={row.status.toLowerCase()}>
-        {solicitacaoAberta(row.status) && <i className="area__pulse" aria-hidden="true" />}
+        {solicitacaoAberta(row.status) && <i className="painel__pulse" aria-hidden="true" />}
         {STATUS_LABEL[row.status] ?? row.status}
       </Badge>
     ),
@@ -426,7 +429,7 @@ function Area() {
       render: (row) => (
         <span className="area__destino">
           {row.destino}
-          {recentes.has(row.id) && <span className="area__updated">Atualizada agora</span>}
+          {recentes.has(row.id) && <span className="painel__updated">Atualizada agora</span>}
           {row.pacoteNome && <span className="area__pacote">Pacote: {row.pacoteNome}</span>}
         </span>
       ),
@@ -484,7 +487,7 @@ function Area() {
       {aviso && <SuccessModal title="Solicitação atualizada" message={aviso} onClose={() => setAviso('')} />}
       {avisoMudanca && <Aviso mensagem={avisoMudanca} onClose={() => setAvisoMudanca('')} />}
 
-      <section className="area__kpis" aria-label="Resumo das solicitações">
+      <section className="painel__kpis" aria-label="Resumo das solicitações">
         <KpiFiltro
           indice={0}
           tom="total"
@@ -526,15 +529,28 @@ function Area() {
           onClick={() => alternarFiltro('CONFIRMADA')}
         />
       </section>
-      <p className="area__tip">Dica: clique em um cartão para filtrar a lista abaixo. Clique de novo para remover o filtro.</p>
+      <p className="painel__tip">Dica: clique em um cartão para filtrar a lista abaixo. Clique de novo para remover o filtro.</p>
 
-      <div className={`area__hero${proxima ? ' has-next' : ''}`}>
-        {proxima && <ProximaViagem viagem={proxima} dias={diasAte(proxima.dataIda)} periodo={periodoDe(proxima)} />}
-        <CtaSolicitar primeira={!carregando && totais.total === 0} />
+      <div className={`painel__hero${proxima ? ' has-next' : ''}`}>
+        {proxima && (
+          <ProximaViagem
+            eyebrow={`Próxima viagem · #${proxima.id}`}
+            titulo={proxima.destino}
+            detalhe={`${periodoDe(proxima)} · ${proxima.numPassageiros} passageiro${proxima.numPassageiros === 1 ? '' : 's'}`}
+            status={proxima.status}
+            dias={diasAte(proxima.dataIda)}
+          />
+        )}
+        <CartaoAcao
+          titulo={!carregando && totais.total === 0 ? 'Planeje a sua primeira viagem' : 'Para onde vamos agora?'}
+          texto="Informe destino, datas e passageiros e receba uma cotação personalizada da nossa equipe."
+          rotulo="Solicitar reserva"
+          to="/reserva"
+        />
       </div>
 
-      <section className="area__section area-reveal" style={{ '--i': 6 }}>
-        <div className="area__section-head">
+      <section className="painel__section painel-reveal" style={{ '--i': 6 }}>
+        <div className="painel__section-head">
           <h2>Minhas solicitações</h2>
           <p>Acompanhe o andamento de cada pedido de cotação e reserva.</p>
         </div>
@@ -551,49 +567,28 @@ function Area() {
             />
           }
         >
-          {filtro && (
-            <div className="area__filter-bar">
-              <span>
-                Mostrando: <strong>{FILTRO_LABEL[filtro]}</strong>
-              </span>
-              <button type="button" onClick={() => setFiltro(null)}>
-                Limpar filtro &times;
-              </button>
-            </div>
-          )}
+          {filtro && <BarraFiltro rotulo={FILTRO_LABEL[filtro]} onLimpar={() => setFiltro(null)} />}
 
           {carregando ? (
-            <TabelaEsqueleto />
+            <TabelaEsqueleto texto="Carregando suas solicitações..." />
           ) : erro ? (
-            <div className="area__error" role="alert">
-              <span>{erro}</span>
-              <button type="button" className="area__retry" onClick={atualizarAgora} disabled={atualizando}>
-                {atualizando ? 'Tentando...' : 'Tentar novamente'}
-              </button>
-            </div>
+            <ErroComRetry mensagem={erro} onRetry={atualizarAgora} tentando={atualizando} />
           ) : linhasVisiveis.length === 0 ? (
-            <div className="area__empty">
-              <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
-              </svg>
-              {filtro ? (
-                <>
-                  <p>Nenhuma solicitação com a situação “{FILTRO_LABEL[filtro]}” no momento.</p>
-                  <button type="button" className="btn btn--outline cliente__btn" onClick={() => setFiltro(null)}>
-                    Ver todas as solicitações
-                  </button>
-                </>
-              ) : (
-                <>
-                  <p>Você ainda não fez nenhuma solicitação de reserva.</p>
-                  <Link to="/reserva" className="btn btn--primary cliente__btn">
-                    Fazer minha primeira solicitação
-                  </Link>
-                </>
-              )}
-            </div>
+            filtro ? (
+              <EstadoVazio mensagem={`Nenhuma solicitação com a situação “${FILTRO_LABEL[filtro]}” no momento.`}>
+                <button type="button" className="btn btn--outline cliente__btn" onClick={() => setFiltro(null)}>
+                  Ver todas as solicitações
+                </button>
+              </EstadoVazio>
+            ) : (
+              <EstadoVazio mensagem="Você ainda não fez nenhuma solicitação de reserva.">
+                <Link to="/reserva" className="btn btn--primary cliente__btn">
+                  Fazer minha primeira solicitação
+                </Link>
+              </EstadoVazio>
+            )
           ) : (
-            <div className="area__table">
+            <div className="painel__table">
               <DataTable columns={colunas} rows={linhasVisiveis} />
             </div>
           )}

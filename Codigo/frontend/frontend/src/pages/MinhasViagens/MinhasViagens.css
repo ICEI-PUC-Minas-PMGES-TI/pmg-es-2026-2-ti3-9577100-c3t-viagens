@@ -1,12 +1,37 @@
-/* Área do cliente: lista de viagens. */
+/* Área do cliente: lista de viagens. Cartões, filtro, "ao vivo" e estados vêm de Cliente/Painel. */
 
-.minhas-viagens__error {
-  padding: 14px 18px;
-  font-size: 13.5px;
+.minhas-viagens__destino-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Ícone do meio de transporte ao lado do destino. */
+.minhas-viagens__modal {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+  border-radius: 50%;
+  transition: transform 0.35s var(--ease), background-color 0.25s var(--ease), color 0.25s var(--ease);
+}
+
+.minhas-viagens__modal.is-cancelada {
   color: var(--chart-negative);
   background: #fbe5e3;
-  border: 1px solid rgba(179, 38, 30, 0.25);
-  border-radius: var(--radius-sm);
+}
+
+.data-table tr:hover .minhas-viagens__modal {
+  color: var(--color-white);
+  background: var(--color-navy-900);
+  transform: scale(1.1) rotate(-8deg);
+}
+
+.data-table tr:hover .minhas-viagens__modal.is-cancelada {
+  background: var(--chart-negative);
 }
 
 .minhas-viagens__destino {
@@ -14,7 +39,43 @@
   color: var(--color-navy-900);
 }
 
+.minhas-viagens__periodo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* "Em 23 dias", "Amanhã", "Hoje" para viagens que ainda vão acontecer. */
+.minhas-viagens__chip {
+  padding: 2px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+  border-radius: 999px;
+}
+
+.minhas-viagens__valor {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-navy-900);
+}
+
+.minhas-viagens__valor.is-cancelada {
+  font-weight: 500;
+  color: var(--color-slate);
+  text-decoration: line-through;
+}
+
 .minhas-viagens__preparo {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-size: 12.5px;
   color: var(--color-slate);
+}
+
+.minhas-viagens__preparo .painel__pulse {
+  color: #b27300;
 }
