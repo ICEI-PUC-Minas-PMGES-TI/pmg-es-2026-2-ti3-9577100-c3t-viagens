@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
 import Modal from '../../components/Admin/Modal/Modal'
+import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import DestinoAutocomplete from '../../components/BookingRequest/DestinoAutocomplete'
 import Wizard from '../../components/Wizard/Wizard'
 import Campo from '../../components/Wizard/Campo'
@@ -478,33 +479,27 @@ function AdminReservaNova() {
       </div>
 
       {resultado?.tipo === 'sucesso' && (
-        <Modal
+        <SuccessModal
           title="Viagem cadastrada"
           onClose={fecharResultado}
+          message={
+            <>
+              A viagem para <strong>{resultado.viagem.destino}</strong> foi registrada com sucesso sob o número{' '}
+              <strong>#{resultado.viagem.id}</strong>. O voucher é gerado automaticamente; acompanhe em{' '}
+              <Link to="/admin/reservas/vouchers">Vouchers</Link>.
+            </>
+          }
           footer={
             <>
               <button type="button" className="btn btn--outline" onClick={fecharResultado}>
                 {solicitacaoId ? 'Voltar às solicitações' : 'Cadastrar outra'}
               </button>
-              <button type="button" className="btn btn--primary" onClick={() => navigate('/admin/reservas/viagens')}>
+              <button type="button" className="btn btn--primary" onClick={() => navigate('/admin/reservas/viagens')} autoFocus>
                 Ver viagens
               </button>
             </>
           }
-        >
-          <div className="reserva-nova__resultado reserva-nova__resultado--sucesso" role="status">
-            <span className="reserva-nova__resultado-icone" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22">
-                <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </span>
-            <p className="admin-modal__warning">
-              A viagem para <strong>{resultado.viagem.destino}</strong> foi registrada com sucesso sob o número{' '}
-              <strong>#{resultado.viagem.id}</strong>. O voucher é gerado automaticamente; acompanhe em{' '}
-              <Link to="/admin/reservas/vouchers">Vouchers</Link>.
-            </p>
-          </div>
-        </Modal>
+        />
       )}
 
       {resultado?.tipo === 'erro' && (
