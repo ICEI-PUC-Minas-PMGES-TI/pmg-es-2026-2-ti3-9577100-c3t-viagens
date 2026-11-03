@@ -1,45 +1,29 @@
-/* Grade de KPIs: mesmo comportamento de .admin-dashboard__kpis. */
-.area__kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 18px;
-}
-
-/* Cabeçalho de seção: mesmo padrão de .admin-dashboard__section(-head). */
-.area__section {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.area__section-head h2 {
-  font-size: 19px;
-  font-weight: 650;
-  color: var(--color-navy-900);
-}
-
-.area__section-head p {
-  font-size: 13px;
-  margin-top: 4px;
-}
-
 /* Aviso de boas-vindas: mesma anatomia do aviso de erro do dashboard, em tom positivo. */
 .area__notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 14px 18px;
   font-size: 13.5px;
   color: var(--chart-positive);
   background: #e1f3e7;
   border: 1px solid rgba(28, 122, 62, 0.25);
   border-radius: var(--radius-sm);
+  animation: painel-slide-down 0.5s var(--ease) both;
 }
 
-.area__error {
-  padding: 14px 18px;
-  font-size: 13.5px;
-  color: var(--chart-negative);
-  background: #fbe5e3;
-  border: 1px solid rgba(179, 38, 30, 0.25);
-  border-radius: var(--radius-sm);
+.area__notice-close {
+  font-size: 20px;
+  line-height: 1;
+  color: inherit;
+  opacity: 0.7;
+  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.area__notice-close:hover {
+  opacity: 1;
+  transform: scale(1.15);
 }
 
 /* Células da tabela de solicitações. */
@@ -209,5 +193,11 @@
 @media (max-width: 480px) {
   .area-modal__dates {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .area__notice {
+    animation: none;
   }
 }
