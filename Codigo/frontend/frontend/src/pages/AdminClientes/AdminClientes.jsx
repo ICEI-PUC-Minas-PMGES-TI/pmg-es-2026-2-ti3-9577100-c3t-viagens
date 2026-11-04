@@ -20,6 +20,25 @@ const STATUS_LABEL = {
   CANCELADA: 'Cancelada',
 }
 
+/** Ícone de traço (24x24) usado na tabela. */
+function Icone({ tamanho = 14, children }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={tamanho}
+      height={tamanho}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  )
+}
+
 /** Formata uma data ISO ("YYYY-MM-DD") como "dd/mm/aaaa". */
 function formatarData(iso) {
   if (!iso) return '—'
@@ -155,10 +174,62 @@ function AdminClientes() {
   }
 
   const COLUNAS = [
-    { key: 'nome', label: 'Nome' },
-    { key: 'email', label: 'E-mail' },
-    { key: 'telefone', label: 'Telefone', render: (row) => row.telefone || '—' },
-    { key: 'dataCadastro', label: 'Cadastrado em', render: (row) => formatDateTime(row.dataCadastro) },
+    {
+      key: 'nome',
+      label: 'Nome',
+      render: (row) => (
+        <div className="admin-clientes__nome">
+          <span className="admin-clientes__avatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="8" r="3.5" />
+              <path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" />
+            </svg>
+          </span>
+          <strong>{row.nome}</strong>
+        </div>
+      ),
+    },
+    {
+      key: 'email',
+      label: 'E-mail',
+      render: (row) => (
+        <span className="admin-clientes__info">
+          <Icone>
+            <rect x="3" y="5.5" width="18" height="13" rx="3" />
+            <path d="M3.5 8l8.5 6 8.5-6" />
+          </Icone>
+          {row.email}
+        </span>
+      ),
+    },
+    {
+      key: 'telefone',
+      label: 'Telefone',
+      render: (row) =>
+        row.telefone ? (
+          <span className="admin-clientes__info">
+            <Icone>
+              <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z" />
+            </Icone>
+            {row.telefone}
+          </span>
+        ) : (
+          '—'
+        ),
+    },
+    {
+      key: 'dataCadastro',
+      label: 'Cadastrado em',
+      render: (row) => (
+        <span className="admin-clientes__info">
+          <Icone>
+            <rect x="3.5" y="5" width="17" height="15" rx="3" />
+            <path d="M3.5 10h17M8 3v4M16 3v4" />
+          </Icone>
+          {formatDateTime(row.dataCadastro)}
+        </span>
+      ),
+    },
     {
       key: 'acoes',
       label: 'Ações',
@@ -166,6 +237,10 @@ function AdminClientes() {
       render: (row) => (
         <div className="admin-clientes__row-actions">
           <button type="button" className="admin-clientes__action" onClick={() => abrirVisualizar(row)}>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
             Ver
           </button>
           <button
@@ -173,6 +248,9 @@ function AdminClientes() {
             className="admin-clientes__action admin-clientes__action--danger"
             onClick={() => abrirExcluir(row)}
           >
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+            </svg>
             Excluir
           </button>
         </div>
@@ -187,7 +265,11 @@ function AdminClientes() {
       subtitle="Cadastre, visualize e gerencie os clientes da C3T Viagens. A edição dos dados é feita pelo próprio cliente, em seu perfil."
       actions={
         <>
-          <button type="button" className="btn btn--primary" onClick={abrirNovo}>
+          <button type="button" className="btn btn--primary admin-clientes__btn-icone" onClick={abrirNovo}>
+            <Icone tamanho={16}>
+              <circle cx="10" cy="8" r="3.5" />
+              <path d="M3.5 20c0-3.6 2.9-6 6.5-6M18 13v6M15 16h6" />
+            </Icone>
             Novo cliente
           </button>
           <div className="admin-clientes__search">
@@ -224,6 +306,9 @@ function AdminClientes() {
               <>
                 Nenhum cliente encontrado para essa busca.{' '}
                 <button type="button" className="admin-clientes__action" onClick={abrirNovo}>
+                  <Icone>
+                    <path d="M12 5v14M5 12h14" />
+                  </Icone>
                   Cadastrar novo cliente
                 </button>
               </>
@@ -244,7 +329,14 @@ function AdminClientes() {
             setClienteVisualizando(null)
           }}
           footer={
-            <button type="button" className="btn btn--primary" onClick={() => novaViagem(clienteVisualizando)}>
+            <button
+              type="button"
+              className="btn btn--primary admin-clientes__btn-icone"
+              onClick={() => novaViagem(clienteVisualizando)}
+            >
+              <Icone tamanho={16}>
+                <path d="M21 4L3 11l7 2.5L12.5 21 21 4zM10 13.5L21 4" />
+              </Icone>
               Nova viagem
             </button>
           }

@@ -30,7 +30,45 @@
   gap: 8px;
 }
 
+.admin-clientes__nome {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-clientes__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+}
+
+.admin-clientes__info {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-clientes__info svg {
+  flex-shrink: 0;
+  color: var(--color-slate);
+}
+
+.admin-clientes__btn-icone {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .admin-clientes__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 12px;
   font-size: 12.5px;
   font-weight: 600;

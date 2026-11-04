@@ -7,6 +7,9 @@
 }
 
 .admin-solicitacoes__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 5px 11px;
   font-size: 12px;
   font-weight: 600;
@@ -60,4 +63,43 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--color-blue-700);
+}
+/* ---------- Ícones da tabela ---------- */
+
+.admin-solicitacoes__celula {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-solicitacoes__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+}
+
+.admin-solicitacoes__avatar--destino {
+  color: var(--chart-positive);
+  background: #e1f3e7;
+}
+
+.admin-solicitacoes__numero {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.admin-solicitacoes__numero::before {
+  content: none;
+}
+
+.admin-solicitacoes__numero svg {
+  color: var(--color-slate);
 }

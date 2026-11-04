@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
-import DataTable from '../../components/Admin/DataTable/DataTable'
 import Modal from '../../components/Admin/Modal/Modal'
 import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import { excluirConteudoDestino, listarDestinosComConteudo, urlFotoDestino } from '../../services/conteudoDestinos'
@@ -30,6 +29,46 @@ function AdminDestinos() {
   const [excluindo, setExcluindo] = useState(null)
   const [apagando, setApagando] = useState(false)
   const [erroExcluir, setErroExcluir] = useState('')
+
+  const trilhoRef = useRef(null)
+  const [cardAtivo, setCardAtivo] = useState(0)
+  const [noInicio, setNoInicio] = useState(true)
+  const [noFim, setNoFim] = useState(false)
+
+  function rolar(direcao) {
+    const trilho = trilhoRef.current
+    if (!trilho) return
+    // Rola aproximadamente um "pedaço" visível por clique.
+    trilho.scrollBy({ left: direcao * trilho.clientWidth * 0.8, behavior: 'smooth' })
+  }
+
+  // Atualiza setas (desabilitam nas pontas) e o ponto ativo conforme o trilho rola.
+  function atualizarScroll() {
+    const trilho = trilhoRef.current
+    if (!trilho || !trilho.firstElementChild) {
+      setNoInicio(true)
+      setNoFim(true)
+      return
+    }
+    const passo = trilho.firstElementChild.offsetWidth + 20 // largura do card + gap
+    const fim = trilho.scrollLeft + trilho.clientWidth >= trilho.scrollWidth - 4
+    setNoInicio(trilho.scrollLeft <= 4)
+    setNoFim(fim)
+    setCardAtivo(fim ? trilho.children.length - 1 : Math.round(trilho.scrollLeft / passo))
+  }
+
+  function irPara(indice) {
+    const trilho = trilhoRef.current
+    const card = trilho?.children[indice]
+    if (!card) return
+    trilho.scrollTo({ left: card.offsetLeft - trilho.firstElementChild.offsetLeft, behavior: 'smooth' })
+  }
+
+  useEffect(() => {
+    atualizarScroll()
+    window.addEventListener('resize', atualizarScroll)
+    return () => window.removeEventListener('resize', atualizarScroll)
+  }, [destinos])
 
   useEffect(() => {
     let ativo = true
@@ -96,41 +135,10 @@ function AdminDestinos() {
     }
   }
 
-  const colunas = [
-    {
-      key: 'foto',
-      label: 'Foto',
-      render: (row) =>
-        row.fotoUrl ? (
-          <img className="admin-destinos__miniatura" src={urlFotoDestino(row.fotoUrl)} alt={`Foto de ${row.destino}`} loading="lazy" />
-        ) : (
-          <span className="admin-destinos__miniatura admin-destinos__miniatura--vazia">sem foto</span>
-        ),
-    },
-    { key: 'destino', label: 'Destino', render: (row) => <span className="admin-destinos__nome">{row.destino}</span> },
-    {
-      key: 'acoes',
-      label: 'Ações',
-      align: 'right',
-      render: (row) => (
-        <div className="admin-destinos__row-actions">
-          <button type="button" className="admin-destinos__action" onClick={() => abrirEditar(row)}>
-            Editar
-          </button>
-          <button
-            type="button"
-            className="admin-destinos__action admin-destinos__action--danger"
-            onClick={() => {
-              setErroExcluir('')
-              setExcluindo(row)
-            }}
-          >
-            Excluir
-          </button>
-        </div>
-      ),
-    },
-  ]
+  function abrirExcluir(item) {
+    setErroExcluir('')
+    setExcluindo(item)
+  }
 
   return (
     <AdminLayout
@@ -147,11 +155,97 @@ function AdminDestinos() {
       {aviso && <SuccessModal title="Destino salvo" message={aviso} onClose={() => setAviso('')} />}
 
       <ChartCard title="Destinos cadastrados" subtitle={`${destinos.length} destino(s) com conteúdo`}>
-        <DataTable
-          columns={colunas}
-          rows={destinos}
-          emptyMessage={carregando ? 'Carregando...' : 'Nenhum destino cadastrado ainda.'}
-        />
+        {destinos.length === 0 ? (
+          <p className="admin-destinos__vazio">{carregando ? 'Carregando...' : 'Nenhum destino cadastrado ainda.'}</p>
+        ) : (
+          <div className="admin-destinos__carrossel">
+            <button
+              type="button"
+              className="admin-destinos__seta admin-destinos__seta--prev"
+              onClick={() => rolar(-1)}
+              disabled={noInicio}
+              aria-label="Destinos anteriores"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 5l-7 7 7 7" />
+              </svg>
+            </button>
+
+            <ul className="admin-destinos__trilho" ref={trilhoRef} onScroll={atualizarScroll}>
+              {destinos.map((item, indice) => (
+                <li key={item.id} className="admin-destinos__card" style={{ '--i': indice }}>
+                  <div className="admin-destinos__card-midia">
+                    {item.fotoUrl ? (
+                      <img
+                        className="admin-destinos__card-foto"
+                        src={urlFotoDestino(item.fotoUrl)}
+                        alt={`Foto de ${item.destino}`}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className="admin-destinos__card-foto admin-destinos__card-foto--vazia">sem foto</span>
+                    )}
+                    <span className="admin-destinos__card-nome">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" />
+                        <circle cx="12" cy="9.5" r="2.5" />
+                      </svg>
+                      {item.destino}
+                    </span>
+                  </div>
+                  <div className="admin-destinos__card-corpo">
+                    <div className="admin-destinos__row-actions">
+                      <button type="button" className="admin-destinos__action" onClick={() => abrirEditar(item)}>
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+                        </svg>
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-destinos__action admin-destinos__action--danger"
+                        onClick={() => abrirExcluir(item)}
+                      >
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+                        </svg>
+                        Excluir
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            <button
+              type="button"
+              className="admin-destinos__seta admin-destinos__seta--next"
+              onClick={() => rolar(1)}
+              disabled={noFim}
+              aria-label="Próximos destinos"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+
+            {destinos.length > 1 && (
+              <div className="admin-destinos__pontos" role="tablist" aria-label="Navegação dos destinos">
+                {destinos.map((item, indice) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={indice === cardAtivo}
+                    aria-label={`Ir para ${item.destino}`}
+                    className={`admin-destinos__ponto${indice === cardAtivo ? ' admin-destinos__ponto--ativo' : ''}`}
+                    onClick={() => irPara(indice)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </ChartCard>
 
       {modal && (
