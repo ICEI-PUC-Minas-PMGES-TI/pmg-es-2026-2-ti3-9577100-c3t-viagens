@@ -26,18 +26,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.springframework.stereotype.Service;
 
-/**
- * Monta o resumo do dashboard do admin a partir dos dados reais de Cliente e
- * SolicitacaoReserva (unicas tabelas que existem hoje). Os widgets que
- * dependem de Financeiro/Fornecedores/Atendentes/Funil de marketing — que o
- * diagrama de classes prevê mas o backend ainda nao implementa — ficam de
- * fora deste resumo; o frontend continua mostrando dados de exemplo para
- * eles ate esses modulos existirem.
- *
- * O volume de dados de uma agencia deste porte e pequeno, entao o calculo e
- * feito em memoria (findAll + streams), no mesmo estilo simples ja usado em
- * ClienteService.listar().
- */
+/** Resumo geral do painel; delega o bloco financeiro ao FinanceiroDashboardService. */
 @Service
 public class DashboardService {
 
@@ -55,10 +44,13 @@ public class DashboardService {
 
     private final ClienteRepository clienteRepository;
     private final SolicitacaoReservaRepository solicitacaoReservaRepository;
+    private final FinanceiroDashboardService financeiroDashboardService;
 
-    public DashboardService(ClienteRepository clienteRepository, SolicitacaoReservaRepository solicitacaoReservaRepository) {
+    public DashboardService(ClienteRepository clienteRepository, SolicitacaoReservaRepository solicitacaoReservaRepository,
+            FinanceiroDashboardService financeiroDashboardService) {
         this.clienteRepository = clienteRepository;
         this.solicitacaoReservaRepository = solicitacaoReservaRepository;
+        this.financeiroDashboardService = financeiroDashboardService;
     }
 
     public DashboardResumoDTO gerarResumo() {
@@ -84,7 +76,8 @@ public class DashboardService {
                 calcularFunil(solicitacoes),
                 cotacoesPendentes(solicitacoes, clientesPorId, agora),
                 proximasViagens(solicitacoes, clientesPorId),
-                clientesInativos(clientes, solicitacoes, agora));
+                clientesInativos(clientes, solicitacoes, agora),
+                financeiroDashboardService.gerarResumo(mesesValidados));
     }
 
     private DashboardKpisDTO calcularKpis(List<Cliente> clientes, List<SolicitacaoReserva> solicitacoes, LocalDateTime agora) {
