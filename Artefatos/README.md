@@ -12,6 +12,8 @@ Este diretório mantém os artefatos produzidos ao longo do desenvolvimento do p
 	* **22-09.png**: Registro da reunião de 22 de setembro de 2026.
 	* `/Aprovacao-Chatbot`
 		* **Ata Aprovacao Chatbot.docx / .pdf**: Ata da reunião presencial de 14 de outubro de 2026, às 14h, com a aprovação do detalhamento do chatbot de atendimento pela cliente.
+	* `/Aprovacao-Andamento-Sistema`
+		* **Ata Aprovacao Andamento do Sistema.docx / .pdf**: Ata da reunião de 3 de novembro de 2026, às 10h, pelo Microsoft Teams, com todos os integrantes da equipe, na qual a cliente aprovou o estado atual do sistema e orientou a equipe a prosseguir no caminho atual.
 	* `/Aprovacao-Identidade-Visual`
 		* **Ata Aprovacao Identidade Visual.docx / .pdf**: Ata da reunião presencial de 14 de outubro de 2026, às 10h, com a aprovação da mudança visual do site (logomarca e demais ajustes) pela cliente.
 	* `/Ata-acordo`
