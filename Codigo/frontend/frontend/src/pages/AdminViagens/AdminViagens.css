@@ -11,6 +11,9 @@
 }
 
 .admin-viagens__row-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 12px;
   font-size: 12.5px;
   font-weight: 600;
@@ -109,4 +112,41 @@
   .admin-viagens__modal-grid {
     grid-template-columns: 1fr;
   }
+}
+/* ---------- Ícones da tabela ---------- */
+
+.admin-viagens__celula {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-viagens__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+}
+
+.admin-viagens__info {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.admin-viagens__info svg {
+  flex-shrink: 0;
+  color: var(--color-slate);
+}
+
+.admin-viagens__btn-icone {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
