@@ -35,6 +35,7 @@ Este diretório mantém os artefatos produzidos ao longo do desenvolvimento do p
 	* **image.png**: Diagrama UML do sistema, representando as classes e os relacionamentos do domínio da aplicação.
 * `/Template-Interface`
 	* **Template Interface de Usuario.pdf**: Modelo/protótipo das interfaces de usuário, servindo de referência visual para o desenvolvimento das telas do sistema.
+	* **Interface de Usuario Sprint 4.pdf**: Documentação das telas da Sprint 4 no modelo do template, com capturas das telas de pacotes já implementadas e protótipos (wireframes) das telas ainda não implementadas (fornecedores, comissão, relatórios gerenciais e usuários/permissões).
 
 ## Documentos legais
 
