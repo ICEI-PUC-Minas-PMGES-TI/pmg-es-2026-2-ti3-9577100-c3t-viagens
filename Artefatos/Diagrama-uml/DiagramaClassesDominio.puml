@@ -1,142 +1,170 @@
 @startuml
 title Diagrama de Classes de Domínio — C3T Viagens
-
-top to bottom direction
-
 hide methods
 hide circle
-hide empty members
-
-skinparam backgroundColor #FFFFFF
-skinparam shadowing false
-skinparam roundcorner 0
-
-skinparam defaultFontName Arial
-skinparam defaultFontSize 13
 skinparam classAttributeIconSize 0
-skinparam minClassWidth 200
 
-skinparam nodesep 65
-skinparam ranksep 85
-
-skinparam class {
-    BackgroundColor #FFFFFF
-    HeaderBackgroundColor #F5F5F5
-    BorderColor #333333
-    FontColor #111111
-    FontSize 14
-    AttributeFontSize 12
-    BorderThickness 1
+class Cliente {
+  id
+  nome
+  email
+  senhaHash
+  telefone
+  documento
+  preferencias
+  dataCadastro
 }
 
-skinparam ArrowColor #333333
-skinparam ArrowThickness 1
-
-skinparam title {
-    FontName Arial
-    FontSize 20
-    FontColor #111111
+class Administrador {
+  id
+  nome
+  email
+  senhaHash
+  tipo
+  dataCadastro
 }
 
-class "Solicitação de Reserva" as SolicitacaoReserva {
-    destino
-    dataIda
-    dataVolta [opcional]
-    quantidadePassageiros
-    observações [opcional]
-    situação
-    dataCriação
+class SolicitacaoReserva {
+  id
+  clienteId
+  viagemId
+  destino
+  dataIda
+  dataVolta
+  numPassageiros
+  observacoes
+  status
+  criadaEm
+  pacoteId
+  pacoteNome
+  pacoteValorPessoa
 }
 
-class "Cliente" as Cliente {
-    nome
-    email
-    telefone [opcional]
-    CPF [opcional]
-    preferências [opcional]
-    dataCadastro
+class AlertaPreco {
+  id
+  clienteId
+  origem
+  destino
+  valorMeta
+  validade
+  status
+  criadoEm
 }
 
-class "Alerta de Preço" as AlertaPreco {
-    origem
-    destino
-    valorMeta
-    validade
-    situação
-    dataCriação
+class PacoteViagem {
+  id
+  nome
+  destino
+  descricao
+  duracaoNoites
+  modalTransporte
+  companhia
+  fornecedorNome
+  valorPorPessoa
+  itensIncluidos
+  disponivelDe
+  disponivelAte
+  ativo
+  criadoEm
+  atualizadoEm
 }
 
-class "Lembrete de Check-in" as LembreteCheckin {
-    situação
-    dataÚltimaTentativa [opcional]
-    dataEnvio [opcional]
+class Viagem {
+  id
+  clienteId
+  destino
+  dataIda
+  dataVolta
+  modalTransporte
+  companhia
+  fornecedorNome
+  valor
+  status
+  criadaEm
 }
 
-class "Viagem" as Viagem {
-    destino
-    dataIda
-    dataVolta [opcional]
-    modalTransporte
-    companhia
-    nomeFornecedor
-    valor
-    situação
-    dataCriação
+class Voucher {
+  id
+  viagemId
+  clienteId
+  codigo
+  geradoEm
+  statusEnvio
+  tentativas
+  ultimoErro
+  enviadoEm
 }
 
-class "Voucher" as Voucher {
-    código
-    dataGeração
-    situaçãoEnvio
-    dataEnvio [opcional]
+class LembreteCheckin {
+  id
+  viagemId
+  status
+  tentativas
+  ultimaTentativaEm
+  enviadoEm
 }
 
-class "Administrador" as Administrador {
-    nome
-    email
-    perfil
-    dataCadastro
+class Pagamento {
+  id
+  viagemId
+  clienteId
+  valorFinal
+  formaPagamento
+  dataVencimento
+  status
+  criadoEm
+  atualizadoEm
 }
 
-class "Conteúdo de Destino" as ConteudoDestino {
-    destino
-    requisitosDocumentais
-    vistos
-    dicas
-    dataAtualização
+class ConteudoDestino {
+  id
+  destino
+  destinoChave
+  requisitosDocumentais
+  vistos
+  dicas
+  atualizadoEm
+  fotoTipo
+  fotoAtualizadaEm
 }
 
-' Associações
-Cliente "0..1" -left- "0..*" SolicitacaoReserva : registra
-Cliente "1" -right- "0..*" AlertaPreco : mantém
-Cliente "1" -down- "0..*" Viagem : contrata
-Viagem "1" -left- "0..1" LembreteCheckin : origina
+class FotoDestino {
+  conteudoDestinoId
+  dados
+}
 
-' Composição: o losango fica no lado de Viagem
-Viagem "1" *-right- "0..1" Voucher : possui
+' Agregações: vínculos de referência; os registros têm ciclo de vida próprio.
+Cliente "0..1" o-- "0..*" SolicitacaoReserva : associado a
+Cliente "1" o-- "0..*" AlertaPreco : cadastra
+Cliente "1" o-- "0..*" Viagem : possui
+PacoteViagem "0..1" o-- "0..*" SolicitacaoReserva : origem do pedido
 
-' Dependência funcional de manutenção
-Administrador ..> ConteudoDestino : cadastra, edita e exclui
+' Composições: partes vinculadas ao ciclo de vida do todo.
+Viagem "1" *-- "0..1" Voucher : emite
+ConteudoDestino "1" *-- "0..1" FotoDestino : capa
 
+' Associações com registros relacionados à viagem.
+Viagem "1" -- "0..1" LembreteCheckin : gera
+Viagem "1" -- "0..1" Pagamento : possui lançamento
 
-' Ligações invisíveis para organizar o desenho
-SolicitacaoReserva -[hidden]down-> LembreteCheckin
-AlertaPreco -[hidden]down-> Voucher
-LembreteCheckin -[hidden]down-> Administrador
-Viagem -[hidden]down-> ConteudoDestino
-Administrador -[hidden]right-> ConteudoDestino
+note right of SolicitacaoReserva
+  A solicitação pode ser pública,
+  sem cliente associado.
+  viagemId e pacoteId são referências
+  opcionais; pacoteId não é FK.
+end note
 
-legend bottom
-    Linha contínua: associação.
-    Losango preenchido: composição.
-    Seta tracejada: dependência funcional de manutenção.
+note right of PacoteViagem
+  Ao solicitar um pacote, seus dados
+  principais são copiados para a
+  solicitação. O pacote pode ser editado
+  ou excluído depois.
+end note
 
-    1 = exatamente um
-    0..1 = nenhum ou um
-    0..* = nenhum ou vários
-
-    A solicitação pública pode não estar vinculada a um cliente.
-    Cada voucher pertence exclusivamente a uma viagem.
-    O voucher não existe sem sua viagem e é excluído junto com ela.
-endlegend
+note bottom of Viagem
+  O backend armazena os vínculos por IDs,
+  sem relacionamentos JPA entre essas entidades.
+  As multiplicidades refletem as restrições
+  e nulabilidade dos campos.
+end note
 @enduml
