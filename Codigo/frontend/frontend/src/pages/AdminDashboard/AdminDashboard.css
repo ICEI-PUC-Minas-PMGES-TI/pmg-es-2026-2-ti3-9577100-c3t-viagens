@@ -172,14 +172,14 @@
   color: var(--color-blue-700);
 }
 
-/* Aviso único da aba de prévia (substitui a etiqueta "exemplo" em cada card). */
-.admin-dashboard__sample-banner {
-  padding: 14px 18px;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--color-blue-700);
+/* Regra de negocio importante: diferenciar vendas contratadas de valores recebidos. */
+.admin-dashboard__info {
+  padding: 13px 17px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-slate);
+  border-left: 3px solid var(--color-blue-600);
   background: var(--color-blue-100);
-  border: 1px solid rgba(20, 84, 126, 0.2);
   border-radius: var(--radius-sm);
 }
 
