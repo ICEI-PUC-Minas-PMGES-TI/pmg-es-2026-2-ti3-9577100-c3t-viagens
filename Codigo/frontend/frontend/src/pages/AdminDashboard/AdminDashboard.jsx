@@ -11,31 +11,20 @@ import FunnelChart from '../../components/Admin/charts/FunnelChart'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import { buscarResumoDashboard } from '../../services/dashboard'
-import {
-  KPIS_EXEMPLO,
-  FATURAMENTO_MENSAL_EXEMPLO,
-  FORNECEDORES_MAIS_UTILIZADOS_EXEMPLO,
-  VENDAS_POR_ATENDENTE_EXEMPLO,
-  COMPARATIVO_ANO_A_ANO_EXEMPLO,
-  DISTRIBUICAO_PRODUTO_EXEMPLO,
-  FORMAS_PAGAMENTO_EXEMPLO,
-  ORIGEM_CLIENTES_EXEMPLO,
-  RESERVAS_PAGAMENTO_PENDENTE_EXEMPLO,
-} from '../../data/adminDashboardSample'
-import { formatCurrencyCents, formatDateShort } from '../../utils/format'
+import { formatCurrencyCents, formatDateShort, formatDate } from '../../utils/format'
 import './AdminDashboard.css'
 
 const PERIODOS = [
   { key: 'trimestre', label: '3 meses', months: 3 },
   { key: 'semestre', label: '6 meses', months: 6 },
-  { key: 'ano', label: 'Este ano', months: 12 },
+  { key: 'ano', label: '12 meses', months: 12 },
 ]
 
-/** Abas: a regra é simples — as duas primeiras usam dados reais do banco, a terceira é prévia. */
+/** Todas as abas utilizam dados reais do banco. */
 const ABAS = [
   { key: 'visao-geral', label: 'Visão geral' },
   { key: 'vendas', label: 'Vendas e clientes' },
-  { key: 'financeiro', label: 'Financeiro e equipe', exemplo: true },
+  { key: 'financeiro', label: 'Financeiro e operação' },
 ]
 
 /** Nas listas da visão geral mostramos só os itens mais urgentes; o resto fica na tela própria. */
@@ -80,7 +69,7 @@ const COTACOES_COLUNAS = [
 const PAGAMENTOS_COLUNAS = [
   { key: 'cliente', label: 'Cliente' },
   { key: 'valor', label: 'Valor', align: 'right', render: (row) => formatCurrencyCents(row.valor) },
-  { key: 'vencimento', label: 'Vencimento' },
+  { key: 'vencimento', label: 'Vencimento', render: (row) => formatDate(row.vencimento) },
   {
     key: 'situacao',
     label: 'Situação',
@@ -116,16 +105,9 @@ function VerTodas({ to, children }) {
 }
 
 /**
- * Dashboard principal do painel administrativo, organizado em abas para não
- * despejar ~20 widgets de uma vez:
- *
- *  - Visão geral: KPIs essenciais + o que precisa de atenção agora (dados reais)
- *  - Vendas e clientes: rankings, crescimento e reativação (dados reais)
- *  - Financeiro e equipe: prévia com dados de exemplo (módulos ainda não existem
- *    no backend — ver src/data/adminDashboardSample.js). Um único aviso no topo
- *    da aba substitui a etiqueta "exemplo" em cada card.
- *
- * A aba ativa fica na URL (?aba=vendas), então refresh e botão "voltar" funcionam.
+ * Dashboard administrativo em abas, com métricas calculadas pelo backend.
+ * Financeiro: valor de vendas contratadas (não equivale a caixa recebido),
+ * pagamentos em aberto e dados das viagens efetivamente cadastradas.
  */
 function AdminDashboard() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -152,7 +134,10 @@ function AdminDashboard() {
           setErro('')
         }
       } catch (erroCarregar) {
-        if (ativo) setErro(erroCarregar.message)
+        if (ativo) {
+          setResumo(null)
+          setErro(erroCarregar.message)
+        }
       } finally {
         if (ativo) setCarregando(false)
       }
@@ -182,6 +167,22 @@ function AdminDashboard() {
   const embarquesEm30Dias = (resumo?.proximasViagens ?? []).length
 
   const kpisReais = resumo?.kpis
+  const financeiro = resumo?.financeiro
+  const variacaoFaturamento = financeiro?.faturamentoMesAnterior > 0
+    ? ((financeiro.faturamentoMes - financeiro.faturamentoMesAnterior) / financeiro.faturamentoMesAnterior) * 100
+    : null
+  const paraRanking = (itens) => (itens ?? []).map((item) => ({ label: item.rotulo, value: Number(item.valor) }))
+  const faturamentoMensal = paraRanking(financeiro?.faturamentoMensal)
+  const comparativoTrimestral = (financeiro?.comparativoTrimestral ?? []).map((item) => ({
+    label: item.rotulo, values: item.values.map(Number),
+  }))
+  const pagamentosPendentes = financeiro?.pagamentosPendentes ?? []
+  const formasPagamento = paraRanking(financeiro?.formasPagamento)
+  const fornecedores = paraRanking(financeiro?.fornecedoresMaisUtilizados)
+  const situacaoValores = paraRanking(financeiro?.situacaoValores)
+  const modais = paraRanking(financeiro?.modaisTransporte)
+  const statusViagens = paraRanking(financeiro?.statusViagens).filter((item) => item.value > 0)
+  const comValores = (itens) => itens.some((item) => item.value > 0)
   const variacaoReservas =
     kpisReais && kpisReais.reservasPeriodoAnterior > 0
       ? ((kpisReais.reservasNoPeriodo - kpisReais.reservasPeriodoAnterior) / kpisReais.reservasPeriodoAnterior) * 100
@@ -235,7 +236,6 @@ function AdminDashboard() {
             onClick={() => selecionarAba(aba.key)}
           >
             {aba.label}
-            {aba.exemplo && <span className="admin-tabs__tag">exemplo</span>}
           </button>
         ))}
       </div>
@@ -375,73 +375,112 @@ function AdminDashboard() {
         </div>
       )}
 
-      {/* ---------------- FINANCEIRO E EQUIPE (EXEMPLO) ---------------- */}
+      {/* ---------------- FINANCEIRO E OPERAÇÃO (DADOS REAIS) ---------------- */}
       {abaAtiva === 'financeiro' && (
         <div id="painel-financeiro" role="tabpanel" aria-labelledby="aba-financeiro" className="admin-dashboard__panel">
-          <p className="admin-dashboard__sample-banner">
-            <strong>Prévia com dados de exemplo.</strong> Financeiro, fornecedores e atendentes ainda não existem no sistema — os
-            números abaixo mostram como esta área vai ficar e não refletem a operação real.
+          <p className="admin-dashboard__info">
+            Valores de vendas confirmadas pelo cadastro da viagem, usando o valor final do lançamento quando disponível.
+            <strong> Faturamento contratado não significa valor recebido.</strong> O sistema ainda não registra a data da quitação.
+            Os indicadores de pendência consideram todos os pagamentos atualmente em aberto.
           </p>
 
           <section className="admin-dashboard__kpis">
-            {KPIS_EXEMPLO.map(({ id, ...kpi }) => (
-              <KpiCard key={id} {...kpi} />
-            ))}
+            <KpiCard
+              label="Vendas contratadas no mês"
+              value={financeiro?.faturamentoMes ?? 0}
+              format="currencyCents"
+              variation={variacaoFaturamento}
+              comparativo={`vs. mês anterior (${formatCurrencyCents(financeiro?.faturamentoMesAnterior)})`}
+            />
+            <KpiCard
+              label="Ticket médio do mês"
+              value={financeiro?.ticketMedioMes ?? 0}
+              format="currencyCents"
+              variation={null}
+              comparativo={`${financeiro?.quantidadeVendasMes ?? 0} viagem(ns) confirmada(s)`}
+            />
+            <KpiCard
+              label="Pagamentos em aberto"
+              value={financeiro?.contasAReceber ?? 0}
+              format="currencyCents"
+              variation={null}
+              comparativo="total pendente de recebimento"
+            />
+            <KpiCard
+              label="Pagamentos vencidos"
+              value={financeiro?.pagamentosVencidos ?? 0}
+              format="currencyCents"
+              variation={null}
+              comparativo="pendências com vencimento anterior a hoje"
+            />
           </section>
 
           <section className="admin-dashboard__section">
-            <div className="admin-dashboard__section-head">
-              <h2>Financeiro</h2>
-            </div>
+            <div className="admin-dashboard__section-head"><h2>Financeiro</h2></div>
             <div className="admin-dashboard__grid admin-dashboard__grid--2">
-              <ChartCard title="Faturamento" subtitle={`Últimos ${periodo.months} meses`}>
-                <AreaLineChart data={FATURAMENTO_MENSAL_EXEMPLO.slice(-periodo.months)} color="var(--chart-1)" valueType="currency" />
+              <ChartCard title="Vendas contratadas" subtitle={`Últimos ${periodo.months} meses · pela data de cadastro`}>
+                {comValores(faturamentoMensal) ? (
+                  <AreaLineChart data={faturamentoMensal} color="var(--chart-1)" valueType="currency" />
+                ) : vazio('Não há viagens confirmadas com valor nesse período.')}
               </ChartCard>
-              <ChartCard title="Comparativo ano a ano" subtitle="Faturamento por trimestre (R$ mil)">
-                <BarChart
-                  data={COMPARATIVO_ANO_A_ANO_EXEMPLO.data}
-                  seriesLabels={COMPARATIVO_ANO_A_ANO_EXEMPLO.seriesLabels}
-                  colors={['#a9c3d8', 'var(--chart-1)']}
-                  valueType="number"
-                  showValueLabels={false}
+              <ChartCard title="Comparativo ano a ano" subtitle="Vendas confirmadas por trimestre (R$)">
+                {comparativoTrimestral.some((item) => item.values.some((valor) => valor > 0)) ? (
+                  <BarChart
+                    data={comparativoTrimestral}
+                    seriesLabels={[String(financeiro.anoAnterior), String(financeiro.anoAtual)]}
+                    colors={['#a9c3d8', 'var(--chart-1)']}
+                    valueType="currency"
+                    showValueLabels={false}
+                  />
+                ) : vazio('Ainda não há viagens confirmadas nesses dois anos.')}
+              </ChartCard>
+              <ChartCard
+                title="Pagamentos pendentes"
+                subtitle={`${pagamentosPendentes.length} lançamento(s) em aberto · vencidos primeiro`}
+                legend={<VerTodas to="/admin/financeiro">Abrir financeiro</VerTodas>}
+              >
+                <DataTable
+                  columns={PAGAMENTOS_COLUNAS}
+                  rows={pagamentosPendentes.slice(0, LIMITE_LISTA)}
+                  emptyMessage={carregando ? 'Carregando...' : 'Nenhum pagamento pendente no momento.'}
                 />
               </ChartCard>
-              <ChartCard title="Reservas com pagamento pendente" subtitle={`${RESERVAS_PAGAMENTO_PENDENTE_EXEMPLO.length} em aberto`}>
-                <DataTable columns={PAGAMENTOS_COLUNAS} rows={RESERVAS_PAGAMENTO_PENDENTE_EXEMPLO} />
-              </ChartCard>
-              <ChartCard title="Formas de pagamento">
-                <DonutChart data={FORMAS_PAGAMENTO_EXEMPLO} colors={['var(--chart-3)', 'var(--chart-1)', 'var(--chart-4)', 'var(--chart-5)']} />
-              </ChartCard>
-            </div>
-          </section>
-
-          <section className="admin-dashboard__section">
-            <div className="admin-dashboard__section-head">
-              <h2>Equipe e fornecedores</h2>
-            </div>
-            <div className="admin-dashboard__grid admin-dashboard__grid--2">
-              <ChartCard title="Fornecedores mais utilizados" subtitle="Nº de reservas no período">
-                <RankingBars data={FORNECEDORES_MAIS_UTILIZADOS_EXEMPLO} color="var(--chart-3)" />
-              </ChartCard>
-              <ChartCard title="Vendas por atendente" subtitle="Reservas fechadas no período">
-                <BarChart data={VENDAS_POR_ATENDENTE_EXEMPLO} valueType="number" colors={['var(--chart-1)']} />
+              <ChartCard title="Formas de pagamento" subtitle={`Lançamentos das viagens confirmadas nos últimos ${periodo.months} meses`}>
+                {comValores(formasPagamento) ? (
+                  <DonutChart data={formasPagamento} colors={['var(--chart-3)', 'var(--chart-1)', 'var(--chart-4)']} />
+                ) : vazio('Ainda não há formas de pagamento registradas nesse período.')}
               </ChartCard>
             </div>
           </section>
 
           <section className="admin-dashboard__section">
-            <div className="admin-dashboard__section-head">
-              <h2>Perfil das vendas</h2>
-            </div>
+            <div className="admin-dashboard__section-head"><h2>Fornecedores e recebimentos</h2></div>
             <div className="admin-dashboard__grid admin-dashboard__grid--2">
-              <ChartCard title="Tipo de produto">
-                <DonutChart data={DISTRIBUICAO_PRODUTO_EXEMPLO} />
+              <ChartCard title="Fornecedores mais utilizados" subtitle={`Viagens confirmadas nos últimos ${periodo.months} meses`}>
+                {comValores(fornecedores) ? (
+                  <RankingBars data={fornecedores} color="var(--chart-3)" />
+                ) : vazio('Nenhum fornecedor registrado em viagens confirmadas no período.')}
               </ChartCard>
-              <ChartCard title="Origem dos clientes">
-                <DonutChart
-                  data={ORIGEM_CLIENTES_EXEMPLO}
-                  colors={['var(--chart-5)', 'var(--chart-1)', 'var(--chart-3)', 'var(--chart-4)', 'var(--color-navy-900)']}
-                />
+              <ChartCard title="Situação dos valores" subtitle={`Valores de viagens confirmadas nos últimos ${periodo.months} meses`}>
+                {comValores(situacaoValores) ? (
+                  <BarChart data={situacaoValores} valueType="currency" colors={['var(--chart-1)']} />
+                ) : vazio('Nenhum valor de viagem disponível nesse período.')}
+              </ChartCard>
+            </div>
+          </section>
+
+          <section className="admin-dashboard__section">
+            <div className="admin-dashboard__section-head"><h2>Perfil das viagens</h2></div>
+            <div className="admin-dashboard__grid admin-dashboard__grid--2">
+              <ChartCard title="Modais de transporte" subtitle={`Viagens confirmadas nos últimos ${periodo.months} meses`}>
+                {comValores(modais) ? (
+                  <DonutChart data={modais} />
+                ) : vazio('Nenhum modal de transporte registrado no período.')}
+              </ChartCard>
+              <ChartCard title="Situação das viagens" subtitle={`Viagens cadastradas nos últimos ${periodo.months} meses`}>
+                {comValores(statusViagens) ? (
+                  <DonutChart data={statusViagens} colors={['var(--chart-1)', 'var(--chart-5)']} />
+                ) : vazio('Nenhuma viagem cadastrada nesse período.')}
               </ChartCard>
             </div>
           </section>
