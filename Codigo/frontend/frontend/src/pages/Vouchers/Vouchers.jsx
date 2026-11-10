@@ -4,6 +4,7 @@ import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import BotaoVoucherPdf from '../../components/Cliente/BotaoVoucherPdf/BotaoVoucherPdf'
+import { Acoes, CelulaAvatar, CelulaIcone } from '../../components/Cliente/ListaCelulas/ListaCelulas'
 import { listarVouchersDoCliente } from '../../services/vouchers'
 import { listarViagensDoCliente } from '../../services/viagens'
 import { getClienteId, getClienteNome } from '../../services/sessao'
@@ -68,34 +69,57 @@ function Vouchers() {
     return vouchers.map((voucher) => ({ ...voucher, viagem: viagemPorId.get(voucher.viagemId) ?? null }))
   }, [vouchers, viagens])
 
+  // Mesma estrutura da lista de vouchers do admin: Código, Destino, datas, Situação e Ações por último.
   const colunas = [
-    { key: 'codigo', label: 'Código', render: (row) => <span className="vouchers__codigo">{row.codigo}</span> },
+    {
+      key: 'codigo',
+      label: 'Código',
+      render: (row) => (
+        <CelulaIcone icone="ticket">
+          <span className="vouchers__codigo">{row.codigo}</span>
+        </CelulaIcone>
+      ),
+    },
     {
       key: 'destino',
       label: 'Destino',
-      render: (row) => <span className="vouchers__destino">{row.viagem?.destino ?? `Viagem #${row.viagemId}`}</span>,
+      render: (row) => (
+        <CelulaAvatar icone="pin" tom="verde">
+          {row.viagem?.destino ?? `Viagem #${row.viagemId}`}
+        </CelulaAvatar>
+      ),
     },
-    { key: 'periodo', label: 'Período', render: (row) => formatarPeriodo(row.viagem) },
+    {
+      key: 'periodo',
+      label: 'Período',
+      render: (row) => <CelulaIcone icone="calendario">{formatarPeriodo(row.viagem)}</CelulaIcone>,
+    },
     { key: 'geradoEm', label: 'Emitido em', render: (row) => formatDateTime(row.geradoEm) },
     {
-      key: 'acoes',
-      label: 'Voucher',
-      align: 'right',
-      render: (row) => {
-        if (row.viagem?.status === 'CANCELADA') {
-          return (
-            <span className="vouchers__indisponivel">
-              <Badge tone="cancelada">Viagem cancelada</Badge>
-            </span>
-          )
-        }
-        return (
-          <div className="vouchers__acao">
-            <BotaoVoucherPdf voucher={row} viagem={row.viagem} passageiro={nome} />
+      key: 'situacao',
+      label: 'Situação',
+      render: (row) =>
+        row.viagem?.status === 'CANCELADA' ? (
+          <Badge tone="cancelada">Viagem cancelada</Badge>
+        ) : (
+          <span className="vouchers__situacao">
+            <Badge tone="confirmada">Disponível</Badge>
             {row.statusEnvio === 'ENVIADO' && row.enviadoEm && (
               <span className="vouchers__enviado">Enviado por e-mail em {formatDateTime(row.enviadoEm)}</span>
             )}
-          </div>
+          </span>
+        ),
+    },
+    {
+      key: 'acoes',
+      label: 'Ações',
+      align: 'right',
+      render: (row) => {
+        if (row.viagem?.status === 'CANCELADA') return <span title="Viagem cancelada">Indisponível</span>
+        return (
+          <Acoes>
+            <BotaoVoucherPdf voucher={row} viagem={row.viagem} passageiro={nome} />
+          </Acoes>
         )
       },
     },
@@ -111,7 +135,7 @@ function Vouchers() {
     >
       {erro && <p className="vouchers__error">Não foi possível carregar os seus vouchers: {erro}</p>}
 
-      <ChartCard title="Vouchers" subtitle={`${linhas.length} voucher(s)`}>
+      <ChartCard title="Vouchers emitidos" subtitle={`${linhas.length} voucher(s) na lista`}>
         <DataTable
           columns={colunas}
           rows={linhas}
