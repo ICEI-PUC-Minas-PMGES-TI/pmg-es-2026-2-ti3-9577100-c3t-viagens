@@ -20,6 +20,25 @@ const STATUS_LABEL = {
   CANCELADA: 'Cancelada',
 }
 
+/** Ícones de traço (24x24) usados na tabela. */
+function Icone({ tamanho = 14, children }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={tamanho}
+      height={tamanho}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  )
+}
+
 /** >=5 dias em aberto é urgente, 2-4 é moderado, o resto é tranquilo. */
 function urgenciaPorDiasEmAberto(dias) {
   if (dias >= 5) return 'alta'
@@ -30,19 +49,64 @@ function urgenciaPorDiasEmAberto(dias) {
 /** Colunas da lista; as ações dependem de estado da página, por isso é uma função. */
 function criarColunas({ atualizandoId, aoPedirAnalise, aoPedirCancelamento }) {
   return [
-    { key: 'id', label: 'Nº', render: (row) => `#${row.id}` },
-    { key: 'cliente', label: 'Cliente' },
+    {
+      key: 'id',
+      label: 'Nº',
+      render: (row) => (
+        <span className="admin-solicitacoes__numero">
+          <Icone>
+            <path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6" />
+          </Icone>
+          {row.id}
+        </span>
+      ),
+    },
+    {
+      key: 'cliente',
+      label: 'Cliente',
+      render: (row) => (
+        <div className="admin-solicitacoes__celula">
+          <span className="admin-solicitacoes__avatar" aria-hidden="true">
+            <Icone tamanho={16}>
+              <circle cx="12" cy="8" r="3.5" />
+              <path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" />
+            </Icone>
+          </span>
+          <strong>{row.cliente}</strong>
+        </div>
+      ),
+    },
     {
       key: 'destino',
       label: 'Destino',
       render: (row) => (
-        <span>
-          {row.destino}
-          {row.pacoteNome && <span className="admin-solicitacoes__pacote">Pacote: {row.pacoteNome}</span>}
+        <div className="admin-solicitacoes__celula">
+          <span className="admin-solicitacoes__avatar admin-solicitacoes__avatar--destino" aria-hidden="true">
+            <Icone tamanho={16}>
+              <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" />
+              <circle cx="12" cy="9.5" r="2.5" />
+            </Icone>
+          </span>
+          <span>
+            {row.destino}
+            {row.pacoteNome && <span className="admin-solicitacoes__pacote">Pacote: {row.pacoteNome}</span>}
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: 'dataIda',
+      label: 'Ida',
+      render: (row) => (
+        <span className="admin-solicitacoes__numero">
+          <Icone>
+            <rect x="3.5" y="5" width="17" height="15" rx="3" />
+            <path d="M3.5 10h17M8 3v4M16 3v4" />
+          </Icone>
+          {formatDateShort(row.dataIda)}
         </span>
       ),
     },
-    { key: 'dataIda', label: 'Ida', render: (row) => formatDateShort(row.dataIda) },
     {
       key: 'diasEmAberto',
       label: 'Em aberto',
@@ -74,6 +138,10 @@ function criarColunas({ atualizandoId, aoPedirAnalise, aoPedirCancelamento }) {
                 disabled={ocupado}
                 onClick={() => aoPedirAnalise(row)}
               >
+                <Icone>
+                  <circle cx="12" cy="12" r="8.5" />
+                  <path d="M12 7.5V12l3 2" />
+                </Icone>
                 Em análise
               </button>
             )}
@@ -82,6 +150,9 @@ function criarColunas({ atualizandoId, aoPedirAnalise, aoPedirCancelamento }) {
                 className="admin-solicitacoes__action admin-solicitacoes__action--success"
                 to={`/admin/reservas/nova?solicitacaoId=${row.id}`}
               >
+                <Icone>
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </Icone>
                 Confirmar e cadastrar viagem
               </Link>
             )}
@@ -91,6 +162,9 @@ function criarColunas({ atualizandoId, aoPedirAnalise, aoPedirCancelamento }) {
               disabled={ocupado}
               onClick={() => aoPedirCancelamento(row)}
             >
+              <Icone>
+                <path d="M6 6l12 12M18 6L6 18" />
+              </Icone>
               Cancelar
             </button>
           </div>

@@ -26,6 +26,7 @@ import {
   StatusAoVivo,
   TabelaEsqueleto,
 } from '../../components/Cliente/Painel/Painel'
+import { Acoes, BotaoAcao, CelulaAvatar, CelulaIcone, Subtexto } from '../../components/Cliente/ListaCelulas/ListaCelulas'
 import { diasAte } from '../../utils/data'
 import './Area.css'
 
@@ -113,38 +114,79 @@ function validar(form) {
   return erros
 }
 
-const SOLICITACOES_COLUNAS = [
-  {
-    key: 'destino',
-    label: 'Destino',
-    render: (row) => (
-      <span className="area__destino">
-        {row.destino}
-        {row.pacoteNome && <span className="area__pacote">Pacote: {row.pacoteNome}</span>}
-      </span>
-    ),
-  },
-  { key: 'dataIda', label: 'Ida', render: (row) => formatarData(row.dataIda) },
-  { key: 'dataVolta', label: 'Volta', render: (row) => formatarData(row.dataVolta) },
-  { key: 'numPassageiros', label: 'Passageiros', align: 'right' },
-  { key: 'id', label: 'Protocolo', render: (row) => `#${row.id}` },
-  {
-    key: 'observacoes',
-    label: 'Observações',
-    render: (row) => (row.observacoes ? <span className="area__obs">{row.observacoes}</span> : '—'),
-  },
-  {
-    key: 'status',
-    label: 'Situação',
-    align: 'right',
-    render: (row) => (
-      <Badge tone={row.status.toLowerCase()}>
-        {solicitacaoAberta(row.status) && <i className="painel__pulse" aria-hidden="true" />}
-        {STATUS_LABEL[row.status] ?? row.status}
-      </Badge>
-    ),
-  },
-]
+/**
+ * Colunas da lista, na mesma ordem e com o mesmo visual da lista de solicitações do admin
+ * (Nº, Destino, datas, Situação e Ações por último). As ações dependem de estado da página,
+ * por isso é uma função.
+ */
+function criarColunas({ recentes, aoEditar, aoExcluir }) {
+  return [
+    {
+      key: 'id',
+      label: 'Nº',
+      render: (row) => <CelulaIcone icone="documento">{row.id}</CelulaIcone>,
+    },
+    {
+      key: 'destino',
+      label: 'Destino',
+      render: (row) => (
+        <CelulaAvatar icone="pin" tom="verde">
+          {row.destino}
+          {recentes.has(row.id) && <span className="painel__updated">Atualizada agora</span>}
+          {row.pacoteNome && <Subtexto>Pacote: {row.pacoteNome}</Subtexto>}
+        </CelulaAvatar>
+      ),
+    },
+    {
+      key: 'dataIda',
+      label: 'Ida',
+      render: (row) => <CelulaIcone icone="calendario">{formatarData(row.dataIda)}</CelulaIcone>,
+    },
+    {
+      key: 'dataVolta',
+      label: 'Volta',
+      render: (row) => <CelulaIcone icone="calendario">{formatarData(row.dataVolta)}</CelulaIcone>,
+    },
+    {
+      key: 'numPassageiros',
+      label: 'Passageiros',
+      render: (row) => <CelulaIcone icone="pessoas">{row.numPassageiros}</CelulaIcone>,
+    },
+    {
+      key: 'observacoes',
+      label: 'Observações',
+      render: (row) => (row.observacoes ? <span className="area__obs">{row.observacoes}</span> : '—'),
+    },
+    {
+      key: 'status',
+      label: 'Situação',
+      render: (row) => (
+        <Badge tone={row.status.toLowerCase()}>
+          {solicitacaoAberta(row.status) && <i className="painel__pulse" aria-hidden="true" />}
+          {STATUS_LABEL[row.status] ?? row.status}
+        </Badge>
+      ),
+    },
+    {
+      key: 'acoes',
+      label: 'Ações',
+      align: 'right',
+      render: (row) => {
+        if (!solicitacaoAberta(row.status)) return <span title={MOTIVO_BLOQUEIO}>Encerrada</span>
+        return (
+          <Acoes>
+            <BotaoAcao icone="lapis" title="Editar esta solicitação" onClick={() => aoEditar(row)}>
+              Editar
+            </BotaoAcao>
+            <BotaoAcao icone="lixeira" tom="perigo" title="Excluir esta solicitação" onClick={() => aoExcluir(row)}>
+              Excluir
+            </BotaoAcao>
+          </Acoes>
+        )
+      },
+    },
+  ]
+}
 
 function Area() {
   const navigate = useNavigate()
@@ -423,46 +465,7 @@ function Area() {
   const alternarFiltro = (status) => setFiltro((atual) => (atual === status ? null : status))
   const atualizarAgora = () => atualizarRef.current?.({ manual: true })
 
-  const colunas = [
-    {
-      ...SOLICITACOES_COLUNAS[0],
-      render: (row) => (
-        <span className="area__destino">
-          {row.destino}
-          {recentes.has(row.id) && <span className="painel__updated">Atualizada agora</span>}
-          {row.pacoteNome && <span className="area__pacote">Pacote: {row.pacoteNome}</span>}
-        </span>
-      ),
-    },
-    ...SOLICITACOES_COLUNAS.slice(1),
-    {
-      key: 'acoes',
-      label: 'Ações',
-      align: 'right',
-      render: (row) => (
-        <div className="area__row-actions">
-          <button
-            type="button"
-            className="area__action"
-            disabled={!solicitacaoAberta(row.status)}
-            title={solicitacaoAberta(row.status) ? 'Editar esta solicitação' : MOTIVO_BLOQUEIO}
-            onClick={() => abrirEditar(row)}
-          >
-            Editar
-          </button>
-          <button
-            type="button"
-            className="area__action area__action--danger"
-            disabled={!solicitacaoAberta(row.status)}
-            title={solicitacaoAberta(row.status) ? 'Excluir esta solicitação' : MOTIVO_BLOQUEIO}
-            onClick={() => abrirExcluir(row)}
-          >
-            Excluir
-          </button>
-        </div>
-      ),
-    },
-  ]
+  const colunas = criarColunas({ recentes, aoEditar: abrirEditar, aoExcluir: abrirExcluir })
 
   return (
     <ClienteLayout
@@ -557,7 +560,7 @@ function Area() {
 
         <ChartCard
           title="Solicitações de reserva"
-          subtitle={filtro ? `${linhasVisiveis.length} de ${totais.total} registro(s)` : `${totais.total} registro(s)`}
+          subtitle={`${linhasVisiveis.length} solicitação(ões) na lista`}
           legend={
             <StatusAoVivo
               ultimaAtualizacao={ultimaAtualizacao}

@@ -15,6 +15,59 @@ import './AdminViagens.css'
 
 const MODAL_LABEL = Object.fromEntries(MODALIDADES.map((m) => [m.value, m.label]))
 
+/** Ícone de traço (24x24) usado na tabela. */
+function Icone({ tamanho = 14, children }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={tamanho}
+      height={tamanho}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  )
+}
+
+const ICONE_CALENDARIO = (
+  <>
+    <rect x="3.5" y="5" width="17" height="15" rx="3" />
+    <path d="M3.5 10h17M8 3v4M16 3v4" />
+  </>
+)
+
+/** Avião para modal aéreo, ônibus para rodoviário e uma rota genérica para os demais. */
+function IconeModal({ modal, tamanho = 16 }) {
+  const chave = String(modal ?? '').toUpperCase()
+  if (chave.startsWith('AER')) {
+    return (
+      <Icone tamanho={tamanho}>
+        <path d="M21 4L3 11l7 2.5L12.5 21 21 4zM10 13.5L21 4" />
+      </Icone>
+    )
+  }
+  if (chave.startsWith('ROD')) {
+    return (
+      <Icone tamanho={tamanho}>
+        <rect x="5" y="4" width="14" height="13" rx="3" />
+        <path d="M5 11h14M8 20v-3M16 20v-3M8.5 14h.01M15.5 14h.01" />
+      </Icone>
+    )
+  }
+  return (
+    <Icone tamanho={tamanho}>
+      <circle cx="6" cy="18" r="2" />
+      <circle cx="18" cy="6" r="2" />
+      <path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6" />
+    </Icone>
+  )
+}
+
 /** Formata uma data ISO ("YYYY-MM-DD") como "dd/mm/aaaa". */
 function formatarData(iso) {
   if (!iso) return '—'
@@ -120,18 +173,97 @@ function AdminViagens() {
 
   const colunasViagens = useMemo(
     () => [
-      { key: 'id', label: 'Nº', render: (row) => `#${row.id}` },
-      { key: 'cliente', label: 'Cliente', render: (row) => nomePorClienteId[row.clienteId] ?? `Cliente #${row.clienteId}` },
-      { key: 'destino', label: 'Destino' },
-      { key: 'dataIda', label: 'Ida', render: (row) => formatarData(row.dataIda) },
-      { key: 'dataVolta', label: 'Volta', render: (row) => formatarData(row.dataVolta) },
+      {
+        key: 'id',
+        label: 'Nº',
+        render: (row) => (
+          <span className="admin-viagens__info">
+            <Icone>
+              <path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6" />
+            </Icone>
+            {row.id}
+          </span>
+        ),
+      },
+      {
+        key: 'cliente',
+        label: 'Cliente',
+        render: (row) => (
+          <div className="admin-viagens__celula">
+            <span className="admin-viagens__avatar" aria-hidden="true">
+              <Icone tamanho={16}>
+                <circle cx="12" cy="8" r="3.5" />
+                <path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" />
+              </Icone>
+            </span>
+            <strong>{nomePorClienteId[row.clienteId] ?? `Cliente #${row.clienteId}`}</strong>
+          </div>
+        ),
+      },
+      {
+        key: 'destino',
+        label: 'Destino',
+        render: (row) => (
+          <div className="admin-viagens__celula">
+            <span className="admin-viagens__avatar" aria-hidden="true">
+              <IconeModal modal={row.modalTransporte} />
+            </span>
+            <strong>{row.destino}</strong>
+          </div>
+        ),
+      },
+      {
+        key: 'dataIda',
+        label: 'Ida',
+        render: (row) => (
+          <span className="admin-viagens__info">
+            <Icone>{ICONE_CALENDARIO}</Icone>
+            {formatarData(row.dataIda)}
+          </span>
+        ),
+      },
+      {
+        key: 'dataVolta',
+        label: 'Volta',
+        render: (row) => (
+          <span className="admin-viagens__info">
+            <Icone>{ICONE_CALENDARIO}</Icone>
+            {formatarData(row.dataVolta)}
+          </span>
+        ),
+      },
       {
         key: 'modalTransporte',
         label: 'Modal',
         render: (row) => <Badge tone="neutral">{MODAL_LABEL[row.modalTransporte] ?? row.modalTransporte}</Badge>,
       },
-      { key: 'companhia', label: 'Companhia' },
-      { key: 'fornecedorNome', label: 'Fornecedor' },
+      {
+        key: 'companhia',
+        label: 'Companhia',
+        render: (row) => (
+          <span className="admin-viagens__info">
+            <Icone>
+              <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h13A1.5 1.5 0 0 1 20 8.5V10a2 2 0 0 0 0 4v1.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 15.5V14a2 2 0 0 0 0-4V8.5zM14 7v10" />
+            </Icone>
+            {row.companhia || '—'}
+          </span>
+        ),
+      },
+      {
+        key: 'fornecedorNome',
+        label: 'Fornecedor',
+        render: (row) =>
+          row.fornecedorNome ? (
+            <span className="admin-viagens__info">
+              <Icone>
+                <path d="M4 9l1.5-4.5h13L20 9M4 9v10h16V9M4 9h16M9.5 19v-5h5v5" />
+              </Icone>
+              {row.fornecedorNome}
+            </span>
+          ) : (
+            '—'
+          ),
+      },
       { key: 'valor', label: 'Valor', align: 'right', render: (row) => formatCurrencyCents(row.valor) },
       {
         key: 'status',
@@ -153,6 +285,9 @@ function AdminViagens() {
           ) : (
             <div className="admin-viagens__row-actions">
               <button type="button" className="admin-viagens__row-action" onClick={() => abrirEditar(row)}>
+                <Icone>
+                  <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+                </Icone>
                 Atualizar
               </button>
               <button
@@ -160,6 +295,9 @@ function AdminViagens() {
                 className="admin-viagens__row-action admin-viagens__row-action--danger"
                 onClick={() => abrirExcluir(row)}
               >
+                <Icone>
+                  <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+                </Icone>
                 Excluir
               </button>
             </div>
@@ -175,7 +313,10 @@ function AdminViagens() {
       title="Ver viagens"
       subtitle="Consulte, atualize ou exclua as viagens registradas na C3T Viagens."
       actions={
-        <Link to="/admin/reservas/nova" className="btn btn--primary cliente__btn">
+        <Link to="/admin/reservas/nova" className="btn btn--primary cliente__btn admin-viagens__btn-icone">
+          <Icone tamanho={16}>
+            <path d="M12 5v14M5 12h14" />
+          </Icone>
           Cadastrar viagem
         </Link>
       }

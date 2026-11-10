@@ -26,21 +26,6 @@
   transform: scale(1.15);
 }
 
-/* Células da tabela de solicitações. */
-.area__destino {
-  font-weight: 600;
-  color: var(--color-navy-900);
-}
-
-/* Solicitações feitas a partir de um pacote pronto mostram o nome do pacote sob o destino. */
-.area__pacote {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--color-blue-700);
-}
-
 /* Observações podem ser longas: quebram linha dentro da célula
    (a tabela já rola na horizontal em telas estreitas). */
 .area__obs {
@@ -52,39 +37,7 @@
   color: var(--color-slate);
 }
 
-/* ---------- Ações por linha (Editar / Excluir) ---------- */
-
-.area__row-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.area__action {
-  padding: 6px 12px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--color-blue-700);
-  background: var(--color-blue-100);
-  border-radius: 999px;
-  white-space: nowrap;
-  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
-}
-
-.area__action:hover {
-  background: var(--color-navy-900);
-  color: var(--color-white);
-}
-
-.area__action--danger {
-  color: var(--chart-negative);
-  background: #fbe5e3;
-}
-
-.area__action--danger:hover {
-  background: var(--chart-negative);
-  color: var(--color-white);
-}
+/* As células e as ações por linha usam components/Cliente/ListaCelulas (mesmo visual do admin). */
 
 .area__btn-danger {
   background: var(--chart-negative);
