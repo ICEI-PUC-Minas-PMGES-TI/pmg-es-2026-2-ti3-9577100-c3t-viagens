@@ -15,6 +15,7 @@ import AdminClientes from '../pages/AdminClientes/AdminClientes'
 import AdminUsuarios from '../pages/AdminUsuarios/AdminUsuarios'
 import AdminReservaNova from '../pages/AdminReservaNova/AdminReservaNova'
 import AdminViagens from '../pages/AdminViagens/AdminViagens'
+import AdminComissao from '../pages/AdminComissao/AdminComissao'
 import AdminSolicitacoes from '../pages/AdminSolicitacoes/AdminSolicitacoes'
 import AdminVouchers from '../pages/AdminVouchers/AdminVouchers'
 import AdminDestinos from '../pages/AdminDestinos/AdminDestinos'
@@ -112,6 +113,14 @@ function AppRoutes() {
         element={
           <RotaAdminProtegida>
             <AdminViagens />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/admin/reservas/viagens/:viagemId/comissao"
+        element={
+          <RotaAdminProtegida>
+            <AdminComissao />
           </RotaAdminProtegida>
         }
       />
