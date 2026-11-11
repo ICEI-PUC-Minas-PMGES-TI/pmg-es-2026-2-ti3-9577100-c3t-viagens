@@ -1,5 +1,6 @@
 package backend.backend.service;
 
+import backend.backend.dto.ClienteInternoRequestDTO;
 import backend.backend.dto.ClienteRequestDTO;
 import backend.backend.dto.ClienteUpdateDTO;
 import backend.backend.exception.RecursoNaoEncontradoException;
@@ -8,14 +9,13 @@ import backend.backend.model.Cliente;
 import backend.backend.repository.ClienteRepository;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-/**
- * Regras de negocio do cadastro de cliente (CRUD).
- */
 @Service
 public class ClienteService {
 
@@ -23,7 +23,9 @@ public class ClienteService {
     private static final int TAMANHO_MAX_EMAIL = 150;
     private static final int TAMANHO_MIN_SENHA = 6;
     private static final int TAMANHO_MAX_PREFERENCIAS = 500;
+    private static final int TAMANHO_MAX_TELEFONE = 20;
     private static final int TAMANHO_CPF = 11;
+    private static final String MSG_EMAIL_DUPLICADO = "Já existe um cliente cadastrado com este e-mail.";
     private static final String MSG_DOCUMENTO_DUPLICADO =
             "Já existe um cliente cadastrado com este CPF. Abra o cadastro existente.";
     private static final Pattern EMAIL_REGEX = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
@@ -45,24 +47,45 @@ public class ClienteService {
         validarEmail(dto.email());
         validarSenha(dto.senha());
         validarPreferencias(dto.preferencias());
+        validarTelefone(dto.telefone());
 
-        String emailNormalizado = dto.email().trim().toLowerCase();
-        if (emailJaExiste(emailNormalizado)) {
-            throw new ValidacaoException("email", "Já existe um cliente cadastrado com este e-mail.");
+        return registrar(dto.nome(), dto.email(), dto.telefone(), dto.documento(), dto.preferencias(),
+                () -> passwordEncoder.encode(dto.senha()));
+    }
+
+    public Cliente cadastrarInterno(ClienteInternoRequestDTO dto) {
+        if (dto == null) {
+            throw new ValidacaoException(null, "Nenhum dado foi enviado.");
         }
 
-        String documento = normalizarDocumento(dto.documento());
+        validarNome(dto.nome());
+        validarEmail(dto.email());
+        validarPreferencias(dto.preferencias());
+        validarTelefone(dto.telefone());
+
+        return registrar(dto.nome(), dto.email(), dto.telefone(), dto.documento(), dto.preferencias(),
+                () -> passwordEncoder.encode(UUID.randomUUID().toString()));
+    }
+
+    private Cliente registrar(String nome, String email, String telefone, String documentoInformado,
+            String preferencias, Supplier<String> senhaHash) {
+        String emailNormalizado = email.trim().toLowerCase();
+        if (emailJaExiste(emailNormalizado)) {
+            throw new ValidacaoException("email", MSG_EMAIL_DUPLICADO);
+        }
+
+        String documento = normalizarDocumento(documentoInformado);
         if (documento != null && clienteRepository.existsByDocumento(documento)) {
             throw new ValidacaoException("documento", MSG_DOCUMENTO_DUPLICADO);
         }
 
         Cliente cliente = new Cliente();
-        cliente.setNome(dto.nome().trim());
+        cliente.setNome(nome.trim());
         cliente.setEmail(emailNormalizado);
-        cliente.setSenhaHash(passwordEncoder.encode(dto.senha()));
-        cliente.setTelefone(normalizarTelefone(dto.telefone()));
+        cliente.setSenhaHash(senhaHash.get());
+        cliente.setTelefone(normalizarTelefone(telefone));
         cliente.setDocumento(documento);
-        cliente.setPreferencias(normalizarPreferencias(dto.preferencias()));
+        cliente.setPreferencias(normalizarPreferencias(preferencias));
         cliente.setDataCadastro(LocalDateTime.now());
 
         return salvar(cliente);
@@ -97,11 +120,12 @@ public class ClienteService {
         validarNome(dto.nome());
         validarEmail(dto.email());
         validarPreferencias(dto.preferencias());
+        validarTelefone(dto.telefone());
 
         String emailNormalizado = dto.email().trim().toLowerCase();
         boolean emailAlterado = !emailNormalizado.equalsIgnoreCase(cliente.getEmail());
         if (emailAlterado && emailJaExiste(emailNormalizado)) {
-            throw new ValidacaoException("email", "Já existe um cliente cadastrado com este e-mail.");
+            throw new ValidacaoException("email", MSG_EMAIL_DUPLICADO);
         }
 
         // So checa duplicidade se o documento mudou (igual ao e-mail acima).
@@ -114,7 +138,9 @@ public class ClienteService {
         cliente.setNome(dto.nome().trim());
         cliente.setEmail(emailNormalizado);
         cliente.setTelefone(normalizarTelefone(dto.telefone()));
-        cliente.setDocumento(documento);
+        if (documento != null) {
+            cliente.setDocumento(documento);
+        }
         cliente.setPreferencias(normalizarPreferencias(dto.preferencias()));
 
         if (dto.senha() != null && !dto.senha().isBlank()) {
@@ -169,7 +195,18 @@ public class ClienteService {
         try {
             return clienteRepository.saveAndFlush(cliente);
         } catch (DataIntegrityViolationException e) {
+            String causa = String.valueOf(e.getMostSpecificCause().getMessage()).toLowerCase();
+            if (causa.contains("email")) {
+                throw new ValidacaoException("email", MSG_EMAIL_DUPLICADO);
+            }
             throw new ValidacaoException("documento", MSG_DOCUMENTO_DUPLICADO);
+        }
+    }
+
+    private void validarTelefone(String telefone) {
+        if (telefone != null && telefone.trim().length() > TAMANHO_MAX_TELEFONE) {
+            throw new ValidacaoException("telefone",
+                    "O telefone deve ter no máximo " + TAMANHO_MAX_TELEFONE + " caracteres.");
         }
     }
 

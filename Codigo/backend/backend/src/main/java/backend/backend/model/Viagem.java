@@ -22,11 +22,9 @@ import java.time.LocalDateTime;
  * O vinculo com o cliente e feito por FK simples (clienteId), sem import
  * direto da entidade Cliente, seguindo o mesmo padrao de SolicitacaoReserva.
  *
- * O fornecedor/consolidadora ainda e um campo livre (fornecedorNome) porque o
- * modulo de cadastro de Fornecedores (UC13) e o calculo automatico de
- * comissao (UC09) ainda nao existem no backend. Quando o UC13 existir, o vinculo
- * por id entra como uma nova coluna fornecedor_id (anulavel), mantendo
- * fornecedorNome para nao quebrar as viagens ja gravadas.
+ * O fornecedor/consolidadora pode ser vinculado por id (fornecedorId, anulavel). O
+ * fornecedorNome guarda o nome do fornecedor no momento do cadastro, ou o texto livre
+ * informado quando nao ha vinculo, e continua preenchido nas viagens antigas.
  */
 @Entity
 @Table(name = "viagem")
@@ -54,6 +52,9 @@ public class Viagem {
 
     @Column(nullable = false, length = 120)
     private String companhia;
+
+    @Column(name = "fornecedor_id")
+    private Long fornecedorId;
 
     @Column(name = "fornecedor_nome", nullable = false, length = 150)
     private String fornecedorNome;
@@ -127,6 +128,14 @@ public class Viagem {
 
     public void setCompanhia(String companhia) {
         this.companhia = companhia;
+    }
+
+    public Long getFornecedorId() {
+        return fornecedorId;
+    }
+
+    public void setFornecedorId(Long fornecedorId) {
+        this.fornecedorId = fornecedorId;
     }
 
     public String getFornecedorNome() {

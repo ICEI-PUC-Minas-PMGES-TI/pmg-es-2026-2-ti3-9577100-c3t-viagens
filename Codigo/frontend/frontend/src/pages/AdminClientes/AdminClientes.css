@@ -30,7 +30,45 @@
   gap: 8px;
 }
 
+.admin-clientes__nome {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-clientes__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+}
+
+.admin-clientes__info {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-clientes__info svg {
+  flex-shrink: 0;
+  color: var(--color-slate);
+}
+
+.admin-clientes__btn-icone {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .admin-clientes__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 12px;
   font-size: 12.5px;
   font-weight: 600;
@@ -71,31 +109,260 @@
   }
 }
 
-.admin-clientes__historico {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--color-line);
-}
-
-.admin-clientes__historico h4 {
-  margin: 0 0 8px;
-  font-size: 15px;
-  color: var(--color-ink);
-}
-
-.admin-clientes__historico h5 {
-  margin: 14px 0 6px;
-  font-size: 13px;
-  color: var(--color-slate);
-}
-
 .admin-clientes__historico-vazio {
   margin: 0;
   font-size: 13px;
   color: var(--color-slate);
 }
 
-.admin-clientes__historico-lista {
+.admin-clientes__ajuda {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-slate);
+}
+
+.admin-clientes__aviso {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  font-size: 14px;
+  color: #14532d;
+  background: #e8f5ec;
+  border: 1px solid rgba(22, 101, 52, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- Ficha do cliente (modal "Ver") ---------- */
+
+.admin-clientes__ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Banner: ocupa a largura toda do corpo do modal (cancela o padding de 22px do .admin-modal__body). */
+.admin-clientes__ficha-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: -22px -22px 0;
+  padding: 24px 22px 50px;
+  color: var(--color-white);
+  background: linear-gradient(135deg, var(--color-navy-900), var(--color-blue-600));
+  overflow: hidden;
+}
+
+.admin-clientes__ficha-hero::before,
+.admin-clientes__ficha-hero::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+.admin-clientes__ficha-hero::before {
+  top: -70px;
+  right: -40px;
+  width: 200px;
+  height: 200px;
+}
+
+.admin-clientes__ficha-hero::after {
+  right: 110px;
+  bottom: -90px;
+  width: 150px;
+  height: 150px;
+}
+
+.admin-clientes__ficha-avatar {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  font-family: var(--font-serif);
+  font-size: 23px;
+  font-weight: 560;
+  letter-spacing: 0.02em;
+  color: var(--color-navy-900);
+  background: var(--color-white);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.28);
+}
+
+.admin-clientes__ficha-id {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.admin-clientes__ficha-id h4 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(21px, 3.4vw, 26px);
+  font-weight: 560;
+  line-height: 1.12;
+  color: var(--color-white);
+  overflow-wrap: anywhere;
+}
+
+.admin-clientes__ficha-id span {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* Cartões de resumo: sobem um pouco sobre o banner. */
+.admin-clientes__ficha-resumo {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: -44px 4px 0;
+}
+
+.admin-clientes__ficha-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 14px;
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+}
+
+.admin-clientes__ficha-stat-icone {
+  display: inline-flex;
+  margin-bottom: 4px;
+  color: var(--color-blue-600);
+}
+
+.admin-clientes__ficha-stat strong {
+  max-width: 100%;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 560;
+  line-height: 1.2;
+  color: var(--color-navy-900);
+  overflow-wrap: anywhere;
+}
+
+.admin-clientes__ficha-stat strong.is-carregando {
+  width: 56%;
+  background: linear-gradient(100deg, var(--admin-bg) 30%, #e4eaf0 50%, var(--admin-bg) 70%);
+  background-size: 220% 100%;
+  border-radius: 6px;
+  animation: admin-clientes-brilho 1.4s linear infinite;
+}
+
+.admin-clientes__ficha-stat > span:last-child {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-slate);
+}
+
+/* Contatos e dados cadastrais. */
+.admin-clientes__ficha-contatos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.admin-clientes__ficha-contato {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--admin-bg);
+  border-radius: 10px;
+}
+
+.admin-clientes__ficha-contato > div {
+  min-width: 0;
+}
+
+.admin-clientes__ficha-contato dt,
+.admin-clientes__ficha-rotulo {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-slate);
+}
+
+.admin-clientes__ficha-contato dd {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.admin-clientes__ficha-contato a {
+  color: var(--color-blue-700);
+  text-decoration: none;
+}
+
+.admin-clientes__ficha-contato a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Preferências: texto livre do cliente, em destaque com a barra lateral azul. */
+.admin-clientes__ficha-prefs {
+  padding: 12px 16px;
+  background: var(--color-blue-100);
+  border-left: 3px solid var(--color-blue-600);
+  border-radius: 0 10px 10px 0;
+}
+
+.admin-clientes__ficha-prefs p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-ink);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Histórico em abas (as abas usam o .admin-toggle do painel). */
+.admin-clientes__ficha-historico {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-line);
+}
+
+.admin-clientes__ficha-historico-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.admin-clientes__ficha-historico-head h5 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--color-navy-900);
+}
+
+.admin-clientes__ficha-lista {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -104,14 +371,147 @@
   list-style: none;
 }
 
-.admin-clientes__historico-lista li {
+.admin-clientes__ficha-item {
   display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease);
+  animation: admin-clientes-entra 0.4s var(--ease) both;
+}
+
+.admin-clientes__ficha-item:hover {
+  background: var(--admin-bg);
+  border-color: rgba(11, 37, 69, 0.28);
+}
+
+.admin-clientes__ficha-item-icone {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+  border-radius: 50%;
+}
+
+.admin-clientes__ficha-item-icone--verde {
+  color: var(--chart-positive);
+  background: #e1f3e7;
+}
+
+.admin-clientes__ficha-item-texto {
+  display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 2px;
-  font-size: 13px;
+  min-width: 0;
+}
+
+.admin-clientes__ficha-item-texto strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.admin-clientes__ficha-item-texto > span {
+  font-size: 12.5px;
   color: var(--color-slate);
 }
 
-.admin-clientes__historico-lista strong {
-  color: var(--color-ink);
+.admin-clientes__ficha-item-valor {
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--color-navy-900);
+  white-space: nowrap;
+}
+
+/* Viagem cancelada continua no histórico, mas esmaecida e com o valor riscado. */
+.admin-clientes__ficha-item.is-cancelada .admin-clientes__ficha-item-icone {
+  color: var(--color-slate);
+  background: var(--admin-bg);
+}
+
+.admin-clientes__ficha-item.is-cancelada .admin-clientes__ficha-item-valor {
+  font-weight: 500;
+  color: var(--color-slate);
+  text-decoration: line-through;
+}
+
+.admin-clientes__ficha-item.is-esqueleto {
+  height: 56px;
+  background: linear-gradient(100deg, var(--admin-bg) 30%, #e4eaf0 50%, var(--admin-bg) 70%);
+  background-size: 220% 100%;
+  border-color: transparent;
+  animation: admin-clientes-brilho 1.4s linear infinite;
+}
+
+.admin-clientes__ficha-vazio {
+  margin: 0;
+  padding: 22px 12px;
+  font-size: 13.5px;
+  text-align: center;
+  color: var(--color-slate);
+  background: var(--admin-bg);
+  border-radius: 10px;
+}
+
+@keyframes admin-clientes-brilho {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+@keyframes admin-clientes-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-clientes__ficha-contatos {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-clientes__ficha-resumo {
+    margin-inline: 0;
+  }
+
+  .admin-clientes__ficha-stat {
+    padding: 10px 10px;
+  }
+
+  .admin-clientes__ficha-stat strong {
+    font-size: 15px;
+  }
+
+  .admin-clientes__ficha-item {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-clientes__ficha-item,
+  .admin-clientes__ficha-item.is-esqueleto,
+  .admin-clientes__ficha-stat strong.is-carregando {
+    animation: none;
+  }
 }

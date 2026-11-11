@@ -67,6 +67,21 @@ function IconUserPlus() {
   )
 }
 
+function IconBell() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path
+        d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 function IconUser() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -112,6 +127,21 @@ function IconPlane() {
   )
 }
 
+function IconPackage() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path
+        d="M12 3.5 20 7.8v8.4L12 20.5 4 16.2V7.8L12 3.5Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="M4 7.8 12 12l8-4.2M12 12v8.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 function IconGlobe() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -128,7 +158,9 @@ const NAV_CLIENTE = [
   { key: 'solicitacoes', label: 'Minhas solicitações', to: '/area', icon: <IconList /> },
   { key: 'viagens', label: 'Minhas viagens', to: '/area/viagens', icon: <IconPlane /> },
   { key: 'vouchers', label: 'Meus vouchers', to: '/area/vouchers', icon: <IconTicket /> },
+  { key: 'alertas', label: 'Alertas de preço', to: '/area/alertas', icon: <IconBell /> },
   { key: 'perfil', label: 'Meu perfil', to: '/area/perfil', icon: <IconUser /> },
+  { key: 'pacotes', label: 'Pacotes de viagem', to: '/area/pacotes', icon: <IconPackage /> },
   { key: 'reserva', label: 'Solicitar reserva', to: '/reserva', icon: <IconSuitcase /> },
   { key: 'destinos', label: 'Destinos', to: '/destinos', icon: <IconGlobe /> },
   { key: 'site', label: 'Voltar ao site', to: '/', icon: <IconHome /> },
@@ -217,7 +249,7 @@ function ClienteSidebarContent({ navItems, activeKey, tagText, inicial, nome, pa
  * com botão de menu que abre um drawer com overlay.
  *
  * Diferente do admin, todos os itens de navegação têm rota implementada.
- * `activeKey` indica o item de menu da página atual ('solicitacoes', 'viagens', 'vouchers', 'perfil', 'reserva' ou 'destinos').
+ * `activeKey` indica o item de menu da página atual ('solicitacoes', 'viagens', 'vouchers', 'perfil', 'pacotes', 'reserva' ou 'destinos').
  */
 function ClienteLayout({ nome, activeKey = 'solicitacoes', eyebrow, title, subtitle, actions, children }) {
   const autenticado = estaAutenticado()

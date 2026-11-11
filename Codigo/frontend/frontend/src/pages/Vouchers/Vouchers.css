@@ -16,24 +16,15 @@
   white-space: nowrap;
 }
 
-.vouchers__destino {
-  font-weight: 600;
-  color: var(--color-navy-900);
-}
-
-.vouchers__acao {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-
 .vouchers__enviado {
   font-size: 11.5px;
   color: var(--color-slate);
 }
 
-.vouchers__indisponivel {
+/* Selo de situação com a data de envio por e-mail logo abaixo. */
+.vouchers__situacao {
   display: inline-flex;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
 }

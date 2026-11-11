@@ -42,6 +42,21 @@ public class SolicitacaoReservaService {
     }
 
     public SolicitacaoReserva criarSolicitacao(SolicitacaoReservaRequestDTO dto) {
+        return criar(dto, null, null, null);
+    }
+
+    /**
+     * Mesma triagem do formulario publico, mas vinculada a um pacote pronto. Guarda o nome e o
+     * preco por pessoa do pacote como estavam no pedido, para uma edicao ou exclusao posterior do
+     * pacote nao alterar o que o cliente solicitou. As regras de validacao sao as da triagem.
+     */
+    public SolicitacaoReserva criarSolicitacaoDePacote(SolicitacaoReservaRequestDTO dto, Long pacoteId,
+            String pacoteNome, BigDecimal valorPorPessoa) {
+        return criar(dto, pacoteId, pacoteNome, valorPorPessoa);
+    }
+
+    private SolicitacaoReserva criar(SolicitacaoReservaRequestDTO dto, Long pacoteId, String pacoteNome,
+            BigDecimal valorPorPessoa) {
         validar(dto);
         if (dto.clienteId() != null) {
             clienteService.buscarPorId(dto.clienteId());
@@ -56,6 +71,9 @@ public class SolicitacaoReservaService {
         solicitacao.setObservacoes(normalizarObservacoes(dto.observacoes()));
         solicitacao.setStatus(StatusSolicitacao.PENDENTE);
         solicitacao.setCriadaEm(LocalDateTime.now());
+        solicitacao.setPacoteId(pacoteId);
+        solicitacao.setPacoteNome(pacoteNome);
+        solicitacao.setPacoteValorPessoa(valorPorPessoa);
 
         return solicitacaoReservaRepository.save(solicitacao);
     }

@@ -6,7 +6,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import backend.backend.enums.StatusViagem;
 import backend.backend.exception.RecursoNaoEncontradoException;
 import backend.backend.exception.ValidacaoException;
+import backend.backend.model.Fornecedor;
 import backend.backend.model.Viagem;
+import backend.backend.repository.FornecedorRepository;
 import backend.backend.repository.ViagemRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -23,8 +25,8 @@ import org.springframework.stereotype.Service;
  * Regras de negocio do cadastro de viagem/reserva feito pelo Atendente
  * (UC03 - Cadastrar Viagem/Reserva), incluindo consulta, edicao e cancelamento.
  *
- * O calculo automatico de comissao (UC09) depende de modulos que ainda nao existem
- * (Fornecedores e Financeiro) e nao e feito aqui. A emissao de voucher (UC06) e automatica:
+ * O calculo automatico de comissao (UC09) ainda nao existe e nao e feito aqui. O fornecedor
+ * pode ser vinculado por id (UC13) ou informado como texto livre. A emissao de voucher (UC06) e automatica:
  * o evento ViagemCadastradaEvent dispara a emissao depois do commit, quando ha transacao.
  * Falha ao emitir ou enviar o voucher nao desfaz o cadastro da viagem.
  *
@@ -47,6 +49,7 @@ public class ViagemService {
 
     private final ViagemRepository viagemRepository;
     private final ClienteService clienteService;
+    private final FornecedorRepository fornecedorRepository;
     private final ApplicationEventPublisher eventos;
     private final Clock clock;
 
@@ -54,16 +57,18 @@ public class ViagemService {
     public ViagemService(
             ViagemRepository viagemRepository,
             ClienteService clienteService,
+            FornecedorRepository fornecedorRepository,
             ApplicationEventPublisher eventos) {
-        this(viagemRepository, clienteService, eventos, Clock.system(FUSO_AGENCIA));
+        this(viagemRepository, clienteService, fornecedorRepository, eventos, Clock.system(FUSO_AGENCIA));
     }
 
     // Relogio substituivel nos testes, mantendo a data comercial no fuso da agencia.
     ViagemService(ViagemRepository viagemRepository, ClienteService clienteService,
-            ApplicationEventPublisher eventos, Clock clock) {
+            FornecedorRepository fornecedorRepository, ApplicationEventPublisher eventos, Clock clock) {
         this.clock = clock.withZone(FUSO_AGENCIA);
         this.viagemRepository = viagemRepository;
         this.clienteService = clienteService;
+        this.fornecedorRepository = fornecedorRepository;
         this.eventos = eventos;
     }
 
@@ -72,10 +77,11 @@ public class ViagemService {
 
         // Garante que o cliente selecionado existe (lanca 404 caso contrario).
         clienteService.buscarPorId(dto.clienteId());
+        Fornecedor fornecedor = resolverFornecedor(dto.fornecedorId(), null);
 
         Viagem viagem = new Viagem();
         viagem.setClienteId(dto.clienteId());
-        preencher(viagem, dto);
+        preencher(viagem, dto, fornecedor);
         viagem.setStatus(StatusViagem.CONFIRMADA);
         viagem.setCriadaEm(LocalDateTime.now(clock));
 
@@ -134,11 +140,13 @@ public class ViagemService {
                 dto.modalTransporte(),
                 dto.companhia(),
                 dto.fornecedorNome(),
-                dto.valor());
+                dto.valor(),
+                dto.fornecedorId());
         boolean idaMudou = !Objects.equals(dto.dataIda(), viagem.getDataIda());
         validar(completo, idaMudou);
+        Fornecedor fornecedor = resolverFornecedor(dto.fornecedorId(), viagem.getFornecedorId());
 
-        preencher(viagem, completo);
+        preencher(viagem, completo, fornecedor);
 
         // Ponto de extensao UC06: se os dados do voucher mudarem, reemitir/atualizar o voucher aqui.
         return viagemRepository.save(viagem);
@@ -162,13 +170,36 @@ public class ViagemService {
         return viagemRepository.save(viagem);
     }
 
-    private void preencher(Viagem viagem, ViagemRequestDTO dto) {
+    private Fornecedor resolverFornecedor(Long fornecedorId, Long vinculoAtual) {
+        if (fornecedorId == null) {
+            return null;
+        }
+        Fornecedor fornecedor = fornecedorRepository.findById(fornecedorId)
+                .orElseThrow(() -> new ValidacaoException("fornecedorId", "Selecione um fornecedor válido."));
+        if (!fornecedor.isAtivo() && !fornecedorId.equals(vinculoAtual)) {
+            throw new ValidacaoException("fornecedorId", "Fornecedor inativo não pode ser vinculado a novas viagens.");
+        }
+        return fornecedor;
+    }
+
+    private void preencher(Viagem viagem, ViagemRequestDTO dto, Fornecedor fornecedor) {
         viagem.setDestino(dto.destino().trim());
         viagem.setDataIda(dto.dataIda());
         viagem.setDataVolta(dto.dataVolta());
         viagem.setModalTransporte(dto.modalTransporte());
         viagem.setCompanhia(dto.companhia().trim());
-        viagem.setFornecedorNome(dto.fornecedorNome().trim());
+        if (fornecedor == null) {
+            viagem.setFornecedorId(null);
+            viagem.setFornecedorNome(dto.fornecedorNome().trim());
+        } else {
+            boolean mesmoVinculo = fornecedor.getId().equals(viagem.getFornecedorId())
+                    && viagem.getFornecedorNome() != null
+                    && !viagem.getFornecedorNome().isBlank();
+            viagem.setFornecedorId(fornecedor.getId());
+            if (!mesmoVinculo) {
+                viagem.setFornecedorNome(fornecedor.getNome());
+            }
+        }
         viagem.setValor(dto.valor().setScale(2, RoundingMode.UNNECESSARY));
     }
 
@@ -221,12 +252,18 @@ public class ViagemService {
                     "A companhia deve ter no máximo " + TAMANHO_MAX_COMPANHIA + " caracteres.");
         }
 
-        if (dto.fornecedorNome() == null || dto.fornecedorNome().isBlank()) {
-            throw new ValidacaoException("fornecedorNome", "Informe o fornecedor/consolidadora.");
-        }
-        if (dto.fornecedorNome().trim().length() > TAMANHO_MAX_FORNECEDOR) {
-            throw new ValidacaoException("fornecedorNome",
-                    "O fornecedor deve ter no máximo " + TAMANHO_MAX_FORNECEDOR + " caracteres.");
+        if (dto.fornecedorId() != null) {
+            if (dto.fornecedorId() <= 0) {
+                throw new ValidacaoException("fornecedorId", "Selecione um fornecedor válido.");
+            }
+        } else {
+            if (dto.fornecedorNome() == null || dto.fornecedorNome().isBlank()) {
+                throw new ValidacaoException("fornecedorNome", "Informe o fornecedor/consolidadora.");
+            }
+            if (dto.fornecedorNome().trim().length() > TAMANHO_MAX_FORNECEDOR) {
+                throw new ValidacaoException("fornecedorNome",
+                        "O fornecedor deve ter no máximo " + TAMANHO_MAX_FORNECEDOR + " caracteres.");
+            }
         }
 
         if (dto.valor() == null) {

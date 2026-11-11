@@ -6,7 +6,7 @@ import './Modal.css'
  * ou pressionar Esc. Usado pela Lista de Clientes (ver/editar/excluir), mas
  * não é específico dela — pode ser reaproveitado por outras telas do Admin.
  */
-function Modal({ title, onClose, children, footer }) {
+function Modal({ title, onClose, children, footer, wide = false }) {
   useEffect(() => {
     function aoTeclar(event) {
       if (event.key === 'Escape') onClose()
@@ -18,7 +18,7 @@ function Modal({ title, onClose, children, footer }) {
   return (
     <div className="admin-modal__overlay" onClick={onClose}>
       <div
-        className="admin-modal"
+        className={`admin-modal${wide ? ' admin-modal--wide' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}

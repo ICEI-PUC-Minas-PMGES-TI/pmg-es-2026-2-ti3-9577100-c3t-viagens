@@ -1,0 +1,314 @@
+/*
+ * Modal de sucesso animado.
+ *
+ * Linha do tempo (aprox.):
+ *   0.00s  fundo escurece e o card sobe com um "pop"
+ *   0.10s  halo verde claro do selo aparece (com leve overshoot)
+ *   0.20s  contorno do círculo é desenhado
+ *   0.65s  círculo é preenchido de verde
+ *   0.75s  o "ok" branco é desenhado
+ *   1.05s  selo pulsa, dois anéis se expandem e as partículas explodem
+ *   0.45s+ título, mensagem e botão entram em sequência (fade + subida)
+ */
+
+.admin-success-modal {
+  /* --chart-positive só existe dentro do layout admin; o fallback garante o
+     verde também na área do cliente. */
+  --sm-verde: var(--chart-positive, #1c7a3e);
+  --sm-verde-claro: #e1f3e7;
+  --sm-overshoot: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ---------- Overlay e card ---------- */
+
+.admin-success-modal .admin-modal__overlay {
+  animation: admin-success-fade 0.25s ease both;
+}
+
+.admin-success-modal .admin-modal {
+  position: relative;
+  max-width: 420px;
+  animation: admin-success-pop 0.45s var(--ease) 0.05s both;
+}
+
+/* Sem barra de título: só o X discreto no canto (o título aparece no corpo). */
+.admin-success-modal .admin-modal__head {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.admin-success-modal .admin-modal__head h3 {
+  display: none;
+}
+
+.admin-success-modal .admin-modal__close {
+  border: 0;
+}
+
+.admin-success-modal .admin-modal__body {
+  padding: 40px 28px 12px;
+  background: radial-gradient(circle at 50% 0%, #e9f6ee 0%, rgba(233, 246, 238, 0) 62%);
+}
+
+.admin-success-modal .admin-modal__foot {
+  justify-content: center;
+  padding: 8px 28px 28px;
+  border-top: 0;
+  animation: admin-success-up 0.45s var(--ease) 0.75s both;
+}
+
+.admin-success__btn {
+  justify-content: center;
+  min-width: 170px;
+}
+
+/* ---------- Conteúdo ---------- */
+
+.admin-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.admin-success__titulo {
+  margin: 0 0 8px;
+  font-size: 24px;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  color: var(--color-navy-900);
+  animation: admin-success-up 0.45s var(--ease) 0.45s both;
+}
+
+.admin-success__texto {
+  max-width: 42ch;
+  color: var(--color-slate);
+  animation: admin-success-up 0.45s var(--ease) 0.6s both;
+}
+
+.admin-success__texto a {
+  font-weight: 600;
+  color: var(--color-blue-700);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---------- Selo animado ---------- */
+
+.admin-success__selo {
+  position: relative;
+  display: block;
+  width: 104px;
+  height: 104px;
+  margin-bottom: 24px;
+}
+
+/* Halo verde claro por trás do círculo. */
+.admin-success__fundo {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--sm-verde-claro);
+  box-shadow: 0 14px 30px -10px rgba(28, 122, 62, 0.5);
+  animation:
+    admin-success-halo 0.55s var(--sm-overshoot) 0.1s both,
+    admin-success-bump 0.5s var(--ease) 1.05s;
+}
+
+.admin-success__svg {
+  position: absolute;
+  inset: 12px;
+  width: 80px;
+  height: 80px;
+  animation: admin-success-bump 0.5s var(--ease) 1.05s;
+}
+
+.admin-success__svg circle {
+  stroke: var(--sm-verde);
+  stroke-width: 2.5;
+  fill: transparent;
+  stroke-dasharray: 140;
+  stroke-dashoffset: 140;
+  /* começa no topo, em vez de na posição "3 horas" */
+  transform: rotate(-90deg);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation:
+    admin-success-draw 0.55s var(--ease) 0.2s forwards,
+    admin-success-fill 0.3s ease-out 0.65s forwards;
+}
+
+.admin-success__svg path {
+  stroke: #ffffff;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: admin-success-draw 0.35s var(--ease) 0.75s forwards;
+}
+
+/* Anéis que se expandem a partir do círculo quando o "ok" fecha. */
+.admin-success__anel {
+  position: absolute;
+  inset: 12px;
+  border: 2px solid var(--sm-verde);
+  border-radius: 50%;
+  opacity: 0;
+  animation: admin-success-anel 1s var(--ease) 1.05s both;
+}
+
+.admin-success__anel--2 {
+  animation-delay: 1.25s;
+}
+
+/* Partículas: giram até o ângulo (--a) e correm a distância (--d). */
+.admin-success__particula {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--c);
+  opacity: 0;
+  animation: admin-success-burst 0.9s var(--ease) 1s both;
+}
+
+/* Alterna bolinhas e traços para a explosão ficar mais viva. */
+.admin-success__particula--traco {
+  width: 5px;
+  height: 13px;
+  margin: -6px 0 0 -2.5px;
+  border-radius: 3px;
+}
+
+/* ---------- Keyframes ---------- */
+
+@keyframes admin-success-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes admin-success-pop {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes admin-success-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes admin-success-halo {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes admin-success-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes admin-success-fill {
+  to {
+    fill: var(--sm-verde);
+  }
+}
+
+@keyframes admin-success-bump {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.1);
+  }
+}
+
+@keyframes admin-success-anel {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+@keyframes admin-success-burst {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(-34px) scale(0.3);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(1);
+  }
+}
+
+/* ---------- Mobile ---------- */
+
+@media (max-width: 480px) {
+  .admin-success-modal .admin-modal__body {
+    padding: 36px 20px 8px;
+  }
+
+  .admin-success-modal .admin-modal__foot {
+    padding: 8px 20px 24px;
+  }
+}
+
+/* ---------- Movimento reduzido: mostra direto o estado final ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-success-modal .admin-modal__overlay,
+  .admin-success-modal .admin-modal,
+  .admin-success-modal .admin-modal__foot,
+  .admin-success-modal .admin-success__titulo,
+  .admin-success-modal .admin-success__texto,
+  .admin-success-modal .admin-success__fundo,
+  .admin-success-modal .admin-success__svg,
+  .admin-success-modal .admin-success__svg circle,
+  .admin-success-modal .admin-success__svg path {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+  }
+
+  .admin-success__anel,
+  .admin-success__particula {
+    display: none;
+  }
+}

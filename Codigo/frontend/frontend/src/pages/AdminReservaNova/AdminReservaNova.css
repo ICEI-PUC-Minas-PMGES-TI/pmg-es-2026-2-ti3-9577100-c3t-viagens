@@ -183,7 +183,7 @@
   color: var(--color-white);
 }
 
-/* Modal de resultado do cadastro (sucesso / erro) */
+/* Modal de erro do cadastro (o de sucesso usa o SuccessModal animado) */
 
 .reserva-nova__resultado {
   display: flex;
@@ -199,11 +199,6 @@
   height: 40px;
   flex-shrink: 0;
   border-radius: 50%;
-}
-
-.reserva-nova__resultado--sucesso .reserva-nova__resultado-icone {
-  color: var(--chart-positive);
-  background: #e1f3e7;
 }
 
 .reserva-nova__resultado--erro .reserva-nova__resultado-icone {

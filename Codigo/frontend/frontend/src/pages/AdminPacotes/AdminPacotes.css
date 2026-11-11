@@ -1,0 +1,197 @@
+/* Tela de pacotes de viagem do admin (cadastro dos pacotes prontos). */
+
+.admin-pacotes__nome {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-pacotes__nome strong {
+  font-weight: 600;
+  color: var(--color-navy-900);
+}
+
+.admin-pacotes__nome span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--color-slate);
+}
+
+.admin-pacotes__celula {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-pacotes__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+}
+
+.admin-pacotes__info {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.admin-pacotes__info svg {
+  color: var(--color-slate);
+}
+
+.admin-pacotes__row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.admin-pacotes__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.admin-pacotes__action:hover:not(:disabled) {
+  background: var(--color-navy-900);
+  color: var(--color-white);
+}
+
+.admin-pacotes__action:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-pacotes__action--danger {
+  color: var(--chart-negative);
+  background: #fbe5e3;
+}
+
+.admin-pacotes__action--danger:hover:not(:disabled) {
+  background: var(--chart-negative);
+  color: var(--color-white);
+}
+
+.admin-pacotes__btn-danger {
+  background: var(--chart-negative);
+}
+
+.admin-pacotes__btn-danger:hover {
+  background: #8f1e18;
+}
+
+.admin-pacotes__error {
+  margin-bottom: 16px;
+  padding: 14px 18px;
+  font-size: 13.5px;
+  color: var(--chart-negative);
+  background: #fbe5e3;
+  border: 1px solid rgba(179, 38, 30, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+.admin-pacotes__notice {
+  margin-bottom: 16px;
+  padding: 14px 18px;
+  font-size: 13.5px;
+  color: var(--chart-positive);
+  background: #e1f3e7;
+  border: 1px solid rgba(28, 122, 62, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+/* O modal base tem 460px; o formulário de pacote tem mais campos. */
+.admin-modal:has(.admin-pacotes__form) {
+  max-width: 680px;
+}
+
+.admin-pacotes__form {
+  gap: 16px;
+}
+
+.admin-pacotes__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 560px) {
+  .admin-pacotes__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* O Modal.css só estiliza <input>; <textarea> e <select> seguem o mesmo visual. */
+.admin-pacotes__form .admin-modal__field textarea,
+.admin-pacotes__form .admin-modal__field select {
+  width: 100%;
+  padding: 11px 13px;
+  font-family: inherit;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--color-ink);
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.admin-pacotes__form .admin-modal__field textarea {
+  resize: vertical;
+}
+
+.admin-pacotes__form .admin-modal__field textarea:hover,
+.admin-pacotes__form .admin-modal__field select:hover {
+  border-color: var(--color-blue-600);
+}
+
+.admin-pacotes__form .admin-modal__field textarea:focus-visible,
+.admin-pacotes__form .admin-modal__field select:focus-visible {
+  outline: none;
+  border-color: var(--color-blue-600);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.admin-pacotes__form .admin-modal__field textarea[aria-invalid='true'],
+.admin-pacotes__form .admin-modal__field select[aria-invalid='true'] {
+  border-color: var(--chart-negative);
+}
+
+.admin-pacotes__dica {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-slate);
+}
+
+.admin-pacotes__check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--color-navy-900);
+  cursor: pointer;
+}
+
+.admin-pacotes__check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-blue-600);
+}

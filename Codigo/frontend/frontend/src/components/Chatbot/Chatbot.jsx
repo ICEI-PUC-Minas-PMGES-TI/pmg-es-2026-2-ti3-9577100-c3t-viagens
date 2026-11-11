@@ -4,21 +4,11 @@ import { enviarMensagemChatbot } from '../../services/chatbot'
 import { aoMudarSessao, getClienteId } from '../../services/sessao'
 import './Chatbot.css'
 
-// O chatbot é do site público e da área do cliente: não aparece no painel admin nem nas telas de entrada.
 const ROTAS_SEM_CHATBOT = /^\/(admin(\/|$)|login\/?$|cadastro\/?$)/
 const MAX_MENSAGEM = 300
-const MAX_HISTORICO = 100 // o histórico guarda só as últimas mensagens
+const MAX_HISTORICO = 100
 const MSG_ERRO = 'Não foi possível falar com o assistente agora.'
 
-/**
- * Assistente virtual da C3T Viagens: botão flutuante que abre um painel de conversa (UC15 e UC04).
- *
- * O servidor não guarda a conversa. Este componente guarda o "contexto" devolvido pelo backend e o
- * envia de volta a cada mensagem. As respostas são texto puro e aparecem como texto (com quebras de
- * linha), nunca como HTML. Os botões rápidos enviam o próprio rótulo como mensagem.
- *
- * Fica montado uma vez em App.jsx, dentro do BrowserRouter: o histórico sobrevive à troca de página.
- */
 function Chatbot() {
   const { pathname } = useLocation()
 
@@ -30,24 +20,21 @@ function Chatbot() {
   const [acao, setAcao] = useState('NENHUMA')
   const [texto, setTexto] = useState('')
   const [carregando, setCarregando] = useState(false)
-  const [erro, setErro] = useState(null) // { texto, mensagem } — "mensagem" é o que tentar de novo
+  const [erro, setErro] = useState(null)
 
   const proximoId = useRef(0)
-  const geracao = useRef(0) // muda quando a sessão muda, para descartar respostas atrasadas
+  const geracao = useRef(0)
   const focarAoTerminar = useRef(false)
   const painelRef = useRef(null)
-  const ocupado = useRef(false) // trava síncrona contra clique duplo
+  const ocupado = useRef(false)
   const botaoRef = useRef(null)
   const campoRef = useRef(null)
   const listaRef = useRef(null)
 
-  // Leva a rolagem para o fim quando chega mensagem nova.
   useEffect(() => {
     if (listaRef.current) listaRef.current.scrollTop = listaRef.current.scrollHeight
   }, [mensagens, carregando, erro, opcoes])
 
-  // Login ou logout (nesta ou em outra aba) apaga a conversa: o histórico e o contexto (que pode ter
-  // origem, destino e contato) não podem passar para a próxima pessoa que usar este navegador.
   useEffect(() => {
     let ultimo = getClienteId()
     return aoMudarSessao(() => {
@@ -66,9 +53,6 @@ function Chatbot() {
     })
   }, [])
 
-  // O foco vai para o campo ao abrir e volta para ele quando a resposta chega (o campo fica desabilitado
-  // enquanto o servidor responde, e um campo desabilitado perde o foco). Não rouba o foco se a pessoa já
-  // foi para outro lugar da página: o painel não é modal.
   useEffect(() => {
     if (!aberto || carregando) return
     const foco = document.activeElement
@@ -95,14 +79,13 @@ function Chatbot() {
 
     try {
       const resposta = await enviarMensagemChatbot({ mensagem, contexto, clienteId: getClienteId() })
-      if (minhaGeracao !== geracao.current) return // a sessão mudou enquanto esperava
+      if (minhaGeracao !== geracao.current) return
       adicionar('bot', resposta.respostas ?? [])
       setOpcoes(resposta.opcoes ?? [])
       setContexto(resposta.contexto ?? {})
       setAcao(resposta.acao ?? 'NENHUMA')
     } catch (falha) {
       if (minhaGeracao !== geracao.current) return
-      // 400 = mensagem inválida ou contexto inválido: recomeça a conversa e mostra o motivo.
       if (falha.status === 400) setContexto({})
       setErro({ texto: falha.status === 400 ? falha.message : MSG_ERRO, mensagem })
     } finally {
@@ -120,7 +103,6 @@ function Chatbot() {
     focarAoTerminar.current = true
     if (!iniciado) {
       setIniciado(true)
-      // A saudação e o menu vêm do servidor, para os botões ficarem sempre em sincronia com ele.
       enviar('Menu', { exibir: false })
     }
   }
@@ -184,7 +166,6 @@ function Chatbot() {
 
             {acao === 'ENCAMINHAR_ATENDENTE' && !carregando && (
               <p className="chatbot__link">
-                {/* Nova aba: abrir na mesma recarregaria a página e apagaria a conversa. */}
                 <a href="/#contato" target="_blank" rel="noopener noreferrer">
                   Ir para o contato da agência
                 </a>

@@ -1,0 +1,170 @@
+@startuml
+title Diagrama de Classes de Domínio — C3T Viagens
+hide methods
+hide circle
+skinparam classAttributeIconSize 0
+
+class Cliente {
+  id
+  nome
+  email
+  senhaHash
+  telefone
+  documento
+  preferencias
+  dataCadastro
+}
+
+class Administrador {
+  id
+  nome
+  email
+  senhaHash
+  tipo
+  dataCadastro
+}
+
+class SolicitacaoReserva {
+  id
+  clienteId
+  viagemId
+  destino
+  dataIda
+  dataVolta
+  numPassageiros
+  observacoes
+  status
+  criadaEm
+  pacoteId
+  pacoteNome
+  pacoteValorPessoa
+}
+
+class AlertaPreco {
+  id
+  clienteId
+  origem
+  destino
+  valorMeta
+  validade
+  status
+  criadoEm
+}
+
+class PacoteViagem {
+  id
+  nome
+  destino
+  descricao
+  duracaoNoites
+  modalTransporte
+  companhia
+  fornecedorNome
+  valorPorPessoa
+  itensIncluidos
+  disponivelDe
+  disponivelAte
+  ativo
+  criadoEm
+  atualizadoEm
+}
+
+class Viagem {
+  id
+  clienteId
+  destino
+  dataIda
+  dataVolta
+  modalTransporte
+  companhia
+  fornecedorNome
+  valor
+  status
+  criadaEm
+}
+
+class Voucher {
+  id
+  viagemId
+  clienteId
+  codigo
+  geradoEm
+  statusEnvio
+  tentativas
+  ultimoErro
+  enviadoEm
+}
+
+class LembreteCheckin {
+  id
+  viagemId
+  status
+  tentativas
+  ultimaTentativaEm
+  enviadoEm
+}
+
+class Pagamento {
+  id
+  viagemId
+  clienteId
+  valorFinal
+  formaPagamento
+  dataVencimento
+  status
+  criadoEm
+  atualizadoEm
+}
+
+class ConteudoDestino {
+  id
+  destino
+  destinoChave
+  requisitosDocumentais
+  vistos
+  dicas
+  atualizadoEm
+  fotoTipo
+  fotoAtualizadaEm
+}
+
+class FotoDestino {
+  conteudoDestinoId
+  dados
+}
+
+' Agregações: vínculos de referência; os registros têm ciclo de vida próprio.
+Cliente "0..1" o-- "0..*" SolicitacaoReserva : associado a
+Cliente "1" o-- "0..*" AlertaPreco : cadastra
+Cliente "1" o-- "0..*" Viagem : possui
+PacoteViagem "0..1" o-- "0..*" SolicitacaoReserva : origem do pedido
+
+' Composições: partes vinculadas ao ciclo de vida do todo.
+Viagem "1" *-- "0..1" Voucher : emite
+ConteudoDestino "1" *-- "0..1" FotoDestino : capa
+
+' Associações com registros relacionados à viagem.
+Viagem "1" -- "0..1" LembreteCheckin : gera
+Viagem "1" -- "0..1" Pagamento : possui lançamento
+
+note right of SolicitacaoReserva
+  A solicitação pode ser pública,
+  sem cliente associado.
+  viagemId e pacoteId são referências
+  opcionais; pacoteId não é FK.
+end note
+
+note right of PacoteViagem
+  Ao solicitar um pacote, seus dados
+  principais são copiados para a
+  solicitação. O pacote pode ser editado
+  ou excluído depois.
+end note
+
+note bottom of Viagem
+  O backend armazena os vínculos por IDs,
+  sem relacionamentos JPA entre essas entidades.
+  As multiplicidades refletem as restrições
+  e nulabilidade dos campos.
+end note
+@enduml

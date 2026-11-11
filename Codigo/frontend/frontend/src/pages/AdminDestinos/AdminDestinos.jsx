@@ -1,63 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
-import DataTable from '../../components/Admin/DataTable/DataTable'
 import Modal from '../../components/Admin/Modal/Modal'
-import {
-  atualizarConteudoDestino,
-  buscarConteudoDestino,
-  cadastrarConteudoDestino,
-  enviarFotoDestino,
-  excluirConteudoDestino,
-  listarDestinosComConteudo,
-  removerFotoDestino,
-  urlFotoDestino,
-} from '../../services/conteudoDestinos'
+import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
+import { excluirConteudoDestino, listarDestinosComConteudo, urlFotoDestino } from '../../services/conteudoDestinos'
+import DestinoModal from './DestinoModal'
 import './AdminDestinos.css'
-
-const MAX_DESTINO = 120
-const MAX_TEXTO = 4000
-const MAX_FOTO_BYTES = 5 * 1024 * 1024
-const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp']
-
-const FORM_VAZIO = { destino: '', requisitosDocumentais: '', vistos: '', dicas: '' }
-
-const CAMPOS_TEXTO = [
-  { campo: 'requisitosDocumentais', rotulo: 'Requisitos documentais', placeholder: 'Ex.: passaporte válido por mais de 6 meses' },
-  { campo: 'vistos', rotulo: 'Vistos', placeholder: 'Ex.: brasileiros não precisam de visto para até 90 dias' },
-  { campo: 'dicas', rotulo: 'Dicas', placeholder: 'Ex.: leve adaptador de tomada' },
-]
-
-const FOTO_VAZIA = { arquivo: null, atualUrl: null, remover: false }
-
-/** Confere tipo e tamanho antes de enviar (o backend repete as regras olhando o conteúdo do arquivo). */
-function validarFoto(arquivo) {
-  if (!TIPOS_FOTO.includes(arquivo.type)) return 'Envie uma imagem JPG, PNG ou WebP.'
-  if (arquivo.size > MAX_FOTO_BYTES) return 'A foto deve ter no máximo 5 MB.'
-  return ''
-}
-
-const MSG_NENHUM_TEXTO = 'Preencha ao menos um entre requisitos documentais, vistos e dicas.'
-
-/** Mesmas regras do ConteudoDestinoService: destino obrigatório, limites de tamanho e ao menos um texto. */
-function validar(form) {
-  const erros = {}
-
-  if (!form.destino.trim()) {
-    erros.destino = 'Informe o destino.'
-  } else if (form.destino.trim().length > MAX_DESTINO) {
-    erros.destino = `O destino deve ter no máximo ${MAX_DESTINO} caracteres.`
-  }
-
-  CAMPOS_TEXTO.forEach(({ campo, rotulo }) => {
-    if (form[campo].trim().length > MAX_TEXTO) {
-      erros[campo] = `${rotulo} devem ter no máximo ${MAX_TEXTO} caracteres.`
-    }
-  })
-
-  const nenhumTexto = CAMPOS_TEXTO.every(({ campo }) => !form[campo].trim())
-  return { erros, nenhumTexto }
-}
 
 /**
  * Tela do Administrador para cadastrar o conteúdo informativo dos destinos (UC15): listar, criar,
@@ -77,24 +25,50 @@ function AdminDestinos() {
 
   // Modal de criar/editar: null | { modo: 'criar' } | { modo: 'editar', item }
   const [modal, setModal] = useState(null)
-  const [form, setForm] = useState(FORM_VAZIO)
-  const [erros, setErros] = useState({})
-  const [erroGeral, setErroGeral] = useState('')
-  const [carregandoTextos, setCarregandoTextos] = useState(false)
-  const [textosProntos, setTextosProntos] = useState(false)
-  const [salvando, setSalvando] = useState(false)
-
-  // Foto de capa: arquivo escolhido agora, foto já salva (edição) e se o admin pediu para removê-la.
-  const [foto, setFoto] = useState(FOTO_VAZIA)
-  const inputFoto = useRef(null)
-  const [previaFoto, setPreviaFoto] = useState(null)
 
   const [excluindo, setExcluindo] = useState(null)
   const [apagando, setApagando] = useState(false)
   const [erroExcluir, setErroExcluir] = useState('')
 
-  // Descarta a resposta de uma edição que já foi fechada ou substituída por outra.
-  const aberturaAtual = useRef(0)
+  const trilhoRef = useRef(null)
+  const [cardAtivo, setCardAtivo] = useState(0)
+  const [noInicio, setNoInicio] = useState(true)
+  const [noFim, setNoFim] = useState(false)
+
+  function rolar(direcao) {
+    const trilho = trilhoRef.current
+    if (!trilho) return
+    // Rola aproximadamente um "pedaço" visível por clique.
+    trilho.scrollBy({ left: direcao * trilho.clientWidth * 0.8, behavior: 'smooth' })
+  }
+
+  // Atualiza setas (desabilitam nas pontas) e o ponto ativo conforme o trilho rola.
+  function atualizarScroll() {
+    const trilho = trilhoRef.current
+    if (!trilho || !trilho.firstElementChild) {
+      setNoInicio(true)
+      setNoFim(true)
+      return
+    }
+    const passo = trilho.firstElementChild.offsetWidth + 20 // largura do card + gap
+    const fim = trilho.scrollLeft + trilho.clientWidth >= trilho.scrollWidth - 4
+    setNoInicio(trilho.scrollLeft <= 4)
+    setNoFim(fim)
+    setCardAtivo(fim ? trilho.children.length - 1 : Math.round(trilho.scrollLeft / passo))
+  }
+
+  function irPara(indice) {
+    const trilho = trilhoRef.current
+    const card = trilho?.children[indice]
+    if (!card) return
+    trilho.scrollTo({ left: card.offsetLeft - trilho.firstElementChild.offsetLeft, behavior: 'smooth' })
+  }
+
+  useEffect(() => {
+    atualizarScroll()
+    window.addEventListener('resize', atualizarScroll)
+    return () => window.removeEventListener('resize', atualizarScroll)
+  }, [destinos])
 
   useEffect(() => {
     let ativo = true
@@ -119,163 +93,29 @@ function AdminDestinos() {
     }
   }, [recarga])
 
-  // Pré-visualização do arquivo escolhido; a URL é liberada da memória quando ele muda ou o modal fecha.
-  useEffect(() => {
-    if (!foto.arquivo) {
-      setPreviaFoto(null)
-      return undefined
-    }
-    const url = URL.createObjectURL(foto.arquivo)
-    setPreviaFoto(url)
-    return () => URL.revokeObjectURL(url)
-  }, [foto.arquivo])
-
-  // O aviso de sucesso some sozinho depois de alguns segundos.
-  useEffect(() => {
-    if (!aviso) return undefined
-    const timer = setTimeout(() => setAviso(''), 6000)
-    return () => clearTimeout(timer)
-  }, [aviso])
-
-  function alterarCampo(campo) {
-    return (event) => {
-      const { value } = event.target
-      setForm((atual) => ({ ...atual, [campo]: value }))
-      setErros((atual) => ({ ...atual, [campo]: undefined }))
-      setErroGeral('')
-    }
-  }
-
-  function escolherFoto(event) {
-    const arquivo = event.target.files?.[0]
-    event.target.value = '' // permite escolher o mesmo arquivo de novo depois de remover
-    if (!arquivo) return
-
-    const problema = validarFoto(arquivo)
-    if (problema) {
-      setErros((atual) => ({ ...atual, foto: problema }))
-      return
-    }
-    setErros((atual) => ({ ...atual, foto: undefined }))
-    setErroGeral('')
-    setFoto((atual) => ({ ...atual, arquivo, remover: false }))
-  }
-
-  function removerFoto() {
-    setErros((atual) => ({ ...atual, foto: undefined }))
-    setFoto((atual) => ({ ...atual, arquivo: null, remover: Boolean(atual.atualUrl) }))
-  }
-
   function abrirCriar() {
-    aberturaAtual.current += 1
-    setForm(FORM_VAZIO)
-    setFoto(FOTO_VAZIA)
-    setErros({})
-    setErroGeral('')
-    setCarregandoTextos(false)
-    setTextosProntos(true)
     setModal({ modo: 'criar' })
   }
 
-  async function abrirEditar(item) {
-    const abertura = ++aberturaAtual.current
-    setForm({ ...FORM_VAZIO, destino: item.destino })
-    setFoto(FOTO_VAZIA)
-    setErros({})
-    setErroGeral('')
-    setCarregandoTextos(true)
-    setTextosProntos(false)
+  function abrirEditar(item) {
     setModal({ modo: 'editar', item })
-
-    try {
-      const conteudo = await buscarConteudoDestino(item.destino)
-      if (abertura !== aberturaAtual.current) return
-      setForm({
-        destino: conteudo.destino ?? item.destino,
-        requisitosDocumentais: conteudo.requisitosDocumentais ?? '',
-        vistos: conteudo.vistos ?? '',
-        dicas: conteudo.dicas ?? '',
-      })
-      setFoto({ arquivo: null, atualUrl: conteudo.fotoUrl ?? null, remover: false })
-      setTextosProntos(true)
-    } catch (erroBuscar) {
-      if (abertura !== aberturaAtual.current) return
-      setErroGeral(`Não foi possível carregar os textos atuais: ${erroBuscar.message}`)
-    } finally {
-      if (abertura === aberturaAtual.current) setCarregandoTextos(false)
-    }
   }
 
   function fecharModal() {
-    if (salvando) return
-    aberturaAtual.current += 1
     setModal(null)
   }
 
-  async function salvar(event) {
-    event.preventDefault()
-    // Defesa extra: o PUT substitui os textos, entao nunca salvar antes de carregar os atuais.
-    if (bloqueado) return
-    setErroGeral('')
+  function aoSalvar(mensagem) {
+    setAviso(mensagem)
+    setModal(null)
+    setRecarga((n) => n + 1)
+  }
 
-    const { erros: errosEncontrados, nenhumTexto } = validar(form)
-    if (Object.keys(errosEncontrados).length > 0 || nenhumTexto) {
-      setErros(errosEncontrados)
-      if (nenhumTexto) setErroGeral(MSG_NENHUM_TEXTO)
-      return
-    }
-
-    const dados = {
-      destino: form.destino.trim(),
-      requisitosDocumentais: form.requisitosDocumentais.trim(),
-      vistos: form.vistos.trim(),
-      dicas: form.dicas.trim(),
-    }
-
-    setSalvando(true)
-    try {
-      const salvo =
-        modal.modo === 'editar'
-          ? await atualizarConteudoDestino(modal.item.id, dados)
-          : await cadastrarConteudoDestino(dados)
-
-      // Os textos já estão salvos. Se a foto falhar, o modal continua aberto, agora em modo de
-      // edição desse destino, para o admin tentar de novo sem criar um cadastro duplicado.
-      try {
-        if (foto.arquivo) await enviarFotoDestino(salvo.id, foto.arquivo)
-        else if (foto.remover) await removerFotoDestino(salvo.id)
-      } catch (erroFoto) {
-        setModal({ modo: 'editar', item: { id: salvo.id, destino: salvo.destino } })
-        setFoto((atual) => ({ ...atual, atualUrl: salvo.fotoUrl ?? null }))
-        setErros({ foto: erroFoto.message })
-        setErroGeral('O conteúdo foi salvo, mas a foto não foi enviada. Escolha a imagem de novo e salve.')
-        setRecarga((n) => n + 1)
-        return
-      }
-
-      setAviso(`Conteúdo de "${dados.destino}" ${modal.modo === 'editar' ? 'atualizado' : 'cadastrado'}.`)
-      aberturaAtual.current += 1
-      setModal(null)
-      setRecarga((n) => n + 1)
-    } catch (erroSalvar) {
-      if (erroSalvar.campo === 'requisitosDocumentais' && erroSalvar.message === MSG_NENHUM_TEXTO) {
-        // O backend aponta este erro no primeiro texto, mas ele vale para os três.
-        setErroGeral(erroSalvar.message)
-      } else if (erroSalvar.campo) {
-        setErros({ [erroSalvar.campo]: erroSalvar.message })
-      } else {
-        setErroGeral(erroSalvar.message)
-      }
-      if (erroSalvar.status === 404) {
-        // O destino foi excluído por outra pessoa: atualiza a lista e fecha a edição.
-        setAviso(`${erroSalvar.message} A lista foi atualizada.`)
-        aberturaAtual.current += 1
-        setModal(null)
-        setRecarga((n) => n + 1)
-      }
-    } finally {
-      setSalvando(false)
-    }
+  function aoNaoEncontrar(mensagem) {
+    // O destino foi excluído por outra pessoa: atualiza a lista e fecha a edição.
+    setAviso(`${mensagem} A lista foi atualizada.`)
+    setModal(null)
+    setRecarga((n) => n + 1)
   }
 
   async function confirmarExclusao() {
@@ -295,44 +135,10 @@ function AdminDestinos() {
     }
   }
 
-  const colunas = [
-    {
-      key: 'foto',
-      label: 'Foto',
-      render: (row) =>
-        row.fotoUrl ? (
-          <img className="admin-destinos__miniatura" src={urlFotoDestino(row.fotoUrl)} alt={`Foto de ${row.destino}`} loading="lazy" />
-        ) : (
-          <span className="admin-destinos__miniatura admin-destinos__miniatura--vazia">sem foto</span>
-        ),
-    },
-    { key: 'destino', label: 'Destino', render: (row) => <span className="admin-destinos__nome">{row.destino}</span> },
-    {
-      key: 'acoes',
-      label: 'Ações',
-      align: 'right',
-      render: (row) => (
-        <div className="admin-destinos__row-actions">
-          <button type="button" className="admin-destinos__action" onClick={() => abrirEditar(row)}>
-            Editar
-          </button>
-          <button
-            type="button"
-            className="admin-destinos__action admin-destinos__action--danger"
-            onClick={() => {
-              setErroExcluir('')
-              setExcluindo(row)
-            }}
-          >
-            Excluir
-          </button>
-        </div>
-      ),
-    },
-  ]
-
-  const bloqueado = salvando || carregandoTextos || !textosProntos
-  const imagemFoto = previaFoto ?? (foto.remover ? null : urlFotoDestino(foto.atualUrl))
+  function abrirExcluir(item) {
+    setErroExcluir('')
+    setExcluindo(item)
+  }
 
   return (
     <AdminLayout
@@ -346,129 +152,112 @@ function AdminDestinos() {
       }
     >
       {erro && <p className="admin-destinos__error">Não foi possível carregar os destinos: {erro}</p>}
-      {aviso && (
-        <p className="admin-destinos__notice" role="status">
-          {aviso}
-        </p>
-      )}
+      {aviso && <SuccessModal title="Destino salvo" message={aviso} onClose={() => setAviso('')} />}
 
       <ChartCard title="Destinos cadastrados" subtitle={`${destinos.length} destino(s) com conteúdo`}>
-        <DataTable
-          columns={colunas}
-          rows={destinos}
-          emptyMessage={carregando ? 'Carregando...' : 'Nenhum destino cadastrado ainda.'}
-        />
+        {destinos.length === 0 ? (
+          <p className="admin-destinos__vazio">{carregando ? 'Carregando...' : 'Nenhum destino cadastrado ainda.'}</p>
+        ) : (
+          <div className="admin-destinos__carrossel">
+            <button
+              type="button"
+              className="admin-destinos__seta admin-destinos__seta--prev"
+              onClick={() => rolar(-1)}
+              disabled={noInicio}
+              aria-label="Destinos anteriores"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 5l-7 7 7 7" />
+              </svg>
+            </button>
+
+            <ul className="admin-destinos__trilho" ref={trilhoRef} onScroll={atualizarScroll}>
+              {destinos.map((item, indice) => (
+                <li key={item.id} className="admin-destinos__card" style={{ '--i': indice }}>
+                  <div className="admin-destinos__card-midia">
+                    {item.fotoUrl ? (
+                      <img
+                        className="admin-destinos__card-foto"
+                        src={urlFotoDestino(item.fotoUrl)}
+                        alt={`Foto de ${item.destino}`}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className="admin-destinos__card-foto admin-destinos__card-foto--vazia">sem foto</span>
+                    )}
+                    <span className="admin-destinos__card-nome">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" />
+                        <circle cx="12" cy="9.5" r="2.5" />
+                      </svg>
+                      {item.destino}
+                    </span>
+                  </div>
+                  <div className="admin-destinos__card-corpo">
+                    <div className="admin-destinos__row-actions">
+                      <button type="button" className="admin-destinos__action" onClick={() => abrirEditar(item)}>
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+                        </svg>
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-destinos__action admin-destinos__action--danger"
+                        onClick={() => abrirExcluir(item)}
+                      >
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+                        </svg>
+                        Excluir
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            <button
+              type="button"
+              className="admin-destinos__seta admin-destinos__seta--next"
+              onClick={() => rolar(1)}
+              disabled={noFim}
+              aria-label="Próximos destinos"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+
+            {destinos.length > 1 && (
+              <div className="admin-destinos__pontos" role="tablist" aria-label="Navegação dos destinos">
+                {destinos.map((item, indice) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={indice === cardAtivo}
+                    aria-label={`Ir para ${item.destino}`}
+                    className={`admin-destinos__ponto${indice === cardAtivo ? ' admin-destinos__ponto--ativo' : ''}`}
+                    onClick={() => irPara(indice)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </ChartCard>
 
       {modal && (
-        <Modal
-          title={modal.modo === 'editar' ? `Editar destino: ${modal.item.destino}` : 'Novo destino'}
-          onClose={fecharModal}
-          footer={
-            <>
-              <button type="button" className="btn btn--outline" onClick={fecharModal} disabled={salvando}>
-                Cancelar
-              </button>
-              <button type="submit" form="form-destino" className="btn btn--primary" disabled={bloqueado}>
-                {salvando ? 'Salvando...' : carregandoTextos ? 'Carregando...' : 'Salvar'}
-              </button>
-            </>
-          }
-        >
-          <form id="form-destino" className="admin-modal__form admin-destinos__form" onSubmit={salvar} noValidate>
-            <fieldset className="admin-destinos__fieldset" disabled={!textosProntos}>
-            <div className="admin-modal__field">
-              <label htmlFor="destino-nome">Destino</label>
-              <input
-                id="destino-nome"
-                type="text"
-                maxLength={MAX_DESTINO}
-                placeholder="Ex.: Lisboa"
-                value={form.destino}
-                onChange={alterarCampo('destino')}
-                aria-invalid={Boolean(erros.destino)}
-                aria-describedby={erros.destino ? 'destino-erro-nome' : undefined}
-              />
-              {erros.destino && (
-                <span className="admin-modal__error" id="destino-erro-nome">
-                  {erros.destino}
-                </span>
-              )}
-            </div>
-
-            <div className="admin-modal__field">
-              <label htmlFor="destino-foto">
-                Foto do destino <span className="admin-modal__optional">(opcional)</span>
-              </label>
-              <div className="admin-destinos__foto">
-                <div className="admin-destinos__foto-previa">
-                  {imagemFoto ? <img src={imagemFoto} alt="Pré-visualização da foto do destino" /> : <span>Sem foto</span>}
-                </div>
-                <div className="admin-destinos__foto-acoes">
-                  <input
-                    ref={inputFoto}
-                    id="destino-foto"
-                    className="admin-destinos__foto-input"
-                    type="file"
-                    accept={TIPOS_FOTO.join(',')}
-                    onChange={escolherFoto}
-                  />
-                  <div className="admin-destinos__row-actions">
-                    <button type="button" className="admin-destinos__action" onClick={() => inputFoto.current?.click()}>
-                      {imagemFoto ? 'Trocar foto' : 'Escolher foto'}
-                    </button>
-                    {imagemFoto && (
-                      <button type="button" className="admin-destinos__action admin-destinos__action--danger" onClick={removerFoto}>
-                        Remover
-                      </button>
-                    )}
-                  </div>
-                  <span className="admin-destinos__dica">JPG, PNG ou WebP, até 5 MB. Aparece para o cliente na página de destinos.</span>
-                </div>
-              </div>
-              {erros.foto && (
-                <span className="admin-modal__error" role="alert">
-                  {erros.foto}
-                </span>
-              )}
-            </div>
-
-            {CAMPOS_TEXTO.map(({ campo, rotulo, placeholder }) => (
-              <div className="admin-modal__field" key={campo}>
-                <label htmlFor={`destino-${campo}`}>
-                  {rotulo} <span className="admin-modal__optional">(opcional)</span>
-                </label>
-                <textarea
-                  id={`destino-${campo}`}
-                  rows={4}
-                  maxLength={MAX_TEXTO}
-                  placeholder={placeholder}
-                  value={form[campo]}
-                  onChange={alterarCampo(campo)}
-                  aria-invalid={Boolean(erros[campo])}
-                  aria-describedby={erros[campo] ? `destino-erro-${campo}` : undefined}
-                />
-                <span className="admin-destinos__count">
-                  {form[campo].length}/{MAX_TEXTO}
-                </span>
-                {erros[campo] && (
-                  <span className="admin-modal__error" id={`destino-erro-${campo}`}>
-                    {erros[campo]}
-                  </span>
-                )}
-              </div>
-            ))}
-
-            <p className="admin-destinos__dica">Preencha ao menos um dos três textos.</p>
-            </fieldset>
-
-            {erroGeral && (
-              <p className="admin-modal__error admin-modal__error--form" role="alert">
-                {erroGeral}
-              </p>
-            )}
-          </form>
-        </Modal>
+        <DestinoModal
+          key={modal.item?.id ?? 'novo'}
+          modo={modal.modo}
+          item={modal.item}
+          onFechar={fecharModal}
+          onSalvo={aoSalvar}
+          onNaoEncontrado={aoNaoEncontrar}
+          onRecarregar={() => setRecarga((n) => n + 1)}
+        />
       )}
 
       {excluindo && (
