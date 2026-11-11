@@ -1,12 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Wizard from '../../components/Wizard/Wizard'
 import Campo from '../../components/Wizard/Campo'
 import { Destaque, Linha, ResumoLista } from '../../components/Wizard/Pecas'
 import { useWizard } from '../../components/Wizard/useWizard'
+import CampoFornecedor from '../../components/Admin/CampoFornecedor/CampoFornecedor'
 import DestinoAutocomplete from '../../components/BookingRequest/DestinoAutocomplete'
+import { listarFornecedores } from '../../services/fornecedores'
 import { atualizarViagem } from '../../services/viagens'
 import { formatCurrencyCents } from '../../utils/format'
-import { MODALIDADES, MODAL_LABEL, VALOR_MAXIMO, validar } from '../../utils/viagem'
+import { opcoesDeFornecedor } from '../../utils/fornecedor'
+import { MODALIDADES, MODAL_LABEL, VALOR_MAXIMO, fornecedorIdDoForm, validar } from '../../utils/viagem'
 
 const ETAPAS = [
   {
@@ -22,7 +25,7 @@ const ETAPAS = [
     resumo: 'Modal e parceiros',
     titulo: 'Transporte e fornecedor',
     descricao: 'Como o cliente viaja e quem fornece a reserva.',
-    campos: ['modalTransporte', 'companhia', 'fornecedorNome'],
+    campos: ['modalTransporte', 'companhia', 'fornecedorId', 'fornecedorNome'],
     foco: 'modalTransporte',
   },
   {
@@ -48,6 +51,7 @@ function formDaViagem(viagem) {
     dataVolta: viagem.dataVolta ?? '',
     modalTransporte: viagem.modalTransporte ?? '',
     companhia: viagem.companhia ?? '',
+    fornecedorId: viagem.fornecedorId != null ? String(viagem.fornecedorId) : '',
     fornecedorNome: viagem.fornecedorNome ?? '',
     valor: viagem.valor != null ? String(viagem.valor) : '',
   }
@@ -59,6 +63,28 @@ function formDaViagem(viagem) {
  */
 function EditarViagemModal({ viagem, nomeCliente, onFechar, onSalva }) {
   const [form, setForm] = useState(() => formDaViagem(viagem))
+  const [fornecedores, setFornecedores] = useState(null)
+  const opcoesFornecedor = useMemo(
+    () => opcoesDeFornecedor(fornecedores, viagem.fornecedorId),
+    [fornecedores, viagem.fornecedorId],
+  )
+
+  useEffect(() => {
+    let ativo = true
+    async function carregarFornecedores() {
+      try {
+        const lista = await listarFornecedores()
+        if (ativo) setFornecedores(lista ?? [])
+      } catch {
+        if (ativo) setFornecedores(null)
+      }
+    }
+    carregarFornecedores()
+    return () => {
+      ativo = false
+    }
+  }, [])
+
   const erros = useMemo(() => validar(form, null, viagem.dataIda ?? ''), [form, viagem.dataIda])
 
   async function salvar() {
@@ -69,6 +95,7 @@ function EditarViagemModal({ viagem, nomeCliente, onFechar, onSalva }) {
       dataVolta: form.dataVolta || null,
       modalTransporte: form.modalTransporte,
       companhia: form.companhia.trim(),
+      fornecedorId: fornecedorIdDoForm(form),
       fornecedorNome: form.fornecedorNome.trim(),
       valor: Number(form.valor),
     })
@@ -80,7 +107,8 @@ function EditarViagemModal({ viagem, nomeCliente, onFechar, onSalva }) {
     erros,
     onEnviar: salvar,
     navegacaoLivre: true,
-    idDe: (campo) => `edit-${campo}`,
+    idDe: (campo) =>
+      campo === 'fornecedorId' && opcoesFornecedor.length === 0 ? 'edit-fornecedorNome' : `edit-${campo}`,
   })
 
   const alterar = (campo) => (event) => {
@@ -92,6 +120,20 @@ function EditarViagemModal({ viagem, nomeCliente, onFechar, onSalva }) {
   const alterarDestino = (valor) => {
     setForm((atual) => ({ ...atual, destino: valor }))
     w.alterou('destino')
+  }
+
+  const selecionarFornecedor = (id) => {
+    const escolhido = opcoesFornecedor.find((item) => String(item.id) === String(id))
+    setForm((atual) => ({
+      ...atual,
+      fornecedorId: escolhido ? String(escolhido.id) : '',
+      fornecedorNome: escolhido ? escolhido.nome : atual.fornecedorNome,
+    }))
+  }
+
+  const alterarNomeFornecedor = (valor) => {
+    setForm((atual) => ({ ...atual, fornecedorNome: valor }))
+    w.alterou('fornecedorNome')
   }
 
   const conteudo = (etapa) => {
@@ -171,16 +213,15 @@ function EditarViagemModal({ viagem, nomeCliente, onFechar, onSalva }) {
             onChange={alterar('companhia')}
             {...w.props('companhia', form.companhia)}
           />
-          <Campo
-            id="edit-fornecedorNome"
-            rotulo="Fornecedor/Consolidadora"
-            icone="tag"
-            type="text"
-            maxLength={150}
-            placeholder="Ex.: CVC, Schultz"
-            value={form.fornecedorNome}
-            onChange={alterar('fornecedorNome')}
-            {...w.props('fornecedorNome', form.fornecedorNome)}
+          <CampoFornecedor
+            idSelecao="edit-fornecedorId"
+            idNome="edit-fornecedorNome"
+            opcoes={opcoesFornecedor}
+            fornecedorId={form.fornecedorId}
+            fornecedorNome={form.fornecedorNome}
+            onSelecionar={selecionarFornecedor}
+            onNome={alterarNomeFornecedor}
+            w={w}
           />
         </>
       )

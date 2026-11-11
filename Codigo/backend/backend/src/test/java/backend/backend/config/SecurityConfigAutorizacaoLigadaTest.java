@@ -115,6 +115,31 @@ class SecurityConfigAutorizacaoLigadaTest {
     }
 
     @Test
+    void fornecedoresEComissoesSeguemOPerfil() throws Exception {
+        for (MockHttpServletRequestBuilder requisicao : new MockHttpServletRequestBuilder[] {
+                get("/api/fornecedores"), get("/api/fornecedores/3"), get("/api/fornecedores/similares"),
+                post("/api/fornecedores"), put("/api/fornecedores/3"), patch("/api/fornecedores/3/ativo"),
+                get("/api/comissoes/viagem/3"), post("/api/comissoes/viagem/3/calcular"),
+                post("/api/comissoes/viagem/3/ajuste")}) {
+            exigeLogin(requisicao);
+        }
+        for (MockHttpServletRequestBuilder requisicao : new MockHttpServletRequestBuilder[] {
+                get("/api/fornecedores"), get("/api/fornecedores/similares"),
+                get("/api/comissoes/viagem/3"), post("/api/comissoes/viagem/3/calcular")}) {
+            mockMvc.perform(comAtendente(requisicao)).andExpect(status().isOk());
+        }
+        for (MockHttpServletRequestBuilder requisicao : new MockHttpServletRequestBuilder[] {
+                post("/api/fornecedores"), put("/api/fornecedores/3"), patch("/api/fornecedores/3/ativo"),
+                post("/api/comissoes/viagem/3/ajuste")}) {
+            mockMvc.perform(comAtendente(requisicao))
+                    .andExpect(status().isForbidden())
+                    .andExpect(content().json("{\"mensagem\":\"Você não tem permissão para esta ação.\"}"));
+            mockMvc.perform(requisicao.headers(h -> h.set("Authorization", "Bearer tok-admin")))
+                    .andExpect(status().isOk());
+        }
+    }
+
+    @Test
     void rotasPublicasEDaAreaDoClienteContinuamAbertas() throws Exception {
         MockHttpServletRequestBuilder[] abertas = {
                 post("/api/auth/login"),

@@ -2,6 +2,7 @@ package backend.backend.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
@@ -19,7 +20,9 @@ import backend.backend.enums.ModalTransporte;
 import backend.backend.enums.StatusViagem;
 import backend.backend.exception.RecursoNaoEncontradoException;
 import backend.backend.exception.ValidacaoException;
+import backend.backend.model.Fornecedor;
 import backend.backend.model.Viagem;
+import backend.backend.repository.FornecedorRepository;
 import backend.backend.repository.ViagemRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -40,6 +43,7 @@ class ViagemServiceTest {
 
     private ViagemRepository repository;
     private ClienteService clienteService;
+    private FornecedorRepository fornecedorRepository;
     private ApplicationEventPublisher eventos;
     private ViagemService service;
 
@@ -47,6 +51,7 @@ class ViagemServiceTest {
     void preparar() {
         repository = mock(ViagemRepository.class);
         clienteService = mock(ClienteService.class);
+        fornecedorRepository = mock(FornecedorRepository.class);
         eventos = mock(ApplicationEventPublisher.class);
         // Simula o banco: a viagem salva ganha um id.
         when(repository.save(any(Viagem.class))).thenAnswer(inv -> {
@@ -56,7 +61,7 @@ class ViagemServiceTest {
             }
             return viagem;
         });
-        service = new ViagemService(repository, clienteService, eventos);
+        service = new ViagemService(repository, clienteService, fornecedorRepository, eventos);
     }
 
     private ViagemRequestDTO pedido(Long clienteId, LocalDate ida, LocalDate volta, BigDecimal valor) {
@@ -321,7 +326,7 @@ class ViagemServiceTest {
     @Test
     void dataComercialEhSaoPauloMesmoQuandoServidorEstaNoDiaSeguinte() {
         Clock relogio = Clock.fixed(Instant.parse("2026-10-20T02:30:00Z"), ZoneOffset.UTC);
-        ViagemService comRelogio = new ViagemService(repository, clienteService, eventos, relogio);
+        ViagemService comRelogio = new ViagemService(repository, clienteService, fornecedorRepository, eventos, relogio);
         Viagem salva = comRelogio.cadastrar(pedido(CLIENTE, LocalDate.of(2026, 10, 19), null, BigDecimal.TEN));
         assertEquals(LocalDate.of(2026, 10, 19), salva.getCriadaEm().toLocalDate());
         assertEquals("dataIda", campoDoErro(() -> comRelogio.cadastrar(
@@ -335,5 +340,149 @@ class ViagemServiceTest {
                 pedido(CLIENTE, LocalDate.of(10000, 1, 1), null, BigDecimal.TEN))));
         assertEquals("dataVolta", campoDoErro(() -> service.cadastrar(
                 pedido(CLIENTE, LocalDate.now().plusDays(30), LocalDate.of(10000, 1, 1), BigDecimal.TEN))));
+    }
+
+    private Fornecedor fornecedor(Long id, String nome, boolean ativo) {
+        Fornecedor fornecedor = new Fornecedor();
+        fornecedor.setId(id);
+        fornecedor.setNome(nome);
+        fornecedor.setAtivo(ativo);
+        return fornecedor;
+    }
+
+    private ViagemRequestDTO pedidoComFornecedor(Long fornecedorId, String fornecedorNome) {
+        LocalDate ida = LocalDate.now().plusDays(30);
+        return new ViagemRequestDTO(CLIENTE, "Lisboa", ida, ida.plusDays(7), ModalTransporte.AEREO, "LATAM",
+                fornecedorNome, new BigDecimal("2500.00"), fornecedorId);
+    }
+
+    @Test
+    void cadastroComFornecedorCopiaONomeEIgnoraOTextoEnviado() {
+        when(fornecedorRepository.findById(7L)).thenReturn(Optional.of(fornecedor(7L, "Consolidadora Alfa", true)));
+
+        Viagem salva = service.cadastrar(pedidoComFornecedor(7L, "Texto qualquer"));
+
+        assertEquals(7L, salva.getFornecedorId());
+        assertEquals("Consolidadora Alfa", salva.getFornecedorNome());
+    }
+
+    @Test
+    void cadastroComFornecedorNaoPrecisaDoNomeEmTexto() {
+        when(fornecedorRepository.findById(7L)).thenReturn(Optional.of(fornecedor(7L, "Consolidadora Alfa", true)));
+
+        Viagem salva = service.cadastrar(pedidoComFornecedor(7L, null));
+
+        assertEquals("Consolidadora Alfa", salva.getFornecedorNome());
+    }
+
+    @Test
+    void cadastroComFornecedorInexistenteOuInvalidoEhRejeitado() {
+        when(fornecedorRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertEquals("fornecedorId", campoDoErro(() -> service.cadastrar(pedidoComFornecedor(99L, "X"))));
+        assertEquals("fornecedorId", campoDoErro(() -> service.cadastrar(pedidoComFornecedor(0L, "X"))));
+        assertEquals("fornecedorId", campoDoErro(() -> service.cadastrar(pedidoComFornecedor(-3L, "X"))));
+        verify(repository, never()).save(any());
+        verifyNoInteractions(eventos);
+    }
+
+    @Test
+    void cadastroComFornecedorInativoEhRejeitado() {
+        when(fornecedorRepository.findById(7L)).thenReturn(Optional.of(fornecedor(7L, "Consolidadora Alfa", false)));
+
+        ValidacaoException erro = assertThrows(ValidacaoException.class,
+                () -> service.cadastrar(pedidoComFornecedor(7L, "X")));
+
+        assertEquals("fornecedorId", erro.getCampo());
+        assertEquals("Fornecedor inativo não pode ser vinculado a novas viagens.", erro.getMessage());
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void semFornecedorIdExigeONomeEmTexto() {
+        assertEquals("fornecedorNome", campoDoErro(() -> service.cadastrar(pedidoComFornecedor(null, null))));
+        assertEquals("fornecedorNome", campoDoErro(() -> service.cadastrar(pedidoComFornecedor(null, "   "))));
+        verifyNoInteractions(fornecedorRepository);
+    }
+
+    @Test
+    void semFornecedorIdMantemOFluxoAntigoComTextoLivre() {
+        Viagem salva = service.cadastrar(pedidoValido());
+
+        assertNull(salva.getFornecedorId());
+        assertEquals("Consolidadora X", salva.getFornecedorNome());
+        verifyNoInteractions(fornecedorRepository);
+    }
+
+    @Test
+    void edicaoPodeVincularUmFornecedorAtivo() {
+        Viagem viagem = existente(StatusViagem.CONFIRMADA, LocalDate.now().plusDays(10));
+        when(repository.findById(5L)).thenReturn(Optional.of(viagem));
+        when(fornecedorRepository.findById(7L)).thenReturn(Optional.of(fornecedor(7L, "Consolidadora Alfa", true)));
+
+        Viagem editada = service.atualizar(5L, pedidoComFornecedor(7L, "ignorado"));
+
+        assertEquals(7L, editada.getFornecedorId());
+        assertEquals("Consolidadora Alfa", editada.getFornecedorNome());
+    }
+
+    @Test
+    void edicaoMantemVinculoComFornecedorInativoESeuNomeOriginal() {
+        Viagem viagem = existente(StatusViagem.CONFIRMADA, LocalDate.now().plusDays(10));
+        viagem.setFornecedorId(7L);
+        viagem.setFornecedorNome("Nome antigo");
+        when(repository.findById(5L)).thenReturn(Optional.of(viagem));
+        when(fornecedorRepository.findById(7L)).thenReturn(Optional.of(fornecedor(7L, "Nome novo", false)));
+
+        Viagem editada = service.atualizar(5L, pedidoComFornecedor(7L, "ignorado"));
+
+        assertEquals(7L, editada.getFornecedorId());
+        assertEquals("Nome antigo", editada.getFornecedorNome());
+    }
+
+    @Test
+    void edicaoTrocandoParaFornecedorInativoEhRejeitadaSemAlterarAViagem() {
+        Viagem viagem = existente(StatusViagem.CONFIRMADA, LocalDate.now().plusDays(10));
+        viagem.setFornecedorId(7L);
+        viagem.setFornecedorNome("Consolidadora Alfa");
+        when(repository.findById(5L)).thenReturn(Optional.of(viagem));
+        when(fornecedorRepository.findById(8L)).thenReturn(Optional.of(fornecedor(8L, "Outra", false)));
+
+        assertEquals("fornecedorId", campoDoErro(() -> service.atualizar(5L, pedidoComFornecedor(8L, "X"))));
+
+        assertEquals(7L, viagem.getFornecedorId());
+        assertEquals("Consolidadora Alfa", viagem.getFornecedorNome());
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void edicaoSemFornecedorIdDesvinculaEUsaOTextoLivre() {
+        Viagem viagem = existente(StatusViagem.CONFIRMADA, LocalDate.now().plusDays(10));
+        viagem.setFornecedorId(7L);
+        when(repository.findById(5L)).thenReturn(Optional.of(viagem));
+
+        Viagem editada = service.atualizar(5L, pedidoComFornecedor(null, " Consolidadora Z "));
+
+        assertNull(editada.getFornecedorId());
+        assertEquals("Consolidadora Z", editada.getFornecedorNome());
+    }
+
+    @Test
+    void edicaoSemFornecedorIdENemTextoEhRejeitada() {
+        Viagem viagem = existente(StatusViagem.CONFIRMADA, LocalDate.now().plusDays(10));
+        viagem.setFornecedorId(7L);
+        when(repository.findById(5L)).thenReturn(Optional.of(viagem));
+
+        assertEquals("fornecedorNome", campoDoErro(() -> service.atualizar(5L, pedidoComFornecedor(null, null))));
+        assertEquals(7L, viagem.getFornecedorId());
+    }
+
+    @Test
+    void respostaDevolveOFornecedorId() {
+        Viagem viagem = existente(StatusViagem.CONFIRMADA, LocalDate.now().plusDays(10));
+        viagem.setFornecedorId(7L);
+
+        assertEquals(7L, ViagemResponseDTO.de(viagem).fornecedorId());
+        assertNull(ViagemResponseDTO.de(existente(StatusViagem.CONFIRMADA, LocalDate.now())).fornecedorId());
     }
 }

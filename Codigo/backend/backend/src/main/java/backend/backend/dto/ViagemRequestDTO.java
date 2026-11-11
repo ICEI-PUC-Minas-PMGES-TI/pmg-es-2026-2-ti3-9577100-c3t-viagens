@@ -16,5 +16,18 @@ public record ViagemRequestDTO(
         ModalTransporte modalTransporte,
         String companhia,
         String fornecedorNome,
-        BigDecimal valor) {
+        BigDecimal valor,
+        Long fornecedorId) {
+
+    public ViagemRequestDTO(
+            Long clienteId,
+            String destino,
+            LocalDate dataIda,
+            LocalDate dataVolta,
+            ModalTransporte modalTransporte,
+            String companhia,
+            String fornecedorNome,
+            BigDecimal valor) {
+        this(clienteId, destino, dataIda, dataVolta, modalTransporte, companhia, fornecedorNome, valor, null);
+    }
 }

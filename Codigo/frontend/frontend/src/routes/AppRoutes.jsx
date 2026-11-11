@@ -12,17 +12,21 @@ import Destinos from '../pages/Destinos/Destinos'
 import Pacotes from '../pages/Pacotes/Pacotes'
 import AdminDashboard from '../pages/AdminDashboard/AdminDashboard'
 import AdminClientes from '../pages/AdminClientes/AdminClientes'
+import AdminUsuarios from '../pages/AdminUsuarios/AdminUsuarios'
 import AdminReservaNova from '../pages/AdminReservaNova/AdminReservaNova'
 import AdminViagens from '../pages/AdminViagens/AdminViagens'
+import AdminComissao from '../pages/AdminComissao/AdminComissao'
 import AdminSolicitacoes from '../pages/AdminSolicitacoes/AdminSolicitacoes'
 import AdminVouchers from '../pages/AdminVouchers/AdminVouchers'
 import AdminDestinos from '../pages/AdminDestinos/AdminDestinos'
 import AdminPacotes from '../pages/AdminPacotes/AdminPacotes'
 import AdminFinanceiro from '../pages/AdminFinanceiro/AdminFinanceiro'
 import AdminReceitas from '../pages/AdminReceitas/AdminReceitas'
+import AdminRelatorios from '../pages/AdminRelatorios/AdminRelatorios'
 import AdminLembretes from '../pages/AdminLembretes/AdminLembretes'
 import AdminCotacao from '../pages/AdminCotacao/AdminCotacao'
 import AlertasPreco from '../pages/AlertasPreco/AlertasPreco'
+import AdminFornecedores from '../pages/AdminFornecedores/AdminFornecedores'
 import RotaProtegida from './RotaProtegida'
 import RotaAdminProtegida from './RotaAdminProtegida'
 
@@ -69,8 +73,9 @@ function AppRoutes() {
       />
       {/*
         Painel administrativo: exige login de administrador/atendente (entra
-        pela mesma tela /login). Atenção: isto só controla o acesso às TELAS;
-        os endpoints /api/** do backend ainda não validam o token.
+        pela mesma tela /login). Atenção: isto controla o acesso às TELAS; no
+        backend, os endpoints /api/** só validam o token e o perfil quando
+        AUTORIZACAO_ATIVA=true.
       */}
       <Route
         path="/admin"
@@ -89,6 +94,14 @@ function AppRoutes() {
         }
       />
       <Route
+        path="/admin/usuarios"
+        element={
+          <RotaAdminProtegida perfis={['ADMINISTRADOR']}>
+            <AdminUsuarios />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
         path="/admin/reservas/nova"
         element={
           <RotaAdminProtegida>
@@ -101,6 +114,14 @@ function AppRoutes() {
         element={
           <RotaAdminProtegida>
             <AdminViagens />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/admin/reservas/viagens/:viagemId/comissao"
+        element={
+          <RotaAdminProtegida>
+            <AdminComissao />
           </RotaAdminProtegida>
         }
       />
@@ -131,7 +152,7 @@ function AppRoutes() {
       <Route
         path="/admin/financeiro"
         element={
-          <RotaAdminProtegida>
+          <RotaAdminProtegida perfis={['ADMINISTRADOR']}>
             <AdminFinanceiro />
           </RotaAdminProtegida>
         }
@@ -139,8 +160,16 @@ function AppRoutes() {
       <Route
         path="/admin/receitas"
         element={
-          <RotaAdminProtegida>
+          <RotaAdminProtegida perfis={['ADMINISTRADOR']}>
             <AdminReceitas />
+          </RotaAdminProtegida>
+        }
+      />
+      <Route
+        path="/admin/relatorios"
+        element={
+          <RotaAdminProtegida perfis={['ADMINISTRADOR']}>
+            <AdminRelatorios />
           </RotaAdminProtegida>
         }
       />
@@ -182,6 +211,14 @@ function AppRoutes() {
           <RotaProtegida>
             <AlertasPreco />
           </RotaProtegida>
+        }
+      />
+      <Route
+        path="/admin/fornecedores"
+        element={
+          <RotaAdminProtegida>
+            <AdminFornecedores />
+          </RotaAdminProtegida>
         }
       />
     </Routes>
