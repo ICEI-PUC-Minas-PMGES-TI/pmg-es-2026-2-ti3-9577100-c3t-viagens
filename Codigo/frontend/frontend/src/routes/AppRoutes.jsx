@@ -73,8 +73,9 @@ function AppRoutes() {
       />
       {/*
         Painel administrativo: exige login de administrador/atendente (entra
-        pela mesma tela /login). Atenção: isto só controla o acesso às TELAS;
-        os endpoints /api/** do backend ainda não validam o token.
+        pela mesma tela /login). Atenção: isto controla o acesso às TELAS; no
+        backend, os endpoints /api/** só validam o token e o perfil quando
+        AUTORIZACAO_ATIVA=true.
       */}
       <Route
         path="/admin"

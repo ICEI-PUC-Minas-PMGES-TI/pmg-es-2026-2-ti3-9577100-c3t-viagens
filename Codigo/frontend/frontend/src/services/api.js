@@ -1,4 +1,4 @@
-import { encerrarSessaoAdmin, getAdminToken } from './sessao'
+import { adminEstaAutenticado, encerrarSessaoAdmin, getAdminToken } from './sessao'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
 
@@ -40,7 +40,7 @@ export async function request(path, { method = 'GET', body } = {}) {
   const dados = texto ? JSON.parse(texto) : null
 
   if (!response.ok) {
-    if (response.status === 401 && token) {
+    if (response.status === 401 && (token || adminEstaAutenticado())) {
       encerrarSessaoAdmin()
       window.location.replace('/login')
     }
