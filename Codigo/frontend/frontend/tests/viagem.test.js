@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FORM_INICIAL, validar, validarValor, dataValida, hoje } from '../src/utils/viagem.js'
+import { FORM_INICIAL, fornecedorIdDoForm, validar, validarValor, dataValida, hoje } from '../src/utils/viagem.js'
 
 const form = {
   ...FORM_INICIAL, destino: 'Recife', dataIda: '2099-12-01', dataVolta: '2099-12-10',
@@ -85,4 +85,31 @@ test('valor invalido bloqueia tanto cadastro como edicao e conserva os dados', (
   assert.ok(validar(entrada, cliente).valor)
   assert.ok(validar(entrada, null, form.dataIda).valor)
   assert.equal(entrada.valor, '10.231')
+})
+
+test('UC13: com fornecedor cadastrado o nome em texto deixa de ser obrigatorio', () => {
+  const semNome = { ...form, fornecedorNome: '' }
+  assert.ok(validar(semNome, cliente).fornecedorNome)
+  assert.deepEqual(validar({ ...semNome, fornecedorId: '7' }, cliente), {})
+  assert.deepEqual(validar({ ...semNome, fornecedorId: 7 }, cliente), {})
+  assert.deepEqual(validar({ ...semNome, fornecedorId: '7' }, null, form.dataIda), {})
+})
+
+test('UC13: sem fornecedor cadastrado o nome em texto continua obrigatorio e limitado', () => {
+  for (const fornecedorId of ['', null, undefined, '0', '-1', 'abc', '1.5']) {
+    assert.ok(validar({ ...form, fornecedorId, fornecedorNome: '  ' }, cliente).fornecedorNome, String(fornecedorId))
+  }
+  assert.ok(validar({ ...form, fornecedorId: '', fornecedorNome: 'a'.repeat(151) }, cliente).fornecedorNome)
+  assert.deepEqual(validar({ ...form, fornecedorId: '' }, cliente), {})
+  assert.deepEqual(validar({ ...form }, cliente), {})
+})
+
+test('UC13: fornecedorIdDoForm devolve o id positivo ou nulo', () => {
+  assert.equal(fornecedorIdDoForm({ fornecedorId: '12' }), 12)
+  assert.equal(fornecedorIdDoForm({ fornecedorId: 12 }), 12)
+  for (const fornecedorId of ['', null, undefined, '0', '-3', 'abc', '2.5']) {
+    assert.equal(fornecedorIdDoForm({ fornecedorId }), null, String(fornecedorId))
+  }
+  assert.equal(fornecedorIdDoForm(null), null)
+  assert.equal(FORM_INICIAL.fornecedorId, '')
 })
