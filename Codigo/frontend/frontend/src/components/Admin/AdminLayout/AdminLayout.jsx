@@ -203,7 +203,7 @@ const NAV_ITEMS = [
   { key: 'financeiro', label: 'Financeiro', to: '/admin/financeiro', icon: <IconWallet /> },
   { key: 'receitas', label: 'Receitas', to: '/admin/receitas', icon: <IconChart /> },
   { key: 'lembretes', label: 'Lembretes', to: '/admin/lembretes-checkin', icon: <IconBell /> },
-  { key: 'fornecedores', label: 'Fornecedores', icon: <IconBuilding /> },
+  { key: 'fornecedores', label: 'Fornecedores', to: '/admin/fornecedores', icon: <IconBuilding /> },
   { key: 'configuracoes', label: 'Configurações', icon: <IconSettings /> },
 ]
 
