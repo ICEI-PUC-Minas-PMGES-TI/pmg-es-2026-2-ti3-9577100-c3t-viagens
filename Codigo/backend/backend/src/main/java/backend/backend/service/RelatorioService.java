@@ -49,6 +49,7 @@ public class RelatorioService {
     private static final BigDecimal LIMITE_FAIXA_2 = new BigDecimal("5000.00");
     private static final BigDecimal LIMITE_FAIXA_3 = new BigDecimal("10000.00");
     private static final long MAX_DIAS = 731;
+    private static final int MAX_FILTRO_TEXTO = 150;
     private static final int MAX_DESTINOS = 6;
     private static final String MENSAGEM_SEM_RESULTADOS =
             "Nenhum dado encontrado para os filtros informados. Altere o período ou os filtros e gere o relatório novamente.";
@@ -84,6 +85,12 @@ public class RelatorioService {
         }
         String destinoFiltro = textoOuNulo(destino);
         String fornecedorFiltro = textoOuNulo(fornecedor);
+        if (destinoFiltro != null && destinoFiltro.length() > MAX_FILTRO_TEXTO) {
+            throw new ValidacaoException("destino", "O destino deve ter no máximo 150 caracteres.");
+        }
+        if (fornecedorFiltro != null && fornecedorFiltro.length() > MAX_FILTRO_TEXTO) {
+            throw new ValidacaoException("fornecedor", "O fornecedor deve ter no máximo 150 caracteres.");
+        }
         ModalTransporte modalidade = lerModalidade(modalidadeTexto);
         String chaveDestino = destinoFiltro == null ? null : chave(destinoFiltro);
         String chaveFornecedor = fornecedorFiltro == null ? null : chave(fornecedorFiltro);
@@ -212,7 +219,8 @@ public class RelatorioService {
                 "Os filtros de fornecedor e modalidade valem apenas para viagens e vendas; as solicitações não possuem esses dados.",
                 "O fornecedor é um texto livre digitado no cadastro da viagem; nomes escritos de formas diferentes (além de maiúsculas e acentos) aparecem como fornecedores distintos.",
                 "A venda é contada no mês de cadastro da viagem e representa valor contratado, não valor recebido; viagens canceladas ficam fora.",
-                "O perfil dos clientes é agregado por faixa de valor e recorrência, sem dados pessoais; o cadastro não possui cidade.");
+                "O perfil dos clientes é agregado por faixa de valor e recorrência, sem dados pessoais; o cadastro não possui cidade.",
+                "No primeiro e no último mês de um período parcial, a série considera apenas os dias dentro do período; solicitações e viagens sem data de cadastro ficam fora do relatório.");
     }
 
     private LocalDate lerData(String campo, String texto, String adjetivo) {

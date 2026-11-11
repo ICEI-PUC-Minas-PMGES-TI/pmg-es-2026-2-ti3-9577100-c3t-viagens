@@ -102,6 +102,21 @@ class RelatorioServiceTest {
     }
 
     @Test
+    void filtrosDeTextoMuitoLongosSaoRecusados() {
+        String longo = "a".repeat(151);
+
+        ValidacaoException destino = assertThrows(ValidacaoException.class,
+                () -> service.gerar("2026-10-01", "2026-10-31", longo, null, null));
+        ValidacaoException fornecedor = assertThrows(ValidacaoException.class,
+                () -> service.gerar("2026-10-01", "2026-10-31", null, longo, null));
+
+        assertEquals("destino", destino.getCampo());
+        assertEquals("fornecedor", fornecedor.getCampo());
+        assertEquals(150, "a".repeat(150).length());
+        assertEquals(0, service.gerar("2026-10-01", "2026-10-31", "a".repeat(150), null, null).kpis().solicitacoes());
+    }
+
+    @Test
     void periodoAusenteOuEmBrancoEhRecusado() {
         ValidacaoException semInicio = assertThrows(ValidacaoException.class,
                 () -> service.gerar(null, "2026-10-31", null, null, null));
