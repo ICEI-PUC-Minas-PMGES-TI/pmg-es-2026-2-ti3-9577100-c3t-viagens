@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { logoutAdmin } from '../../../services/auth'
 import { encerrarSessaoAdmin, getAdminNome, getAdminTipo } from '../../../services/sessao'
 import { Sidebar, SidebarBody, SidebarLink, SidebarFade } from '../../ui/Sidebar/Sidebar'
 import logoC3T from '../../../assets/logo-c3t.png'
@@ -125,6 +126,21 @@ function IconSettings() {
   )
 }
 
+function IconShield() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path
+        d="M12 3.5l7 2.6v5.6c0 4.2-2.8 7.2-7 8.8-4.2-1.6-7-4.6-7-8.8V6.1l7-2.6z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="M9 12l2.2 2.2L15.5 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 function IconTicket() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -200,12 +216,13 @@ const NAV_ITEMS = [
   { key: 'cotacao', label: 'Cotação', to: '/admin/reservas/cotacao', icon: <IconSearch /> },
   { key: 'pacotes', label: 'Pacotes', to: '/admin/pacotes', icon: <IconPackage /> },
   { key: 'destinos', label: 'Destinos', to: '/admin/destinos', icon: <IconGlobe /> },
-  { key: 'financeiro', label: 'Financeiro', to: '/admin/financeiro', icon: <IconWallet /> },
-  { key: 'receitas', label: 'Receitas', to: '/admin/receitas', icon: <IconChart /> },
-  { key: 'relatorios', label: 'Relatórios', to: '/admin/relatorios', icon: <IconChart /> },
+  { key: 'financeiro', label: 'Financeiro', to: '/admin/financeiro', icon: <IconWallet />, perfis: ['ADMINISTRADOR'] },
+  { key: 'receitas', label: 'Receitas', to: '/admin/receitas', icon: <IconChart />, perfis: ['ADMINISTRADOR'] },
+  { key: 'relatorios', label: 'Relatórios', to: '/admin/relatorios', icon: <IconChart />, perfis: ['ADMINISTRADOR'] },
   { key: 'lembretes', label: 'Lembretes', to: '/admin/lembretes-checkin', icon: <IconBell /> },
   { key: 'fornecedores', label: 'Fornecedores', to: '/admin/fornecedores', icon: <IconBuilding /> },
   { key: 'configuracoes', label: 'Configurações', icon: <IconSettings /> },
+  { key: 'usuarios', label: 'Usuários', to: '/admin/usuarios', icon: <IconShield />, perfis: ['ADMINISTRADOR'] },
 ]
 
 /**
@@ -275,7 +292,11 @@ function AdminSidebarContent() {
   const primeiroNome = nome.trim().split(' ')[0]
   const papel = getAdminTipo() === 'ATENDENTE' ? 'Atendente' : 'Administrador'
 
+  const perfil = getAdminTipo()
+  const itensVisiveis = NAV_ITEMS.filter((item) => !item.perfis || item.perfis.includes(perfil))
+
   const sair = () => {
+    logoutAdmin().catch(() => {})
     encerrarSessaoAdmin()
     navigate('/login', { replace: true })
   }
@@ -288,7 +309,7 @@ function AdminSidebarContent() {
       </SidebarFade>
 
       <nav className="admin__nav" aria-label="Navegação do painel">
-        {NAV_ITEMS.map((item) =>
+        {itensVisiveis.map((item) =>
           item.children ? (
             <AdminNavGroup key={item.key} item={item} pathname={location.pathname} />
           ) : item.to ? (

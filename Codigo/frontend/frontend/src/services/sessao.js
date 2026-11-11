@@ -3,6 +3,7 @@ const CHAVE_NOME = 'c3t:clienteNome'
 const CHAVE_ADMIN_ID = 'c3t:adminId'
 const CHAVE_ADMIN_NOME = 'c3t:adminNome'
 const CHAVE_ADMIN_TIPO = 'c3t:adminTipo'
+const CHAVE_ADMIN_TOKEN = 'c3t:adminToken'
 const EVENTO_SESSAO = 'c3t:sessao'
 
 /**
@@ -51,6 +52,16 @@ function limparSessaoAdmin() {
   localStorage.removeItem(CHAVE_ADMIN_ID)
   localStorage.removeItem(CHAVE_ADMIN_NOME)
   localStorage.removeItem(CHAVE_ADMIN_TIPO)
+  localStorage.removeItem(CHAVE_ADMIN_TOKEN)
+}
+
+export function getAdminId() {
+  const valor = localStorage.getItem(CHAVE_ADMIN_ID)
+  return valor ? Number(valor) : null
+}
+
+export function getAdminToken() {
+  return localStorage.getItem(CHAVE_ADMIN_TOKEN)
 }
 
 /** Nome do administrador/atendente autenticado (painel /admin). */
@@ -73,7 +84,7 @@ export function adminEstaAutenticado() {
  * admin nunca vai para c3t:clienteId (que e usado nas solicitacoes de reserva).
  * Entrar como admin encerra uma eventual sessao de cliente na mesma aba.
  */
-export function iniciarSessaoAdmin({ adminId, nome, tipo } = {}) {
+export function iniciarSessaoAdmin({ adminId, nome, tipo, token } = {}) {
   if (adminId == null) return
 
   localStorage.removeItem(CHAVE_CLIENTE)
@@ -81,6 +92,11 @@ export function iniciarSessaoAdmin({ adminId, nome, tipo } = {}) {
   localStorage.setItem(CHAVE_ADMIN_ID, String(adminId))
   localStorage.setItem(CHAVE_ADMIN_NOME, nome ?? '')
   localStorage.setItem(CHAVE_ADMIN_TIPO, tipo ?? '')
+  if (token) {
+    localStorage.setItem(CHAVE_ADMIN_TOKEN, token)
+  } else {
+    localStorage.removeItem(CHAVE_ADMIN_TOKEN)
+  }
   window.dispatchEvent(new Event(EVENTO_SESSAO))
 }
 

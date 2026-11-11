@@ -1,3 +1,5 @@
+import { encerrarSessaoAdmin, getAdminToken } from './sessao'
+
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
 
 /**
@@ -19,10 +21,15 @@ export async function request(path, { method = 'GET', body } = {}) {
   // FormData (upload de arquivo) segue sem Content-Type: o navegador define multipart com o boundary.
   const ehUpload = body instanceof FormData
 
+  const token = getAdminToken()
+  const headers = {}
+  if (body && !ehUpload) headers['Content-Type'] = 'application/json'
+  if (token) headers.Authorization = `Bearer ${token}`
+
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
-      headers: body && !ehUpload ? { 'Content-Type': 'application/json' } : undefined,
+      headers: Object.keys(headers).length > 0 ? headers : undefined,
       body: !body ? undefined : ehUpload ? body : JSON.stringify(body),
     })
   } catch {
@@ -33,6 +40,11 @@ export async function request(path, { method = 'GET', body } = {}) {
   const dados = texto ? JSON.parse(texto) : null
 
   if (!response.ok) {
+    if (response.status === 401 && token) {
+      encerrarSessaoAdmin()
+      window.location.replace('/login')
+    }
+
     const erro = new Error(dados?.mensagem ?? 'Nao foi possivel concluir a operacao.')
     erro.campo = dados?.campo ?? null
     // Permite a quem chama distinguir, por exemplo, 404 (nao encontrado) de 500 (falha).
