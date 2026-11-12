@@ -1,32 +1,79 @@
 /*
- * Mecânica estrutural da sidebar (largura/posição/transições).
- * Cores, espaçamento e tipografia ficam nas classes de tema passadas por
- * quem usa o componente (ex.: admin__sidebar, admin__nav-item em
- * AdminLayout.css) — assim este arquivo continua genérico/reaproveitável.
+ * Sidebar — estrutura (trilho, drawer) + tema escuro da marca.
+ * Tudo que é cor/medida vem das variáveis `--ui-sb-*` abaixo, então um novo
+ * tema é só redefinir essas variáveis num ancestral.
  */
 
-/* ---------- Desktop: aside que expande no hover ---------- */
+/* ---------- Variáveis ---------- */
 
-.ui-sidebar-desktop {
+.ui-sidebar-rail,
+.ui-sidebar-mobile-bar,
+.ui-sidebar-mobile-panel {
+  --ui-sidebar-w-open: 264px;
+  --ui-sidebar-w-closed: 80px;
+
+  --ui-sb-bg: linear-gradient(180deg, #0a1d33 0%, var(--color-navy-950, #071627) 52%, #050f1b 100%);
+  --ui-sb-accent: #7cc4f0;
+  --ui-sb-text: rgba(255, 255, 255, 0.68);
+  --ui-sb-text-muted: rgba(255, 255, 255, 0.5);
+  --ui-sb-text-strong: #ffffff;
+  --ui-sb-hover: rgba(255, 255, 255, 0.07);
+  --ui-sb-line: rgba(255, 255, 255, 0.1);
+  --ui-sb-item-h: 40px;
+  --ui-sb-radius: 10px;
+}
+
+/* ---------- Desktop: trilho + aside que expande ---------- */
+
+/* O trilho reserva o espaço no layout (largura do menu recolhido, ou aberto se
+   estiver fixado). O <aside> dentro dele cresce POR CIMA do conteúdo ao passar
+   o mouse — assim a página não é empurrada nem "pisca" no hover. */
+.ui-sidebar-rail {
   display: none;
-  flex-direction: column;
+  position: relative;
+  z-index: 50;
   flex-shrink: 0;
-  overflow: hidden;
+  width: var(--ui-sidebar-w-closed);
   transition: width 0.3s var(--ease, cubic-bezier(0.16, 1, 0.3, 1));
 }
 
+.ui-sidebar-rail.is-pinned {
+  width: var(--ui-sidebar-w-open);
+}
+
 @media (min-width: 981px) {
-  .ui-sidebar-desktop {
-    display: flex;
+  .ui-sidebar-rail {
+    display: block;
   }
+}
+
+.ui-sidebar-desktop {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  width: var(--ui-sidebar-w-open);
+  height: 100svh;
+  padding: 20px 16px 16px;
+  overflow: hidden;
+  background: var(--ui-sb-bg);
+  color: var(--ui-sb-text-strong);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.06);
+  transition: width 0.3s var(--ease, cubic-bezier(0.16, 1, 0.3, 1)), box-shadow 0.3s ease;
+}
+
+.ui-sidebar-desktop.is-collapsed {
+  width: var(--ui-sidebar-w-closed);
+}
+
+/* Aberto por hover (não fixado): flutua com sombra sobre o conteúdo. */
+.ui-sidebar-desktop.is-floating {
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.06), 28px 0 56px -24px rgba(2, 10, 20, 0.6);
 }
 
 /* ---------- Mobile: barra fixa + drawer com overlay ---------- */
 
-.ui-sidebar-mobile-bar {
-  display: none;
-}
-
+.ui-sidebar-mobile-bar,
 .ui-sidebar-mobile-overlay {
   display: none;
 }
@@ -36,9 +83,14 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
     position: sticky;
     top: 0;
     z-index: 40;
+    padding: 10px 16px;
+    background: var(--ui-sb-bg);
+    color: var(--ui-sb-text-strong);
+    border-bottom: 1px solid var(--ui-sb-line);
   }
 
   .ui-sidebar-mobile-overlay {
@@ -46,7 +98,9 @@
     position: fixed;
     inset: 0;
     z-index: 60;
-    background: rgba(7, 22, 39, 0.55);
+    background: rgba(5, 15, 27, 0.6);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.25s ease;
@@ -60,12 +114,16 @@
   .ui-sidebar-mobile-panel {
     display: flex;
     flex-direction: column;
-    width: min(82vw, 300px);
+    width: min(86vw, 320px);
     height: 100%;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    padding: 20px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    overflow: hidden;
+    background: var(--ui-sb-bg);
+    color: var(--ui-sb-text-strong);
+    border-radius: 0 18px 18px 0;
+    box-shadow: 24px 0 60px -20px rgba(2, 10, 20, 0.7);
     transform: translateX(-100%);
-    transition: transform 0.3s var(--ease, ease);
+    transition: transform 0.32s var(--ease, ease);
   }
 
   .ui-sidebar-mobile-overlay.is-open .ui-sidebar-mobile-panel {
@@ -77,22 +135,246 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
-  border: none;
-  background: transparent;
-  color: inherit;
+  border: 0;
+  border-radius: var(--ui-sb-radius);
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
   cursor: pointer;
-  border-radius: var(--radius-sm, 4px);
+  -webkit-appearance: none;
+  appearance: none;
   -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease;
 }
 
-/* ---------- Link de navegação ---------- */
+.ui-sidebar-mobile-toggle:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.ui-sidebar-mobile-toggle svg,
+.ui-sidebar-mobile-toggle svg path {
+  color: #fff;
+  stroke: #fff;
+}
+
+/* ---------- Cabeçalho: marca + fixar/fechar ---------- */
+
+.ui-sidebar-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-bottom: 22px;
+  flex-shrink: 0;
+}
+
+.ui-sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0 2px 5px; /* centra a logo (~37px) nos 48px úteis do trilho */
+  border-radius: var(--ui-sb-radius);
+  color: var(--ui-sb-text-strong);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: gap 0.3s var(--ease, ease);
+}
+
+.ui-sidebar-brand:focus-visible,
+.ui-sidebar-link:focus-visible,
+.ui-sidebar-toggle:focus-visible,
+.ui-sidebar-logout:focus-visible,
+.ui-sidebar-mobile-toggle:focus-visible {
+  outline: 2px solid var(--ui-sb-accent);
+  outline-offset: -2px;
+}
+
+.ui-sidebar-mobile-toggle:focus-visible {
+  outline-offset: 2px;
+}
+
+.ui-sidebar-desktop.is-collapsed .ui-sidebar-brand {
+  gap: 0;
+}
+
+.ui-sidebar-brand__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1;
+}
+
+.ui-sidebar-brand__name {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.05;
+  color: var(--ui-sb-text-strong);
+}
+
+.ui-sidebar-brand__suffix {
+  color: var(--ui-sb-accent);
+}
+
+.ui-sidebar-brand__tag {
+  font-family: var(--font-sans);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ui-sb-text-muted);
+}
+
+/* Botão de fixar (desktop) / fechar (drawer mobile) */
+.ui-sidebar-toggle-slot {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 3px;
+  margin: -3px;
+}
+
+.ui-sidebar-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ui-sb-text-muted);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.ui-sidebar-toggle:hover {
+  background: var(--ui-sb-hover);
+  color: var(--ui-sb-text-strong);
+}
+
+.ui-sidebar-toggle.is-pinned {
+  color: var(--ui-sb-accent);
+  background: rgba(124, 196, 240, 0.12);
+}
+
+.ui-sidebar-mobile-panel .ui-sidebar-toggle {
+  width: 40px;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--ui-sb-text-strong);
+}
+
+/* ---------- Navegação ---------- */
+
+.ui-sidebar-nav {
+  --ui-sb-fade-t: 0px;
+  --ui-sb-fade-b: 0px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+  /* Vai de borda a borda da sidebar: a barra do item ativo encosta na lateral
+     e a barra de rolagem fica na extremidade. */
+  margin: 0 -16px;
+  padding: 4px 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--ui-sb-fade-t), #000 calc(100% - var(--ui-sb-fade-b)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--ui-sb-fade-t), #000 calc(100% - var(--ui-sb-fade-b)), transparent 100%);
+}
+
+.ui-sidebar-nav[data-fade-top='true'] {
+  --ui-sb-fade-t: 24px;
+}
+
+.ui-sidebar-nav[data-fade-bottom='true'] {
+  --ui-sb-fade-b: 24px;
+}
+
+.ui-sidebar-desktop.is-collapsed .ui-sidebar-nav {
+  scrollbar-width: none;
+}
+
+.ui-sidebar-desktop.is-collapsed .ui-sidebar-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.ui-sidebar-nav > * {
+  flex-shrink: 0;
+}
+
+/* Seções */
+
+.ui-sidebar-section__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 18px;
+  margin-bottom: 6px;
+  padding: 0 14px;
+  transition: gap 0.3s var(--ease, ease);
+}
+
+.ui-sidebar-section__label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ui-sb-text-muted);
+}
+
+.ui-sidebar-section__rule {
+  flex: 1;
+  height: 1px;
+  background: var(--ui-sb-line);
+}
+
+.ui-sidebar-desktop.is-collapsed .ui-sidebar-section__head {
+  gap: 0;
+}
+
+.ui-sidebar-section__items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* ---------- Item de navegação ---------- */
 
 .ui-sidebar-link {
-  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: var(--ui-sb-item-h);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--ui-sb-radius);
+  background: transparent;
+  color: var(--ui-sb-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
   text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s var(--ease, ease), color 0.2s var(--ease, ease), gap 0.3s var(--ease, ease);
+}
+
+.ui-sidebar-desktop.is-collapsed .ui-sidebar-link {
+  gap: 0;
 }
 
 .ui-sidebar-link__icon {
@@ -100,4 +382,284 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  transition: color 0.2s ease, transform 0.3s var(--ease, ease);
+}
+
+.ui-sidebar-link__label {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.ui-sidebar-link:not(.is-disabled):hover {
+  background: var(--ui-sb-hover);
+  color: var(--ui-sb-text-strong);
+}
+
+.ui-sidebar-link:not(.is-disabled):hover .ui-sidebar-link__icon {
+  transform: scale(1.1);
+}
+
+/* Página atual: fundo suave, ícone em destaque e barra na lateral. */
+.ui-sidebar-link.is-active {
+  background: linear-gradient(90deg, rgba(124, 196, 240, 0.22), rgba(124, 196, 240, 0.06));
+  box-shadow: inset 0 0 0 1px rgba(124, 196, 240, 0.14);
+  color: var(--ui-sb-text-strong);
+}
+
+.ui-sidebar-link.is-active .ui-sidebar-link__icon {
+  color: var(--ui-sb-accent);
+}
+
+.ui-sidebar-link.is-active::before {
+  content: '';
+  position: absolute;
+  left: -16px;
+  top: 50%;
+  width: 4px;
+  height: 20px;
+  border-radius: 0 4px 4px 0;
+  background: var(--ui-sb-accent);
+  box-shadow: 0 0 12px rgba(124, 196, 240, 0.7);
+  transform: translateY(-50%);
+}
+
+.ui-sidebar-link.is-disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.ui-sidebar-badge {
+  margin-left: auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ui-sb-text-muted);
+}
+
+/* ---------- Grupo com submenu ---------- */
+
+.ui-sidebar-chevron {
+  display: inline-flex;
+  margin-left: auto;
+  color: var(--ui-sb-text-muted);
+  transition: transform 0.25s var(--ease, ease), opacity 0.2s ease, max-width 0.3s ease;
+}
+
+.ui-sidebar-group.is-open > .ui-sidebar-link--group .ui-sidebar-chevron {
+  transform: rotate(180deg);
+}
+
+/* Um filho ativo: o grupo só ganha ícone/texto em destaque (o fundo fica para o filho). */
+.ui-sidebar-link--group.is-active {
+  background: transparent;
+  box-shadow: none;
+}
+
+.ui-sidebar-link--group.is-active:hover {
+  background: var(--ui-sb-hover);
+}
+
+.ui-sidebar-link--group.is-active::before {
+  display: none;
+}
+
+/* Recolhida não há submenu visível: o próprio ícone do grupo carrega o destaque. */
+.ui-sidebar-desktop.is-collapsed .ui-sidebar-link--group.is-active {
+  background: linear-gradient(90deg, rgba(124, 196, 240, 0.22), rgba(124, 196, 240, 0.06));
+  box-shadow: inset 0 0 0 1px rgba(124, 196, 240, 0.14);
+}
+
+.ui-sidebar-desktop.is-collapsed .ui-sidebar-link--group.is-active::before {
+  display: block;
+}
+
+.ui-sidebar-subnav-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s var(--ease, ease);
+}
+
+.ui-sidebar-group.is-open .ui-sidebar-subnav-wrap {
+  grid-template-rows: 1fr;
+}
+
+.ui-sidebar-desktop.is-collapsed .ui-sidebar-subnav-wrap {
+  grid-template-rows: 0fr;
+}
+
+.ui-sidebar-subnav {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding-top: 2px;
+  overflow: hidden;
+}
+
+/* Linha-guia vertical que liga os pontinhos dos itens filhos. */
+.ui-sidebar-subnav::before {
+  content: '';
+  position: absolute;
+  left: 23px;
+  top: 4px;
+  bottom: 18px;
+  width: 1px;
+  background: var(--ui-sb-line);
+}
+
+.ui-sidebar-link--sub {
+  --ui-sb-item-h: 34px;
+  font-size: 13.5px;
+}
+
+.ui-sidebar-link--sub.is-active {
+  background: rgba(124, 196, 240, 0.12);
+  box-shadow: none;
+}
+
+.ui-sidebar-link--sub.is-active::before {
+  display: none;
+}
+
+.ui-sidebar-link__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+  transition: opacity 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ui-sidebar-link--sub.is-active .ui-sidebar-link__dot {
+  opacity: 1;
+  background: var(--ui-sb-accent);
+  box-shadow: 0 0 0 3px rgba(124, 196, 240, 0.22);
+}
+
+.ui-sidebar-link--sub:hover .ui-sidebar-link__icon {
+  transform: none;
+}
+
+/* ---------- Rodapé: conta + sair ---------- */
+
+.ui-sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ui-sb-line);
+}
+
+/* Largura recolhida útil = 48px: 36 (avatar) + 2*5 (padding) + 2*1 (borda). */
+.ui-sidebar-account {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 5px;
+  border: 1px solid var(--ui-sb-line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.045);
+  transition: gap 0.3s var(--ease, ease);
+}
+
+.ui-sidebar-desktop.is-collapsed .ui-sidebar-account {
+  gap: 0;
+}
+
+.ui-sidebar-account__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2f8fc7, #14547e);
+  box-shadow: 0 0 0 2px rgba(124, 196, 240, 0.25);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ui-sidebar-account__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-right: 8px;
+  line-height: 1.25;
+}
+
+.ui-sidebar-account__info strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ui-sb-text-strong);
+}
+
+.ui-sidebar-account__info span {
+  font-size: 12px;
+  color: var(--ui-sb-text-muted);
+}
+
+.ui-sidebar-logout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: var(--ui-sb-item-h);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--ui-sb-radius);
+  background: transparent;
+  color: var(--ui-sb-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease, color 0.2s ease, gap 0.3s var(--ease, ease);
+}
+
+.ui-sidebar-desktop.is-collapsed .ui-sidebar-logout {
+  gap: 0;
+}
+
+/* Sair é uma ação "de saída": o hover avisa com um tom avermelhado. */
+.ui-sidebar-logout:hover,
+.ui-sidebar-logout:focus-visible {
+  background: rgba(255, 107, 95, 0.13);
+  color: #ffb9b3;
+}
+
+/* ---------- Movimento reduzido ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-sidebar-rail,
+  .ui-sidebar-desktop,
+  .ui-sidebar-mobile-overlay,
+  .ui-sidebar-mobile-panel,
+  .ui-sidebar-subnav-wrap,
+  .ui-sidebar-link,
+  .ui-sidebar-link__icon,
+  .ui-sidebar-chevron {
+    transition: none;
+  }
+
+  .ui-sidebar-fade {
+    transition: none !important;
+  }
+
+  .ui-sidebar-link:not(.is-disabled):hover .ui-sidebar-link__icon {
+    transform: none;
+  }
 }
