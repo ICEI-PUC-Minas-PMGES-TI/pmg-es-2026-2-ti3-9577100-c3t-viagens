@@ -57,6 +57,7 @@ public class AdminInicializador implements CommandLineRunner {
         administrador.setEmail(emailNormalizado);
         administrador.setSenhaHash(passwordEncoder.encode(senha));
         administrador.setTipo(TipoAdmin.ADMINISTRADOR);
+        administrador.setAtivo(true);
         administrador.setDataCadastro(LocalDateTime.now());
         administradorRepository.save(administrador);
 

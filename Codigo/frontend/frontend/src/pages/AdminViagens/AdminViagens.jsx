@@ -9,6 +9,7 @@ import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import EditarViagemModal from './EditarViagemModal'
 import { listarClientes } from '../../services/clientes'
 import { cancelarViagem, listarViagens } from '../../services/viagens'
+import { rotaDaComissao } from '../../utils/comissao'
 import { formatCurrencyCents } from '../../utils/format'
 import { MODALIDADES } from '../../utils/viagem'
 import './AdminViagens.css'
@@ -290,6 +291,12 @@ function AdminViagens() {
                 </Icone>
                 Atualizar
               </button>
+              <Link to={rotaDaComissao(row.id)} className="admin-viagens__row-action">
+                <Icone>
+                  <path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3.5-2 3-4.5 3-4.5-1.3-4.5-3" />
+                </Icone>
+                Comissão
+              </Link>
               <button
                 type="button"
                 className="admin-viagens__row-action admin-viagens__row-action--danger"

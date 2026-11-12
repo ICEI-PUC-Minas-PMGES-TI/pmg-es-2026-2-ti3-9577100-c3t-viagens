@@ -40,6 +40,9 @@ public class Administrador {
     @Column(name = "data_cadastro", nullable = false)
     private LocalDateTime dataCadastro;
 
+    @Column
+    private Boolean ativo;
+
     public Long getId() {
         return id;
     }
@@ -86,5 +89,13 @@ public class Administrador {
 
     public void setDataCadastro(LocalDateTime dataCadastro) {
         this.dataCadastro = dataCadastro;
+    }
+
+    public boolean isAtivo() {
+        return ativo == null || ativo;
+    }
+
+    public void setAtivo(boolean ativo) {
+        this.ativo = ativo;
     }
 }
