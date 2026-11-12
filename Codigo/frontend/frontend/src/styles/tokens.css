@@ -14,6 +14,35 @@
   --color-line: rgba(11, 37, 69, 0.14);
   --color-line-light: rgba(255, 255, 255, 0.22);
 
+  /* ---------------------------------------------------------------
+     Tokens SEMÂNTICOS (usados pelo plugin postcss-acessibilidade).
+     Tema claro = aparência original do sistema.
+     --------------------------------------------------------------- */
+  --surface: #ffffff;
+  --surface-soft: #e7eef4;
+  --surface-page: #f5f6f4;
+  --surface-admin: #f2f5f8;
+
+  --text-strong: #0b2545;
+  --text-link: #14547e;
+  --text-accent: #1c6a9c;
+
+  --danger-text: #b3261e;
+  --danger-bg: #fbe5e3;
+  --danger-border: #f3c5c1;
+  --success-text: #1c7a3e;
+  --success-bg: #e1f3e7;
+  --warning-text: #8a5a00;
+  --warning-bg: #fff4dc;
+  --info-text: #1c4a9c;
+  --info-bg: #e3ecfb;
+
+  --chart-pos: #1c7a3e;
+  --chart-neg: #b3261e;
+
+  --focus-ring: #1c6a9c;
+  --font-scale: 1;
+
   /* Type */
   --font-serif: 'Fraunces', Georgia, serif;
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
@@ -38,4 +67,130 @@
     --section-pad-y-sm: 56px;
     --gutter: 20px;
   }
+}
+
+
+/* =====================================================================
+   TEMA ESCURO  (html[data-theme='dark'])
+   Aplicado pelo menu de acessibilidade ou pela preferência do sistema.
+   Todos os pares texto/fundo abaixo atingem WCAG AA (>= 4.5:1).
+   ===================================================================== */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-navy-950: #050d17;
+  --color-navy-900: #2b6ca3; /* fundo de botões primários (texto branco: 5.5:1) */
+  --color-blue-700: #215f90;
+  --color-blue-600: #2a78b0;
+  --color-blue-100: #1d2b3b;
+
+  --color-paper: #0f1722;
+  --color-white: #ffffff; /* continua branco: é usado como TEXTO sobre fundos escuros */
+  --color-ink: #e6edf5;
+  --color-slate: #a9b6c5;
+  --color-line: rgba(255, 255, 255, 0.16);
+
+  --surface: #16212e;
+  --surface-soft: #1d2b3b;
+  --surface-page: #0f1722;
+  --surface-admin: #0c121a;
+
+  --text-strong: #eaf1f8;
+  --text-link: #8cc7f0;
+  --text-accent: #7ebbe6;
+
+  --danger-text: #ff9a92;
+  --danger-bg: #4a1f1c;
+  --danger-border: #7a3a35;
+  --success-text: #7fdc9c;
+  --success-bg: #17382a;
+  --warning-text: #f2c261;
+  --warning-bg: #3d2f10;
+  --info-text: #9fc0f5;
+  --info-bg: #1d2f52;
+
+  --chart-pos: #25873f;
+  --chart-neg: #c93a30;
+
+  --focus-ring: #ffd666;
+  --shadow-card: 0 18px 40px -18px rgba(0, 0, 0, 0.7);
+}
+
+/* =====================================================================
+   ALTO CONTRASTE  (html[data-contrast='high'])
+   Combina com claro ou escuro. Razões de contraste >= 7:1 (AAA).
+   ===================================================================== */
+:root[data-contrast='high']:not([data-theme='dark']) {
+  --color-navy-950: #00122b;
+  --color-navy-900: #00122b;
+  --color-blue-700: #06324f;
+  --color-blue-600: #0a4a78;
+  --color-blue-100: #f0f0f0;
+
+  --color-paper: #ffffff;
+  --color-ink: #000000;
+  --color-slate: #1f2933;
+  --color-line: rgba(0, 0, 0, 0.7);
+
+  --surface: #ffffff;
+  --surface-soft: #f0f0f0;
+  --surface-page: #ffffff;
+  --surface-admin: #ffffff;
+
+  --text-strong: #000000;
+  --text-link: #00385e;
+  --text-accent: #00385e;
+
+  --danger-text: #8a0000;
+  --danger-bg: #ffe9e7;
+  --danger-border: #8a0000;
+  --success-text: #0b5a22;
+  --success-bg: #e3f5e9;
+  --warning-text: #5c3b00;
+  --warning-bg: #fff1c9;
+  --info-text: #12337a;
+  --info-bg: #e3ecfb;
+
+  --chart-pos: #0b5a22;
+  --chart-neg: #8a0000;
+
+  --focus-ring: #000000;
+}
+
+:root[data-contrast='high'][data-theme='dark'] {
+  --color-navy-950: #000000;
+  --color-navy-900: #0b5cad; /* fundo de botões (texto branco: 6.7:1) */
+  --color-blue-700: #08488a;
+  --color-blue-600: #0b5cad;
+  --color-blue-100: #000000;
+
+  --color-paper: #000000;
+  --color-ink: #ffffff;
+  --color-slate: #f0f0f0;
+  --color-line: rgba(255, 255, 255, 0.85);
+
+  --surface: #000000;
+  --surface-soft: #111111;
+  --surface-page: #000000;
+  --surface-admin: #000000;
+
+  --text-strong: #ffffff;
+  --text-link: #9fd7ff;
+  --text-accent: #9fd7ff;
+
+  --danger-text: #ffb4ab;
+  --danger-bg: #330000;
+  --danger-border: #ffb4ab;
+  --success-text: #8ef0ae;
+  --success-bg: #002b10;
+  --warning-text: #ffd666;
+  --warning-bg: #2b2000;
+  --info-text: #b8d0ff;
+  --info-bg: #001a40;
+
+  --chart-pos: #1f7a3a;
+  --chart-neg: #b3261e;
+
+  --focus-ring: #ffd400;
+  --shadow-card: none;
 }

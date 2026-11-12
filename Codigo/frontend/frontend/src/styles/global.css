@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,340;9..144,440;9..144,560&family=Inter:wght@400;500;600;700&display=swap');
 @import './tokens.css';
+@import "acessibilidade.css";
 
 *,
 *::before,
@@ -73,11 +74,6 @@ ol {
 button {
   font-family: inherit;
   cursor: pointer;
-}
-
-:focus-visible {
-  outline: 2px solid var(--color-blue-600);
-  outline-offset: 3px;
 }
 
 .container {

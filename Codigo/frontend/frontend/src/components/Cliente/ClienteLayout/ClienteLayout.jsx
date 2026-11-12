@@ -1,6 +1,17 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { encerrarSessao, estaAutenticado } from '../../../services/sessao'
-import { Sidebar, SidebarBody, SidebarLink, SidebarFade } from '../../ui/Sidebar/Sidebar'
+import {
+  Sidebar,
+  SidebarBody,
+  SidebarBrand,
+  SidebarToggleButton,
+  SidebarNav,
+  SidebarSection,
+  SidebarLink,
+  SidebarFooter,
+  SidebarAccount,
+  SidebarLogout,
+} from '../../ui/Sidebar/Sidebar'
 import logoC3T from '../../../assets/logo-c3t.png'
 import '../../Admin/AdminLayout/AdminLayout.css'
 import './ClienteLayout.css'
@@ -8,10 +19,10 @@ import './ClienteLayout.css'
 function IconList() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <rect x="3.5" y="3.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <rect x="13.5" y="3.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <rect x="3.5" y="13.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <rect x="13.5" y="13.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="5" cy="6.5" r="1.2" fill="currentColor" />
+      <circle cx="5" cy="12" r="1.2" fill="currentColor" />
+      <circle cx="5" cy="17.5" r="1.2" fill="currentColor" />
     </svg>
   )
 }
@@ -45,15 +56,6 @@ function IconLogin() {
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
       <path d="M14 4.5h4.5A1.5 1.5 0 0 1 20 6v12a1.5 1.5 0 0 1-1.5 1.5H14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       <path d="M4 12h10M10.5 8.5 14 12l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-function IconLogout() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path d="M10 4.5H5.5A1.5 1.5 0 0 0 4 6v12a1.5 1.5 0 0 0 1.5 1.5H10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M20 12H10M16.5 8.5 20 12l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }
@@ -153,41 +155,61 @@ function IconGlobe() {
 }
 
 /* Cliente logado navega pela área do cliente; visitante (a rota /reserva é pública)
-   vê os caminhos para entrar ou criar conta. */
-const NAV_CLIENTE = [
-  { key: 'solicitacoes', label: 'Minhas solicitações', to: '/area', icon: <IconList /> },
-  { key: 'viagens', label: 'Minhas viagens', to: '/area/viagens', icon: <IconPlane /> },
-  { key: 'vouchers', label: 'Meus vouchers', to: '/area/vouchers', icon: <IconTicket /> },
-  { key: 'alertas', label: 'Alertas de preço', to: '/area/alertas', icon: <IconBell /> },
-  { key: 'perfil', label: 'Meu perfil', to: '/area/perfil', icon: <IconUser /> },
-  { key: 'pacotes', label: 'Pacotes de viagem', to: '/area/pacotes', icon: <IconPackage /> },
-  { key: 'reserva', label: 'Solicitar reserva', to: '/reserva', icon: <IconSuitcase /> },
-  { key: 'destinos', label: 'Destinos', to: '/destinos', icon: <IconGlobe /> },
-  { key: 'site', label: 'Voltar ao site', to: '/', icon: <IconHome /> },
+   vê os caminhos para entrar ou criar conta. Itens agrupados por intenção. */
+const SECOES_CLIENTE = [
+  {
+    key: 'conta',
+    label: 'Minha conta',
+    items: [
+      { key: 'solicitacoes', label: 'Minhas solicitações', to: '/area', icon: <IconList /> },
+      { key: 'viagens', label: 'Minhas viagens', to: '/area/viagens', icon: <IconPlane /> },
+      { key: 'vouchers', label: 'Meus vouchers', to: '/area/vouchers', icon: <IconTicket /> },
+      { key: 'alertas', label: 'Alertas de preço', to: '/area/alertas', icon: <IconBell /> },
+      { key: 'perfil', label: 'Meu perfil', to: '/area/perfil', icon: <IconUser /> },
+    ],
+  },
+  {
+    key: 'explorar',
+    label: 'Explorar',
+    items: [
+      { key: 'reserva', label: 'Solicitar reserva', to: '/reserva', icon: <IconSuitcase /> },
+      { key: 'pacotes', label: 'Pacotes de viagem', to: '/area/pacotes', icon: <IconPackage /> },
+      { key: 'destinos', label: 'Destinos', to: '/destinos', icon: <IconGlobe /> },
+    ],
+  },
+  {
+    key: 'site',
+    label: 'Site',
+    items: [{ key: 'site', label: 'Voltar ao site', to: '/', icon: <IconHome /> }],
+  },
 ]
 
-const NAV_VISITANTE = [
-  { key: 'reserva', label: 'Solicitar reserva', to: '/reserva', icon: <IconSuitcase /> },
-  { key: 'destinos', label: 'Destinos', to: '/destinos', icon: <IconGlobe /> },
-  { key: 'login', label: 'Entrar', to: '/login', icon: <IconLogin /> },
-  { key: 'cadastro', label: 'Criar conta', to: '/cadastro', icon: <IconUserPlus /> },
-  { key: 'site', label: 'Voltar ao site', to: '/', icon: <IconHome /> },
+const SECOES_VISITANTE = [
+  {
+    key: 'explorar',
+    label: 'Explorar',
+    items: [
+      { key: 'reserva', label: 'Solicitar reserva', to: '/reserva', icon: <IconSuitcase /> },
+      { key: 'destinos', label: 'Destinos', to: '/destinos', icon: <IconGlobe /> },
+    ],
+  },
+  {
+    key: 'conta',
+    label: 'Sua conta',
+    items: [
+      { key: 'login', label: 'Entrar', to: '/login', icon: <IconLogin /> },
+      { key: 'cadastro', label: 'Criar conta', to: '/cadastro', icon: <IconUserPlus /> },
+    ],
+  },
+  {
+    key: 'site',
+    label: 'Site',
+    items: [{ key: 'site', label: 'Voltar ao site', to: '/', icon: <IconHome /> }],
+  },
 ]
-
-/** Marca "C3T Viagens": só a logo fica quando a sidebar está recolhida. */
-function ClienteBrand() {
-  return (
-    <Link to="/" className="admin__brand">
-      <img src={logoC3T} alt="" className="brand-logo" />
-      <SidebarFade as="span" className="admin__brand-name" values={{ maxWidth: [160, 0] }}>
-        C3T <span className="admin__brand-suffix">Viagens</span>
-      </SidebarFade>
-    </Link>
-  )
-}
 
 /** Conteúdo da sidebar, compartilhado entre a versão desktop e a versão mobile (drawer). */
-function ClienteSidebarContent({ navItems, activeKey, tagText, inicial, nome, papel, autenticado }) {
+function ClienteSidebarContent({ secoes, activeKey, tagText, inicial, nome, papel, autenticado }) {
   const navigate = useNavigate()
 
   const sair = () => {
@@ -197,43 +219,27 @@ function ClienteSidebarContent({ navItems, activeKey, tagText, inicial, nome, pa
 
   return (
     <>
-      <ClienteBrand />
-      <SidebarFade as="span" className="admin__brand-tag" values={{ maxHeight: [24, 0], marginBottom: [36, 0] }}>
-        {tagText}
-      </SidebarFade>
-
-      <nav className="admin__nav" aria-label="Navegação da área do cliente">
-        {navItems.map((item) => (
-          <SidebarLink
-            key={item.key}
-            to={item.to}
-            icon={item.icon}
-            className={`admin__nav-item${item.key === activeKey ? ' is-active' : ''}`}
-            aria-current={item.key === activeKey ? 'page' : undefined}
-          >
-            {item.label}
-          </SidebarLink>
-        ))}
-      </nav>
-
-      <div className="admin__account">
-        <span className="admin__account-avatar" aria-hidden="true">
-          {inicial}
-        </span>
-        <SidebarFade as="div" values={{ maxWidth: [160, 0] }}>
-          <strong>{nome}</strong>
-          <span>{papel}</span>
-        </SidebarFade>
+      <div className="ui-sidebar-head">
+        <SidebarBrand logo={logoC3T} name="C3T" suffix="Viagens" tag={tagText} />
+        <SidebarToggleButton />
       </div>
 
-      {autenticado && (
-        <button type="button" className="admin__logout" onClick={sair}>
-          <IconLogout />
-          <SidebarFade as="span" values={{ maxWidth: [96, 0] }}>
-            Sair
-          </SidebarFade>
-        </button>
-      )}
+      <SidebarNav aria-label="Navegação da área do cliente">
+        {secoes.map((secao) => (
+          <SidebarSection key={secao.key} label={secao.label}>
+            {secao.items.map((item) => (
+              <SidebarLink key={item.key} to={item.to} icon={item.icon} active={item.key === activeKey}>
+                {item.label}
+              </SidebarLink>
+            ))}
+          </SidebarSection>
+        ))}
+      </SidebarNav>
+
+      <SidebarFooter>
+        <SidebarAccount inicial={inicial} nome={nome} papel={papel} />
+        {autenticado && <SidebarLogout onClick={sair} />}
+      </SidebarFooter>
     </>
   )
 }
@@ -253,26 +259,16 @@ function ClienteSidebarContent({ navItems, activeKey, tagText, inicial, nome, pa
  */
 function ClienteLayout({ nome, activeKey = 'solicitacoes', eyebrow, title, subtitle, actions, children }) {
   const autenticado = estaAutenticado()
-  const navItems = autenticado ? NAV_CLIENTE : NAV_VISITANTE
+  const secoes = autenticado ? SECOES_CLIENTE : SECOES_VISITANTE
   const primeiroNome = nome ? nome.trim().split(' ')[0] : ''
   const inicial = primeiroNome ? primeiroNome.charAt(0).toUpperCase() : autenticado ? 'C' : 'V'
 
   return (
     <div className="admin cliente">
       <Sidebar>
-        <SidebarBody
-          desktopClassName="admin__sidebar"
-          mobileBarClassName="admin__sidebar-mobile-bar"
-          mobilePanelClassName="admin__sidebar-mobile-panel"
-          mobileBrand={
-            <Link to="/" className="admin__brand">
-              <img src={logoC3T} alt="" className="brand-logo" />
-              C3T <span>Viagens</span>
-            </Link>
-          }
-        >
+        <SidebarBody mobileBrand={<SidebarBrand logo={logoC3T} name="C3T" suffix="Viagens" />}>
           <ClienteSidebarContent
-            navItems={navItems}
+            secoes={secoes}
             activeKey={activeKey}
             tagText={autenticado ? 'Área do cliente' : 'Reserva de viagem'}
             inicial={inicial}
