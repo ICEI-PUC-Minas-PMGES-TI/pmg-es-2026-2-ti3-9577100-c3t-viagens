@@ -6,7 +6,26 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#0b2545" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>C3T- Agência de viagens</title>
+    <!-- Aplica tema, contraste e tamanho da fonte ANTES da primeira pintura
+         (evita "flash" de tema claro). Mantenha em sincronia com
+         src/utils/acessibilidade.js. -->
+    <script>
+      (function () {
+        try {
+          var raiz = document.documentElement
+          var p = JSON.parse(localStorage.getItem('c3t:acessibilidade') || 'null') || {}
+          var escuro = window.matchMedia('(prefers-color-scheme: dark)').matches
+          var tema = p.tema === 'escuro' ? 'dark' : p.tema === 'claro' ? 'light' : escuro ? 'dark' : 'light'
+          var altoSistema = !localStorage.getItem('c3t:acessibilidade') && window.matchMedia('(prefers-contrast: more)').matches
+          var escalas = [1, 1.125, 1.25, 1.5]
+          raiz.setAttribute('data-theme', tema)
+          raiz.setAttribute('data-contrast', p.contraste === 'alto' || altoSistema ? 'high' : 'normal')
+          raiz.style.setProperty('--font-scale', String(escalas[p.fonte] || 1))
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>
