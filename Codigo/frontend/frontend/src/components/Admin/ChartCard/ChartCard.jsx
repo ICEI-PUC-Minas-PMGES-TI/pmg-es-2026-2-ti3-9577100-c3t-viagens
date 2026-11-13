@@ -1,16 +1,16 @@
 import './ChartCard.css'
 
 /**
- * Card branco padrão para envolver um gráfico ou lista, com título/legenda
- * opcional. `sample` marca o card como dado de exemplo — usado nos widgets
- * cujo dado ainda não existe no banco (financeiro, fornecedores, atendentes
- * etc.), para não passar informação inventada por dado real.
+ * Card padrão para envolver um gráfico ou lista, com título, subtítulo, área de
+ * ações/legenda (`legend`) e rodapé opcional (`footer`). `sample` marca o card como
+ * dado de exemplo — usado nos widgets cujo dado ainda não existe no banco —
+ * para não passar informação inventada por dado real.
  */
-function ChartCard({ title, subtitle, legend, span, sample, children }) {
+function ChartCard({ title, subtitle, legend, span, sample, footer, children }) {
   return (
     <section className={`chart-card${span ? ` chart-card--${span}` : ''}`}>
       <header className="chart-card__head">
-        <div>
+        <div className="chart-card__titles">
           <h3>
             {title}
             {sample && <span className="chart-card__sample-tag">dado de exemplo</span>}
@@ -20,6 +20,7 @@ function ChartCard({ title, subtitle, legend, span, sample, children }) {
         {legend && <div className="chart-card__legend">{legend}</div>}
       </header>
       <div className="chart-card__body">{children}</div>
+      {footer && <footer className="chart-card__footer">{footer}</footer>}
     </section>
   )
 }
