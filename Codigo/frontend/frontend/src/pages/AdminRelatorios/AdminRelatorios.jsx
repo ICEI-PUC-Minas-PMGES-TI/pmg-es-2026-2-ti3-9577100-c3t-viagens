@@ -234,24 +234,32 @@ function AdminRelatorios() {
               <section className="admin-relatorios__kpis">
                 <KpiCard
                   label="Solicitações"
+                  icon="inbox"
+                  accent="blue"
                   value={relatorio.kpis.solicitacoes}
                   format="number"
                   comparativo={`${formatNumber(relatorio.kpis.solicitacoesConfirmadas)} confirmadas`}
                 />
                 <KpiCard
                   label="Viagens contratadas"
+                  icon="plane"
+                  accent="purple"
                   value={relatorio.kpis.viagensContratadas}
                   format="number"
                   comparativo={`Total ${formatCurrencyCents(Number(relatorio.kpis.totalVendas))}`}
                 />
                 <KpiCard
                   label="Conversão"
+                  icon="percent"
+                  accent="teal"
                   value={relatorio.kpis.conversaoPercentual}
                   format="percent"
                   comparativo="confirmadas / solicitações"
                 />
                 <KpiCard
                   label="Ticket médio"
+                  icon="tag"
+                  accent="amber"
                   value={Number(relatorio.kpis.ticketMedio)}
                   format="currencyCents"
                   comparativo="por viagem contratada"

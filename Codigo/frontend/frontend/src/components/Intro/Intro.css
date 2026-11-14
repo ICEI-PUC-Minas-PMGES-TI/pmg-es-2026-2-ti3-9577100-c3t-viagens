@@ -1,98 +1,63 @@
 .intro {
-  padding-top: var(--section-pad-y);
-  padding-bottom: calc(var(--section-pad-y) * 0.6);
-  background: color-mix(in srgb, var(--color-blue-600) 3%, var(--color-white));
+  padding-block: calc(var(--section-pad-y) * 1.05) var(--section-pad-y);
+  background: var(--color-paper);
 }
 
-.intro__grid {
-  display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  gap: 80px;
-  align-items: center;
-}
-
-.intro__statement {
-  position: relative;
-  font-family: var(--font-serif);
-  font-weight: 440;
-  font-size: 32px;
-  line-height: 1.32;
-  color: var(--color-navy-900);
-  max-width: 20ch;
-  margin: 0;
-  padding-left: 28px;
-  border-left: 2px solid var(--color-blue-600);
+.intro .home-eyebrow {
+  margin-bottom: clamp(28px, 4vw, 48px);
 }
 
 .intro__quote {
-  position: absolute;
-  top: -30px;
-  left: 8px;
-  font-family: var(--font-serif);
-  font-size: 64px;
-  line-height: 1;
-  color: color-mix(in srgb, var(--color-blue-600) 30%, transparent);
-  user-select: none;
-}
-
-.intro__detail p {
-  font-size: 16.5px;
-  max-width: 46ch;
-  margin-bottom: 36px;
-  color: var(--color-slate);
-}
-
-.intro__stats {
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
   margin: 0;
 }
 
-.intro__stat {
-  flex: 1 1 140px;
-  padding: 18px 16px;
-  border: 1px solid var(--color-line);
-  border-radius: 12px;
-  background: var(--color-white);
-  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
-}
-
-.intro__stat:hover {
-  transform: translateY(-4px);
-  border-color: color-mix(in srgb, var(--color-blue-600) 35%, var(--color-line));
-  box-shadow: 0 12px 24px -18px color-mix(in srgb, var(--color-blue-600) 45%, transparent);
-}
-
-.intro__stat dt {
+.intro__quote p {
   font-family: var(--font-serif);
-  font-size: 26px;
+  font-size: clamp(32px, 5.2vw, 76px);
+  font-weight: 340;
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+  color: var(--color-navy-900);
+  font-variation-settings: 'opsz' 144;
+  max-width: 24ch;
+  text-wrap: balance;
+}
+
+/* Cada palavra acende conforme --p (0 a 1) avança; sem --p (ou com movimento reduzido) fica 100%. */
+.intro__word {
+  opacity: clamp(0.18, calc(0.18 + (var(--p, 1) * var(--n, 1) - var(--i, 0)) * 0.82), 1);
+  transition: opacity 0.35s linear;
+}
+
+.intro__quote em {
+  font-style: italic;
   color: var(--color-blue-600);
-  margin-bottom: 4px;
 }
 
-.intro__stat dd {
-  margin: 0;
-  font-size: 13px;
+.intro__foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 48px;
+  margin-top: clamp(56px, 8vw, 104px);
+  padding-top: 32px;
+  border-top: 1px solid var(--color-line);
+}
+
+.intro__detail {
+  max-width: 54ch;
+  font-size: 17px;
+  line-height: 1.7;
   color: var(--color-slate);
-  line-height: 1.35;
 }
 
-@media (max-width: 900px) {
-  .intro__grid {
-    grid-template-columns: 1fr;
-    gap: 40px;
-    align-items: start;
-  }
-  .intro__statement {
-    font-size: 26px;
+@media (max-width: 760px) {
+  .intro__quote p {
     max-width: none;
   }
-  .intro__quote {
-    font-size: 48px;
-    top: -20px;
-  }
-  .intro__stats {
-    gap: 12px;
+
+  .intro__foot {
+    grid-template-columns: 1fr;
+    gap: 28px;
   }
 }

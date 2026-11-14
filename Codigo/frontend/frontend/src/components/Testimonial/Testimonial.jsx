@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { GOOGLE_PROFILE, TESTIMONIALS } from '../../data/testimonials'
+import Reveal from '../Reveal/Reveal'
 import './Testimonial.css'
+
+const AUTOPLAY_MS = 7000
+const MAX_CHARS = 320
 
 function initials(name) {
   return name
@@ -12,162 +16,152 @@ function initials(name) {
     .toUpperCase()
 }
 
-const MAX_CHARS = 320
-
 function truncate(text) {
   if (text.length <= MAX_CHARS) return text
   return `${text.slice(0, MAX_CHARS).replace(/\s+\S*$/, '')}…`
 }
 
+function Estrelas({ nota }) {
+  return (
+    <div className="voices__stars" role="img" aria-label={`Nota ${nota} de 5`}>
+      {Array.from({ length: 5 }).map((_, i) => (
+        <svg key={i} viewBox="0 0 20 20" aria-hidden="true" className={i < nota ? 'is-filled' : undefined}>
+          <path d="M10 1.3l2.7 5.6 6.1.7-4.5 4.2 1.2 6.1L10 14.8l-5.5 3.1 1.2-6.1-4.5-4.2 6.1-.7z" />
+        </svg>
+      ))}
+    </div>
+  )
+}
+
+const prefereMovimentoReduzido = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+/**
+ * Depoimentos: uma citação grande por vez, com a lista de viajantes ao lado como índice.
+ * A troca automática (7 s) tem botão de pausa visível (WCAG 2.2.2), para quando o mouse ou o foco
+ * está na seção e fica desligada por padrão com prefers-reduced-motion.
+ */
 function Testimonial() {
   const [index, setIndex] = useState(0)
-  const [paused, setPaused] = useState(false)
+  const [rodando, setRodando] = useState(() => !prefereMovimentoReduzido())
+  const [interagindo, setInteragindo] = useState(false)
 
-  const items = TESTIMONIALS.map((t) => ({
-    ...t,
-    key: t.name,
-    quote: truncate(t.quote),
-  }))
-
+  const items = TESTIMONIALS.map((t) => ({ ...t, key: t.name, quote: truncate(t.quote) }))
   const total = items.length
-  const current = index % total
+  const atual = items[index % total]
+  const automatico = rodando && !interagindo
 
   useEffect(() => {
-    if (paused) return undefined
-    const id = setInterval(() => {
-      setIndex((current) => (current + 1) % total)
-    }, 6500)
-    return () => clearInterval(id)
-  }, [paused, total])
+    if (!automatico) return undefined
+    const id = setTimeout(() => setIndex((i) => (i + 1) % total), AUTOPLAY_MS)
+    return () => clearTimeout(id)
+  }, [automatico, index, total])
 
-  function goTo(i) {
-    setIndex(((i % total) + total) % total)
-  }
+  const irPara = (i) => setIndex(((i % total) + total) % total)
 
   return (
     <section
-      className="testimonial"
+      className="voices"
       id="depoimentos"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      aria-labelledby="voices-titulo"
+      onMouseEnter={() => setInteragindo(true)}
+      onMouseLeave={() => setInteragindo(false)}
+      onFocus={() => setInteragindo(true)}
+      onBlur={() => setInteragindo(false)}
     >
-      <div className="testimonial__glow" aria-hidden="true" />
+      <div className="container container--wide voices__grid">
+        <div className="voices__side">
+          <Reveal>
+            <span className="home-eyebrow">Depoimentos</span>
+            <h2 id="voices-titulo">
+              O que dizem nossos <em>viajantes</em>
+            </h2>
 
-      <div className="container container--wide">
-        <div className="testimonial__head">
-          <span className="testimonial__eyebrow">Depoimentos</span>
-          <h2>O que dizem nossos viajantes</h2>
+            {GOOGLE_PROFILE.url && (
+              <a className="voices__google" href={GOOGLE_PROFILE.url} target="_blank" rel="noopener noreferrer">
+                {GOOGLE_PROFILE.rating && <strong>{String(GOOGLE_PROFILE.rating).replace('.', ',')}</strong>}
+                <span>
+                  {GOOGLE_PROFILE.total ? `${GOOGLE_PROFILE.total} avaliações no ` : 'Avaliações no '}
+                  Google
+                </span>
+              </a>
+            )}
+          </Reveal>
 
-          {GOOGLE_PROFILE.url && (
-            <a
-              className="testimonial__google"
-              href={GOOGLE_PROFILE.url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {GOOGLE_PROFILE.rating && (
-                <strong>{String(GOOGLE_PROFILE.rating).replace('.', ',')}</strong>
-              )}
-              <span>
-                {GOOGLE_PROFILE.total
-                  ? `${GOOGLE_PROFILE.total} avaliações no `
-                  : 'Avaliações no '}
-                Google
-              </span>
-            </a>
-          )}
+          <ul className="voices__index" aria-label="Escolher depoimento por viajante">
+            {items.map((item, i) => (
+              <li key={item.key}>
+                <button
+                  type="button"
+                  aria-current={i === index ? 'true' : undefined}
+                  aria-controls="voices-painel"
+                  className={i === index ? 'is-active' : undefined}
+                  onClick={() => irPara(i)}
+                >
+                  <span className="voices__index-n" aria-hidden="true">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span className="voices__index-name">{item.name}</span>
+                  {i === index && automatico && <span className="voices__progress" key={index} aria-hidden="true" />}
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <div className="testimonial__carousel">
-          <button
-            type="button"
-            className="testimonial__arrow testimonial__arrow--prev"
-            onClick={() => goTo(current - 1)}
-            aria-label="Depoimento anterior"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15 4l-8 8 8 8" />
-            </svg>
-          </button>
+        <figure
+          className="voices__stage"
+          id="voices-painel"
+          aria-live={rodando ? 'off' : 'polite'}
+        >
+          <span className="voices__mark" aria-hidden="true">
+            “
+          </span>
 
-          <div className="testimonial__viewport">
-            <div
-              className="testimonial__track"
-              style={{ transform: `translateX(-${current * 100}%)` }}
-            >
-              {items.map((item) => (
-                <figure className="testimonial__slide" key={item.key}>
-                  <div
-                    className="testimonial__stars"
-                    aria-label={`Nota ${item.rating} de 5`}
-                  >
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <svg
-                        key={i}
-                        viewBox="0 0 20 20"
-                        aria-hidden="true"
-                        className={
-                          i < item.rating
-                            ? 'testimonial__star testimonial__star--filled'
-                            : 'testimonial__star'
-                        }
-                      >
-                        <path d="M10 1.3l2.7 5.6 6.1.7-4.5 4.2 1.2 6.1L10 14.8l-5.5 3.1 1.2-6.1-4.5-4.2 6.1-.7z" />
-                      </svg>
-                    ))}
-                  </div>
-
-                  <blockquote>
-                    <p>{item.quote}</p>
-                  </blockquote>
-
-                  <figcaption>
-                    <span className="testimonial__avatar" aria-hidden="true">
-                      {item.photo ? (
-                        <img src={item.photo} alt="" referrerPolicy="no-referrer" />
-                      ) : (
-                        initials(item.name)
-                      )}
-                    </span>
-                    <span className="testimonial__author">
-                      <strong>{item.name}</strong>
-                      {item.role}
-                    </span>
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
+          <div key={index} className="voices__content">
+            <Estrelas nota={atual.rating} />
+            <blockquote>
+              <p>{atual.quote}</p>
+            </blockquote>
+            <figcaption>
+              <span className="voices__avatar" aria-hidden="true">
+                {atual.photo ? <img src={atual.photo} alt="" referrerPolicy="no-referrer" /> : initials(atual.name)}
+              </span>
+              <span className="voices__author">
+                <strong>{atual.name}</strong>
+                {atual.role}
+              </span>
+            </figcaption>
           </div>
 
-          <button
-            type="button"
-            className="testimonial__arrow testimonial__arrow--next"
-            onClick={() => goTo(current + 1)}
-            aria-label="Próximo depoimento"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M9 4l8 8-8 8" />
-            </svg>
-          </button>
-        </div>
+          <div className="voices__controls">
+            <span className="voices__count" aria-hidden="true">
+              {String((index % total) + 1).padStart(2, '0')} <i>/</i> {String(total).padStart(2, '0')}
+            </span>
 
-        <div className="testimonial__dots" role="tablist" aria-label="Selecionar depoimento">
-          {items.map((item, i) => (
-            <button
-              key={item.key}
-              type="button"
-              role="tab"
-              aria-selected={i === current}
-              aria-label={`Ver depoimento de ${item.name}`}
-              className={
-                i === current
-                  ? 'testimonial__dot testimonial__dot--active'
-                  : 'testimonial__dot'
-              }
-              onClick={() => goTo(i)}
-            />
-          ))}
-        </div>
+            <div className="voices__buttons">
+              <button
+                type="button"
+                onClick={() => setRodando((r) => !r)}
+                aria-label={rodando ? 'Pausar troca automática' : 'Retomar troca automática'}
+                aria-pressed={!rodando}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  {rodando ? <path d="M9 6v12M15 6v12" /> : <path d="M8 5.5v13l11-6.5z" />}
+                </svg>
+              </button>
+              <button type="button" onClick={() => irPara(index - 1)} aria-label="Depoimento anterior">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M15 4l-8 8 8 8" />
+                </svg>
+              </button>
+              <button type="button" onClick={() => irPara(index + 1)} aria-label="Próximo depoimento">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 4l8 8-8 8" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </figure>
       </div>
     </section>
   )
