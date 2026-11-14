@@ -1,64 +1,148 @@
 .final-cta {
   position: relative;
-  min-height: 62svh;
+  isolation: isolate;
   display: flex;
-  align-items: center;
-  color: var(--color-white);
+  align-items: flex-end;
+  min-height: min(86svh, 820px);
   background: var(--color-navy-950);
+  color: var(--color-white);
   overflow: hidden;
 }
 
 .final-cta__media {
   position: absolute;
   inset: 0;
-  background-size: cover;
-  background-position: center 40%;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center 40%;
 }
 
-.final-cta__media::after {
-  content: '';
+.final-cta__veil {
   position: absolute;
   inset: 0;
-  background: linear-gradient(270deg, rgba(7, 22, 39, 0.15) 0%, rgba(7, 22, 39, 0.78) 62%, rgba(7, 22, 39, 0.92) 100%);
+  z-index: -1;
+  background:
+    linear-gradient(0deg, rgba(7, 22, 39, 0.96) 0%, rgba(7, 22, 39, 0.6) 45%, rgba(7, 22, 39, 0.35) 100%),
+    linear-gradient(90deg, rgba(7, 22, 39, 0.6), transparent 70%);
 }
 
 .final-cta__content {
-  position: relative;
+  width: 100%;
   display: flex;
-  justify-content: flex-end;
-  padding-block: 80px;
+  flex-direction: column;
+  gap: clamp(48px, 8vw, 96px);
+  padding-block: clamp(96px, 14vw, 180px) clamp(40px, 5vw, 64px);
 }
 
-.final-cta__box {
-  max-width: 440px;
-  text-align: right;
+.final-cta .home-eyebrow {
+  margin-bottom: 26px;
 }
 
-.final-cta__box h2 {
-  color: var(--color-white);
-  font-size: 34px;
-  margin-bottom: 16px;
-}
-
-.final-cta__box p {
-  color: rgba(255, 255, 255, 0.84);
-  font-size: 16px;
+.final-cta h2 {
+  max-width: 14ch;
   margin-bottom: 28px;
+  font-size: clamp(42px, 7vw, 104px);
+  font-weight: 320;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  color: var(--color-white);
+  font-variation-settings: 'opsz' 144;
 }
 
-@media (max-width: 900px) {
+.final-cta h2 em {
+  color: var(--on-dark-accent);
+}
+
+.final-cta p {
+  max-width: 44ch;
+  margin-bottom: 36px;
+  font-size: 18px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+/* área ampliada para o efeito magnético começar antes do cursor tocar no botão */
+.final-cta__area {
+  display: inline-block;
+  padding: 28px 40px 28px 0;
+  margin: -28px 0 0 -4px;
+}
+
+.final-cta__btn {
+  transition:
+    transform 0.4s var(--ease),
+    background-color 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+
+/* ---------- Contatos ---------- */
+
+.final-cta__contacts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  border-top: 1px solid var(--color-line-light);
+}
+
+.final-cta__contacts > div {
+  padding: 24px 24px 0 0;
+}
+
+.final-cta__contacts > div + div {
+  padding-left: 24px;
+  border-left: 1px solid var(--color-line-light);
+}
+
+.final-cta__contacts dt {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--on-dark-faint);
+}
+
+.final-cta__contacts dd {
+  margin: 0;
+  font-size: 16px;
+  color: var(--color-white);
+  overflow-wrap: anywhere;
+}
+
+.final-cta__contacts a {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+  transition: border-color 0.25s var(--ease);
+}
+
+.final-cta__contacts a:hover {
+  border-bottom-color: var(--color-white);
+}
+
+@media (max-width: 760px) {
   .final-cta {
     min-height: auto;
-    padding-block: 64px;
   }
-  .final-cta__content {
-    justify-content: flex-start;
+
+  .final-cta__contacts {
+    grid-template-columns: 1fr;
   }
-  .final-cta__box {
-    max-width: none;
-    text-align: left;
+
+  .final-cta__contacts > div,
+  .final-cta__contacts > div + div {
+    padding: 16px 0;
+    border-left: 0;
   }
-  .final-cta__box h2 {
-    font-size: 27px;
+
+  .final-cta__contacts > div + div {
+    border-top: 1px solid var(--color-line-light);
+  }
+
+  .final-cta__area {
+    padding: 0;
+    margin: 0;
   }
 }

@@ -104,18 +104,24 @@ function AdminReceitas() {
           <section className="admin-receitas__kpis">
             <KpiCard
               label={`Receita de ${resumo.ano}`}
+              icon="wallet"
+              accent="blue"
               value={Number(resumo.totalAno)}
               format="currencyCents"
               comparativo={`vs. ${resumo.ano - 1}: ${formatCurrencyCents(Number(resumo.totalAnoAnterior))}`}
             />
             <KpiCard
               label={`Receita de ${resumo.ano - 1}`}
+              icon="calendar"
+              accent="navy"
               value={Number(resumo.totalAnoAnterior)}
               format="currencyCents"
             />
             {variacao === null ? (
               <article className="kpi-card">
-                <span className="kpi-card__label">Variação sobre {resumo.ano - 1}</span>
+                <span className="kpi-card__top">
+                  <span className="kpi-card__label">Variação sobre {resumo.ano - 1}</span>
+                </span>
                 <strong className="kpi-card__value">—</strong>
                 <div className="kpi-card__foot">
                   <span className="kpi-card__comparativo">Sem receita em {resumo.ano - 1} para comparar</span>
@@ -124,6 +130,8 @@ function AdminReceitas() {
             ) : (
               <KpiCard
                 label={`Variação sobre ${resumo.ano - 1}`}
+                icon="trend"
+                accent="teal"
                 value={variacao}
                 format="percent"
                 variation={variacao}
@@ -131,6 +139,8 @@ function AdminReceitas() {
             )}
             <KpiCard
               label="Melhor mês"
+              icon="star"
+              accent="amber"
               value={melhor ? melhor.centavos / 100 : 0}
               format="currencyCents"
               comparativo={melhor ? melhor.rotulo : 'Sem receita no ano'}

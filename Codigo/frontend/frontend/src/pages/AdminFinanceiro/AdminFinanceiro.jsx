@@ -350,24 +350,32 @@ function AdminFinanceiro() {
       <section className="admin-financeiro__kpis">
         <KpiCard
           label="A receber (inclui vencido)"
+          icon="receipt"
+          accent="amber"
           value={centavosParaReais(resumoGeral.PENDENTE.centavos)}
           format="currencyCents"
           comparativo={textoQuantidade(resumoGeral.PENDENTE.quantidade)}
         />
         <KpiCard
           label="Recebido"
+          icon="check"
+          accent="green"
           value={centavosParaReais(resumoGeral.PAGO.centavos)}
           format="currencyCents"
           comparativo={textoQuantidade(resumoGeral.PAGO.quantidade)}
         />
         <KpiCard
           label="Vencido"
+          icon="alert"
+          accent="red"
           value={centavosParaReais(resumoGeral.VENCIDO.centavos)}
           format="currencyCents"
           comparativo={textoQuantidade(resumoGeral.VENCIDO.quantidade)}
         />
         <KpiCard
           label="Sem lançamento"
+          icon="clock"
+          accent="purple"
           value={centavosParaReais(resumoGeral.SEM_LANCAMENTO.centavos)}
           format="currencyCents"
           comparativo={`${resumoGeral.SEM_LANCAMENTO.quantidade} ${resumoGeral.SEM_LANCAMENTO.quantidade === 1 ? 'viagem' : 'viagens'} a lançar`}

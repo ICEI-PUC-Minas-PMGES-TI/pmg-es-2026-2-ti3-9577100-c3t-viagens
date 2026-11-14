@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react'
-import Modal from '../../components/Admin/Modal/Modal'
-import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
+import { useMemo, useRef, useState } from 'react'
+import Wizard from '../../components/Wizard/Wizard'
 import Campo from '../../components/Wizard/Campo'
-import { Interruptor, Linha } from '../../components/Wizard/Pecas'
-import '../../components/Wizard/wizard.css'
+import { ErroGrupo, Interruptor, Linha, Nota, ResumoLista } from '../../components/Wizard/Pecas'
+import { useWizard } from '../../components/Wizard/useWizard'
+import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
 import { atualizarFornecedor, buscarFornecedoresSimilares, cadastrarFornecedor } from '../../services/fornecedores'
 import { mascaraTelefone } from '../../utils/format'
 import {
@@ -11,39 +11,102 @@ import {
   MAX_NOME,
   MODALIDADES_PAGAMENTO,
   TIPOS,
+  TIPO_LABEL,
   formDoFornecedor,
   formFornecedorVazio,
+  formatarPercentual,
+  lerPercentual,
   mascaraCnpj,
   montarFornecedor,
+  resumirModalidades,
   validarFornecedor,
 } from '../../utils/fornecedor'
 
-const CAMPOS = ['nome', 'cnpj', 'tipo', 'percentualComissao', 'emailSuporte', 'telefoneSuporte', 'modalidadesPagamento']
+const ETAPAS = [
+  {
+    rotulo: 'Empresa',
+    resumo: 'Nome, CNPJ e tipo',
+    titulo: 'Quem é o parceiro?',
+    descricao: 'Informe o nome da empresa, o CNPJ e se ela atua como fornecedor ou consolidadora.',
+    campos: ['nome', 'cnpj', 'tipo'],
+    foco: 'nome',
+  },
+  {
+    rotulo: 'Contrato',
+    resumo: 'Comissão e pagamento',
+    titulo: 'Comissão e pagamento',
+    descricao: 'Defina o percentual de comissão contratado e as formas de pagamento aceitas.',
+    campos: ['percentualComissao', 'modalidadesPagamento'],
+    foco: 'percentualComissao',
+  },
+  {
+    rotulo: 'Suporte',
+    resumo: 'Contato e situação',
+    titulo: 'Contato de suporte',
+    descricao: 'O contato é opcional e fica disponível para a equipe em caso de problemas com reservas.',
+    campos: ['emailSuporte', 'telefoneSuporte'],
+    foco: 'emailSuporte',
+  },
+]
 
+/**
+ * Cadastro e edição de fornecedor/consolidadora, em etapas. Ao salvar chama `onSalvo` com a mensagem
+ * de sucesso; se o fornecedor foi excluído por outra pessoa durante a edição, chama `onNaoEncontrado`.
+ * Se já existir um fornecedor com nome parecido, pede confirmação antes de gravar.
+ */
 function FornecedorModal({ fornecedor, onFechar, onSalvo, onNaoEncontrado }) {
   const editando = Boolean(fornecedor)
   const [form, setForm] = useState(() => (fornecedor ? formDoFornecedor(fornecedor) : formFornecedorVazio()))
-  const [tocados, setTocados] = useState({})
-  const [tentou, setTentou] = useState(false)
-  const [errosServidor, setErrosServidor] = useState({})
-  const [erroGeral, setErroGeral] = useState('')
-  const [enviando, setEnviando] = useState(false)
   const [similares, setSimilares] = useState(null)
+  const ignorarSimilares = useRef(false)
 
   const erros = useMemo(() => validarFornecedor(form), [form])
 
-  const erroDe = (campo) => {
-    if (!tentou && !tocados[campo]) return ''
-    return erros[campo] || errosServidor[campo] || ''
+  async function salvar() {
+    const corpo = montarFornecedor(form)
+    const pularChecagem = ignorarSimilares.current
+    ignorarSimilares.current = false
+
+    const nomeMudou = !editando || corpo.nome !== fornecedor.nome
+    if (nomeMudou && !pularChecagem) {
+      let parecidos = []
+      try {
+        parecidos = (await buscarFornecedoresSimilares(corpo.nome, editando ? fornecedor.id : undefined)) ?? []
+      } catch {
+        parecidos = []
+      }
+      if (parecidos.length > 0) {
+        setSimilares(parecidos)
+        return false
+      }
+    }
+
+    try {
+      if (editando) await atualizarFornecedor(fornecedor.id, corpo)
+      else await cadastrarFornecedor(corpo)
+    } catch (erro) {
+      if (erro.status === 404) {
+        onNaoEncontrado(erro.message)
+        return false
+      }
+      throw erro
+    }
+    onSalvo(`Fornecedor "${corpo.nome}" ${editando ? 'atualizado' : 'cadastrado'}.`)
+    return true
   }
 
-  const tocar = (campo) => () => setTocados((atual) => ({ ...atual, [campo]: true }))
+  const w = useWizard({
+    etapas: ETAPAS,
+    erros,
+    onEnviar: salvar,
+    navegacaoLivre: editando,
+    idDe: (campo) => `fornecedor-${campo}`,
+  })
 
   const alterar = (campo, mascara) => (event) => {
     const valor = mascara ? mascara(event.target.value) : event.target.value
     setForm((atual) => ({ ...atual, [campo]: valor }))
-    setErrosServidor((atual) => ({ ...atual, [campo]: '' }))
-    setErroGeral('')
+    w.alterou(campo)
   }
 
   const alternarModalidade = (valor) => {
@@ -53,101 +116,33 @@ function FornecedorModal({ fornecedor, onFechar, onSalvo, onNaoEncontrado }) {
         : [...atual.modalidadesPagamento, valor]
       return { ...atual, modalidadesPagamento: marcadas }
     })
-    setTocados((atual) => ({ ...atual, modalidadesPagamento: true }))
-    setErrosServidor((atual) => ({ ...atual, modalidadesPagamento: '' }))
-    setErroGeral('')
-  }
-
-  async function gravar() {
-    setEnviando(true)
-    setErroGeral('')
-    try {
-      const corpo = montarFornecedor(form)
-      if (editando) await atualizarFornecedor(fornecedor.id, corpo)
-      else await cadastrarFornecedor(corpo)
-      onSalvo(`Fornecedor "${corpo.nome}" ${editando ? 'atualizado' : 'cadastrado'}.`)
-    } catch (erro) {
-      if (erro.status === 404) {
-        onNaoEncontrado(erro.message)
-      } else if (erro.campo && CAMPOS.includes(erro.campo)) {
-        setErrosServidor((atual) => ({ ...atual, [erro.campo]: erro.message }))
-        setTentou(true)
-      } else {
-        setErroGeral(erro.message)
-      }
-    } finally {
-      setEnviando(false)
-    }
-  }
-
-  async function enviar(event) {
-    event.preventDefault()
-    if (enviando) return
-    setTentou(true)
-    setErroGeral('')
-    if (Object.keys(erros).length > 0) {
-      const primeiro = CAMPOS.find((campo) => erros[campo])
-      document.getElementById(`fornecedor-${primeiro}`)?.focus()
-      return
-    }
-
-    const nome = form.nome.trim()
-    const nomeMudou = !editando || nome !== fornecedor.nome
-    if (nomeMudou) {
-      setEnviando(true)
-      let parecidos = []
-      try {
-        parecidos = (await buscarFornecedoresSimilares(nome, editando ? fornecedor.id : undefined)) ?? []
-      } catch {
-        parecidos = []
-      } finally {
-        setEnviando(false)
-      }
-      if (parecidos.length > 0) {
-        setSimilares(parecidos)
-        return
-      }
-    }
-    await gravar()
+    w.tocar('modalidadesPagamento')()
+    w.alterou('modalidadesPagamento')
   }
 
   function confirmarSimilar() {
+    ignorarSimilares.current = true
     setSimilares(null)
-    gravar()
+    w.enviar()
   }
 
   const nomesSimilares = similares ? similares.map((item) => item.nome).join(', ') : ''
 
-  return (
-    <>
-      <Modal
-        title={editando ? `Editar fornecedor: ${fornecedor.nome}` : 'Novo fornecedor'}
-        onClose={() => !enviando && onFechar()}
-        wide
-        footer={
-          <>
-            <button type="button" className="btn btn--outline" onClick={onFechar} disabled={enviando}>
-              Cancelar
-            </button>
-            <button type="submit" form="form-fornecedor" className="btn btn--primary" disabled={enviando}>
-              {enviando ? 'Salvando…' : editando ? 'Salvar fornecedor' : 'Cadastrar fornecedor'}
-            </button>
-          </>
-        }
-      >
-        <form id="form-fornecedor" className="wz admin-fornecedores__form" onSubmit={enviar} noValidate>
+  const conteudo = (etapa) => {
+    if (etapa === 0) {
+      return (
+        <>
           <Campo
             id="fornecedor-nome"
             rotulo="Nome da empresa"
             icone="building"
             type="text"
             maxLength={MAX_NOME}
+            autoComplete="off"
             placeholder="Ex.: Consolidadora Alfa"
-            autoFocus
             value={form.nome}
             onChange={alterar('nome')}
-            onBlur={tocar('nome')}
-            erro={erroDe('nome')}
+            {...w.props('nome', form.nome)}
           />
           <Linha>
             <Campo
@@ -156,11 +151,11 @@ function FornecedorModal({ fornecedor, onFechar, onSalvo, onNaoEncontrado }) {
               icone="id"
               type="text"
               inputMode="numeric"
+              autoComplete="off"
               placeholder="00.000.000/0000-00"
               value={form.cnpj}
               onChange={alterar('cnpj', mascaraCnpj)}
-              onBlur={tocar('cnpj')}
-              erro={erroDe('cnpj')}
+              {...w.props('cnpj', form.cnpj)}
             />
             <Campo
               id="fornecedor-tipo"
@@ -169,8 +164,7 @@ function FornecedorModal({ fornecedor, onFechar, onSalvo, onNaoEncontrado }) {
               controle="select"
               value={form.tipo}
               onChange={alterar('tipo')}
-              onBlur={tocar('tipo')}
-              erro={erroDe('tipo')}
+              {...w.props('tipo', form.tipo)}
             >
               <option value="">Selecione</option>
               {TIPOS.map((tipo) => (
@@ -180,46 +174,25 @@ function FornecedorModal({ fornecedor, onFechar, onSalvo, onNaoEncontrado }) {
               ))}
             </Campo>
           </Linha>
-          <Linha>
-            <Campo
-              id="fornecedor-percentualComissao"
-              rotulo="Comissão contratual (%)"
-              icone="money"
-              type="text"
-              inputMode="decimal"
-              placeholder="Ex.: 12,5"
-              dica="De 0 a 100, com até duas casas decimais."
-              value={form.percentualComissao}
-              onChange={alterar('percentualComissao')}
-              onBlur={tocar('percentualComissao')}
-              erro={erroDe('percentualComissao')}
-            />
-            <Campo
-              id="fornecedor-telefoneSuporte"
-              rotulo="Telefone de suporte"
-              icone="phone"
-              opcional
-              type="tel"
-              inputMode="tel"
-              placeholder="(31) 98877-6655"
-              value={form.telefoneSuporte}
-              onChange={alterar('telefoneSuporte', mascaraTelefone)}
-              onBlur={tocar('telefoneSuporte')}
-              erro={erroDe('telefoneSuporte')}
-            />
-          </Linha>
+        </>
+      )
+    }
+
+    if (etapa === 1) {
+      return (
+        <>
           <Campo
-            id="fornecedor-emailSuporte"
-            rotulo="E-mail de suporte"
-            icone="mail"
-            opcional
-            type="email"
-            maxLength={MAX_EMAIL}
-            placeholder="suporte@empresa.com.br"
-            value={form.emailSuporte}
-            onChange={alterar('emailSuporte')}
-            onBlur={tocar('emailSuporte')}
-            erro={erroDe('emailSuporte')}
+            id="fornecedor-percentualComissao"
+            rotulo="Comissão contratual (%)"
+            icone="money"
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="Ex.: 12,5"
+            dica="De 0 a 100, com até duas casas decimais."
+            value={form.percentualComissao}
+            onChange={alterar('percentualComissao')}
+            {...w.props('percentualComissao', form.percentualComissao)}
           />
 
           <fieldset className="admin-fornecedores__modalidades" id="fornecedor-modalidadesPagamento" tabIndex={-1}>
@@ -244,28 +217,86 @@ function FornecedorModal({ fornecedor, onFechar, onSalvo, onNaoEncontrado }) {
                 )
               })}
             </div>
-            {erroDe('modalidadesPagamento') && (
-              <p className="admin-fornecedores__erro-campo" role="alert">
-                {erroDe('modalidadesPagamento')}
-              </p>
-            )}
+            <ErroGrupo>{w.erroDe('modalidadesPagamento')}</ErroGrupo>
           </fieldset>
+        </>
+      )
+    }
 
-          <Interruptor
-            id="fornecedor-ativo"
-            marcado={form.ativo}
-            onChange={(ativo) => setForm((atual) => ({ ...atual, ativo }))}
-            titulo="Fornecedor ativo"
-            descricao="Fornecedor inativo não pode ser vinculado a novas viagens."
+    const percentual = lerPercentual(form.percentualComissao)
+
+    return (
+      <>
+        <Linha>
+          <Campo
+            id="fornecedor-emailSuporte"
+            rotulo="E-mail de suporte"
+            icone="mail"
+            opcional
+            type="email"
+            maxLength={MAX_EMAIL}
+            autoComplete="off"
+            placeholder="suporte@empresa.com.br"
+            value={form.emailSuporte}
+            onChange={alterar('emailSuporte')}
+            {...w.props('emailSuporte', form.emailSuporte)}
           />
+          <Campo
+            id="fornecedor-telefoneSuporte"
+            rotulo="Telefone de suporte"
+            icone="phone"
+            opcional
+            type="tel"
+            inputMode="tel"
+            autoComplete="off"
+            placeholder="(31) 98877-6655"
+            value={form.telefoneSuporte}
+            onChange={alterar('telefoneSuporte', mascaraTelefone)}
+            {...w.props('telefoneSuporte', form.telefoneSuporte)}
+          />
+        </Linha>
 
-          {erroGeral && (
-            <p className="admin-modal__error admin-modal__error--form" role="alert">
-              {erroGeral}
-            </p>
-          )}
-        </form>
-      </Modal>
+        <Interruptor
+          id="fornecedor-ativo"
+          marcado={form.ativo}
+          onChange={(ativo) => setForm((atual) => ({ ...atual, ativo }))}
+          titulo="Fornecedor ativo"
+          descricao="Fornecedor inativo não pode ser vinculado a novas viagens."
+        />
+
+        <ResumoLista
+          desabilitado={w.enviando}
+          onEditar={w.irPara}
+          itens={[
+            { rotulo: 'Empresa', valor: form.nome.trim(), etapa: 0 },
+            { rotulo: 'CNPJ', valor: form.cnpj, etapa: 0 },
+            { rotulo: 'Tipo', valor: TIPO_LABEL[form.tipo] ?? '', etapa: 0 },
+            {
+              rotulo: 'Comissão',
+              valor: percentual.valor !== undefined ? formatarPercentual(percentual.valor) : '',
+              etapa: 1,
+            },
+            { rotulo: 'Pagamento', valor: resumirModalidades(form.modalidadesPagamento), etapa: 1 },
+          ]}
+        />
+
+        {!editando && <Nota>Depois de cadastrado, o fornecedor já pode ser vinculado a novas viagens.</Nota>}
+      </>
+    )
+  }
+
+  return (
+    <>
+      <Wizard
+        w={w}
+        variante="modal"
+        formId="form-fornecedor"
+        titulo={editando ? `Editar fornecedor: ${fornecedor.nome}` : 'Novo fornecedor'}
+        conteudo={conteudo}
+        rotuloFinal={editando ? 'Salvar fornecedor' : 'Cadastrar fornecedor'}
+        rotuloEnviando="Salvando…"
+        onCancelar={() => !w.enviando && onFechar()}
+      />
 
       {similares && (
         <ConfirmModal

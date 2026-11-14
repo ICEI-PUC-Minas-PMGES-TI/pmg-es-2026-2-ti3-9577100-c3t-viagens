@@ -11,6 +11,7 @@ import FunnelChart from '../../components/Admin/charts/FunnelChart'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import { buscarResumoDashboard } from '../../services/dashboard'
+import { getAdminNome } from '../../services/sessao'
 import { formatCurrencyCents, formatDateShort, formatDate } from '../../utils/format'
 import './AdminDashboard.css'
 
@@ -22,10 +23,71 @@ const PERIODOS = [
 
 /** Todas as abas utilizam dados reais do banco. */
 const ABAS = [
-  { key: 'visao-geral', label: 'Visão geral' },
-  { key: 'vendas', label: 'Vendas e clientes' },
-  { key: 'financeiro', label: 'Financeiro e operação' },
+  { key: 'visao-geral', label: 'Visão geral', icon: 'M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM13.5 13.5h7v7h-7z' },
+  { key: 'vendas', label: 'Vendas e clientes', icon: 'M3.5 17 9.5 11l4 4 7-7.5M15 7.5h5.5V13' },
+  { key: 'financeiro', label: 'Financeiro e operação', icon: 'M3 6h18v13H3zM3 10h18M16.6 14.5h.01' },
 ]
+
+function saudacaoDoDia(data = new Date()) {
+  const hora = data.getHours()
+  if (hora < 12) return 'Bom dia'
+  if (hora < 18) return 'Boa tarde'
+  return 'Boa noite'
+}
+
+function plural(n, singular, pluralTexto) {
+  return `${n} ${n === 1 ? singular : pluralTexto}`
+}
+
+function IconeTraco({ d, size = 16 }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  )
+}
+
+/** Cabeçalho de seção com marcador colorido e descrição curta. */
+function SecaoCabecalho({ titulo, descricao }) {
+  return (
+    <div className="admin-dashboard__section-head">
+      <h2>{titulo}</h2>
+      {descricao && <p>{descricao}</p>}
+    </div>
+  )
+}
+
+/** Faixa de boas-vindas com os atalhos do que precisa de atenção hoje. */
+function Boasvindas({ nome, mensagem, atalhos, carregando }) {
+  const dataExtenso = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+
+  return (
+    <section className="admin-hero" aria-label="Resumo do dia">
+      <svg className="admin-hero__route" viewBox="0 0 520 170" aria-hidden="true">
+        <path d="M6 150C110 20 250 190 372 66S498 28 512 14" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="2 9" strokeLinecap="round" />
+        <circle cx="6" cy="150" r="5" fill="currentColor" />
+        <path d="M512 14l-26 4 7 8-9 3 14 10 14-25z" fill="currentColor" />
+      </svg>
+
+      <div className="admin-hero__text">
+        <span className="admin-hero__date">{dataExtenso}</span>
+        <h2>
+          {saudacaoDoDia()}, {nome}!
+        </h2>
+        <p>{carregando ? 'Carregando o resumo da operação...' : mensagem}</p>
+      </div>
+
+      <div className="admin-hero__shortcuts">
+        {atalhos.map((atalho) => (
+          <Link key={atalho.label} to={atalho.to} className={`admin-hero__chip${atalho.alerta ? ' is-alert' : ''}`}>
+            <strong>{carregando ? '–' : atalho.valor}</strong>
+            <span>{atalho.label}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
+}
 
 /** Nas listas da visão geral mostramos só os itens mais urgentes; o resto fica na tela própria. */
 const LIMITE_LISTA = 5
@@ -54,7 +116,7 @@ const COTACOES_COLUNAS = [
     key: 'diasEmAberto',
     label: 'Em aberto',
     render: (row) => (
-      <Badge tone={urgenciaPorDiasEmAberto(row.diasEmAberto)}>
+      <Badge dot tone={urgenciaPorDiasEmAberto(row.diasEmAberto)}>
         {row.diasEmAberto === 0 ? 'hoje' : row.diasEmAberto === 1 ? 'há 1 dia' : `há ${row.diasEmAberto} dias`}
       </Badge>
     ),
@@ -62,7 +124,7 @@ const COTACOES_COLUNAS = [
   {
     key: 'status',
     label: 'Situação',
-    render: (row) => <Badge tone={row.status.toLowerCase()}>{STATUS_LABEL[row.status] ?? row.status}</Badge>,
+    render: (row) => <Badge dot tone={row.status.toLowerCase()}>{STATUS_LABEL[row.status] ?? row.status}</Badge>,
   },
 ]
 
@@ -74,7 +136,7 @@ const PAGAMENTOS_COLUNAS = [
     key: 'situacao',
     label: 'Situação',
     align: 'right',
-    render: (row) => <Badge tone={row.situacao}>{SITUACAO_LABEL[row.situacao]}</Badge>,
+    render: (row) => <Badge dot tone={row.situacao}>{SITUACAO_LABEL[row.situacao]}</Badge>,
   },
 ]
 
@@ -204,7 +266,39 @@ function AdminDashboard() {
       ]
     : []
 
-  const vazio = (mensagem) => <p className="admin-dashboard__empty">{carregando ? 'Carregando...' : mensagem}</p>
+  const primeiraCarga = carregando && !resumo
+  const tendencia = (serie) => (serie.length > 1 ? serie.map((p) => p.value) : undefined)
+
+  const nomeAdmin = (getAdminNome() || 'Administrador').trim().split(' ')[0]
+  const pagamentosVencidosQtd = pagamentosPendentes.filter((p) => p.situacao === 'atrasada').length
+  const embarquesEm7Dias = (resumo?.proximasViagens ?? []).filter((v) => v.diasRestantes <= 7).length
+  const mensagemBoasVindas =
+    cotacoesUrgentes > 0
+      ? `${plural(cotacoesUrgentes, 'cotação espera', 'cotações esperam')} resposta há 5 dias ou mais. Vale começar por elas.`
+      : cotacoes.length > 0
+        ? `${plural(cotacoes.length, 'cotação aguarda', 'cotações aguardam')} retorno, nenhuma com atraso.`
+        : 'Nenhuma cotação pendente. A operação está em dia.'
+  const atalhosHoje = [
+    { label: 'Cotações pendentes', valor: cotacoes.length, to: '/admin/reservas/solicitacoes', alerta: cotacoesUrgentes > 0 },
+    { label: 'Embarques em 7 dias', valor: embarquesEm7Dias, to: '/admin/reservas/viagens' },
+    { label: 'Pagamentos vencidos', valor: pagamentosVencidosQtd, to: '/admin/financeiro', alerta: pagamentosVencidosQtd > 0 },
+  ]
+
+  const vazio = (mensagem) =>
+    carregando ? (
+      <div className="chart-skeleton" aria-hidden="true">
+        {[46, 70, 54, 88, 62, 96, 74].map((h, i) => (
+          <span key={i} style={{ height: `${h}%` }} />
+        ))}
+      </div>
+    ) : (
+      <div className="admin-dashboard__empty">
+        <span className="admin-dashboard__empty-icon">
+          <IconeTraco d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6" size={22} />
+        </span>
+        <p>{mensagem}</p>
+      </div>
+    )
 
   return (
     <AdminLayout
@@ -223,6 +317,8 @@ function AdminDashboard() {
     >
       {erro && <p className="admin-dashboard__error">Não foi possível carregar os dados do banco: {erro}</p>}
 
+      <Boasvindas nome={nomeAdmin} mensagem={mensagemBoasVindas} atalhos={atalhosHoje} carregando={primeiraCarga} />
+
       <div className="admin-tabs" role="tablist" aria-label="Seções do dashboard">
         {ABAS.map((aba) => (
           <button
@@ -235,6 +331,7 @@ function AdminDashboard() {
             className={`admin-tabs__tab${abaAtiva === aba.key ? ' is-active' : ''}`}
             onClick={() => selecionarAba(aba.key)}
           >
+            <IconeTraco d={aba.icon} size={16} />
             {aba.label}
           </button>
         ))}
@@ -246,6 +343,10 @@ function AdminDashboard() {
           <section className="admin-dashboard__kpis">
             <KpiCard
               label="Reservas no período"
+              icon="calendar"
+              accent="blue"
+              loading={primeiraCarga}
+              trend={tendencia(reservasPorMes)}
               value={kpisReais?.reservasNoPeriodo ?? 0}
               format="number"
               variation={variacaoReservas}
@@ -253,6 +354,9 @@ function AdminDashboard() {
             />
             <KpiCard
               label="Taxa de conversão"
+              icon="percent"
+              accent="teal"
+              loading={primeiraCarga}
               value={kpisReais?.taxaConversaoPercentual ?? 0}
               format="percent"
               variation={null}
@@ -260,6 +364,9 @@ function AdminDashboard() {
             />
             <KpiCard
               label="Cotações pendentes"
+              icon="inbox"
+              accent={cotacoesUrgentes > 0 ? 'red' : 'amber'}
+              loading={primeiraCarga}
               value={cotacoes.length}
               format="number"
               variation={null}
@@ -267,6 +374,9 @@ function AdminDashboard() {
             />
             <KpiCard
               label="Embarques em 30 dias"
+              icon="plane"
+              accent="purple"
+              loading={primeiraCarga}
               value={embarquesEm30Dias}
               format="number"
               variation={null}
@@ -275,9 +385,7 @@ function AdminDashboard() {
           </section>
 
           <section className="admin-dashboard__section">
-            <div className="admin-dashboard__section-head">
-              <h2>Precisa de atenção</h2>
-            </div>
+            <SecaoCabecalho titulo="Precisa de atenção" descricao="O que está esperando uma ação da equipe." />
             <div className="admin-dashboard__grid admin-dashboard__grid--2">
               <ChartCard
                 title="Cotações pendentes de resposta"
@@ -289,6 +397,7 @@ function AdminDashboard() {
                 legend={<VerTodas to="/admin/reservas/solicitacoes">Ver todas</VerTodas>}
               >
                 <DataTable
+                  emphasis
                   columns={COTACOES_COLUNAS}
                   rows={cotacoes.slice(0, LIMITE_LISTA)}
                   emptyMessage={carregando ? 'Carregando...' : 'Nenhuma cotação pendente no momento.'}
@@ -317,6 +426,7 @@ function AdminDashboard() {
                 }
               >
                 <DataTable
+                  emphasis
                   columns={VIAGENS_COLUNAS}
                   rows={viagensNaJanela.slice(0, LIMITE_LISTA)}
                   emptyMessage={carregando ? 'Carregando...' : 'Nenhum embarque nessa janela.'}
@@ -326,12 +436,10 @@ function AdminDashboard() {
           </section>
 
           <section className="admin-dashboard__section">
-            <div className="admin-dashboard__section-head">
-              <h2>Desempenho</h2>
-            </div>
+            <SecaoCabecalho titulo="Desempenho" descricao="Como as reservas evoluem e onde as solicitações se perdem." />
             <div className="admin-dashboard__grid admin-dashboard__grid--2">
               <ChartCard title="Volume de reservas" subtitle={`Últimos ${periodo.months} meses`}>
-                <AreaLineChart data={reservasPorMes} color="var(--chart-3)" valueType="number" />
+                {primeiraCarga ? vazio() : <AreaLineChart data={reservasPorMes} color="var(--chart-1)" valueType="number" />}
               </ChartCard>
               <ChartCard title="Funil de vendas" subtitle={`Todas as solicitações (${funil?.cotacoesRecebidas ?? 0})`}>
                 {funil && funil.cotacoesRecebidas > 0 ? (
@@ -357,7 +465,7 @@ function AdminDashboard() {
               )}
             </ChartCard>
             <ChartCard title="Novos clientes cadastrados" subtitle={`Últimos ${periodo.months} meses`}>
-              <AreaLineChart data={novosClientesPorMes} color="var(--chart-4)" valueType="number" />
+              {primeiraCarga ? vazio() : <AreaLineChart data={novosClientesPorMes} color="var(--chart-5)" valueType="number" />}
             </ChartCard>
           </div>
 
@@ -367,6 +475,7 @@ function AdminDashboard() {
             legend={<VerTodas to="/admin/clientes">Ver clientes</VerTodas>}
           >
             <DataTable
+              emphasis
               columns={INATIVOS_COLUNAS}
               rows={(resumo?.clientesInativos ?? []).slice(0, 8)}
               emptyMessage={carregando ? 'Carregando...' : 'Nenhum cliente inativo no momento.'}
@@ -387,6 +496,10 @@ function AdminDashboard() {
           <section className="admin-dashboard__kpis">
             <KpiCard
               label="Vendas contratadas no mês"
+              icon="wallet"
+              accent="blue"
+              loading={primeiraCarga}
+              trend={tendencia(faturamentoMensal)}
               value={financeiro?.faturamentoMes ?? 0}
               format="currencyCents"
               variation={variacaoFaturamento}
@@ -394,6 +507,9 @@ function AdminDashboard() {
             />
             <KpiCard
               label="Ticket médio do mês"
+              icon="tag"
+              accent="teal"
+              loading={primeiraCarga}
               value={financeiro?.ticketMedioMes ?? 0}
               format="currencyCents"
               variation={null}
@@ -401,6 +517,9 @@ function AdminDashboard() {
             />
             <KpiCard
               label="Pagamentos em aberto"
+              icon="receipt"
+              accent="amber"
+              loading={primeiraCarga}
               value={financeiro?.contasAReceber ?? 0}
               format="currencyCents"
               variation={null}
@@ -408,6 +527,9 @@ function AdminDashboard() {
             />
             <KpiCard
               label="Pagamentos vencidos"
+              icon="alert"
+              accent="red"
+              loading={primeiraCarga}
               value={financeiro?.pagamentosVencidos ?? 0}
               format="currencyCents"
               variation={null}
@@ -416,7 +538,7 @@ function AdminDashboard() {
           </section>
 
           <section className="admin-dashboard__section">
-            <div className="admin-dashboard__section-head"><h2>Financeiro</h2></div>
+            <SecaoCabecalho titulo="Financeiro" descricao="Vendas contratadas, pagamentos e formas de pagamento." />
             <div className="admin-dashboard__grid admin-dashboard__grid--2">
               <ChartCard title="Vendas contratadas" subtitle={`Últimos ${periodo.months} meses · pela data de cadastro`}>
                 {comValores(faturamentoMensal) ? (
@@ -440,6 +562,7 @@ function AdminDashboard() {
                 legend={<VerTodas to="/admin/financeiro">Abrir financeiro</VerTodas>}
               >
                 <DataTable
+                  emphasis
                   columns={PAGAMENTOS_COLUNAS}
                   rows={pagamentosPendentes.slice(0, LIMITE_LISTA)}
                   emptyMessage={carregando ? 'Carregando...' : 'Nenhum pagamento pendente no momento.'}
@@ -454,7 +577,7 @@ function AdminDashboard() {
           </section>
 
           <section className="admin-dashboard__section">
-            <div className="admin-dashboard__section-head"><h2>Fornecedores e recebimentos</h2></div>
+            <SecaoCabecalho titulo="Fornecedores e recebimentos" descricao="Quem mais atende as viagens e como estão os valores." />
             <div className="admin-dashboard__grid admin-dashboard__grid--2">
               <ChartCard title="Fornecedores mais utilizados" subtitle={`Viagens confirmadas nos últimos ${periodo.months} meses`}>
                 {comValores(fornecedores) ? (
@@ -470,7 +593,7 @@ function AdminDashboard() {
           </section>
 
           <section className="admin-dashboard__section">
-            <div className="admin-dashboard__section-head"><h2>Perfil das viagens</h2></div>
+            <SecaoCabecalho titulo="Perfil das viagens" descricao="Meios de transporte e situação das viagens cadastradas." />
             <div className="admin-dashboard__grid admin-dashboard__grid--2">
               <ChartCard title="Modais de transporte" subtitle={`Viagens confirmadas nos últimos ${periodo.months} meses`}>
                 {comValores(modais) ? (
