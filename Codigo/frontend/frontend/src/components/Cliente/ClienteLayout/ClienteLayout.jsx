@@ -12,6 +12,7 @@ import {
   SidebarAccount,
   SidebarLogout,
 } from '../../ui/Sidebar/Sidebar'
+import BuscaFuncionalidades from '../../ui/BuscaFuncionalidades/BuscaFuncionalidades'
 import logoC3T from '../../../assets/logo-c3t.png'
 import '../../Admin/AdminLayout/AdminLayout.css'
 import './ClienteLayout.css'
@@ -188,10 +189,7 @@ const SECOES_VISITANTE = [
   {
     key: 'explorar',
     label: 'Explorar',
-    items: [
-      { key: 'reserva', label: 'Solicitar reserva', to: '/reserva', icon: <IconSuitcase /> },
-      { key: 'destinos', label: 'Destinos', to: '/destinos', icon: <IconGlobe /> },
-    ],
+    items: [{ key: 'destinos', label: 'Destinos', to: '/destinos', icon: <IconGlobe /> }],
   },
   {
     key: 'conta',
@@ -254,6 +252,9 @@ function ClienteSidebarContent({ secoes, activeKey, tagText, inicial, nome, pape
  * só ícones e expande ao passar o mouse no desktop; no mobile vira uma barra
  * com botão de menu que abre um drawer com overlay.
  *
+ * A barra superior traz a busca de funcionalidades (`BuscaFuncionalidades`):
+ * cliente logado e visitante enxergam atalhos diferentes.
+ *
  * Diferente do admin, todos os itens de navegação têm rota implementada.
  * `activeKey` indica o item de menu da página atual ('solicitacoes', 'viagens', 'vouchers', 'perfil', 'pacotes', 'reserva' ou 'destinos').
  */
@@ -281,6 +282,13 @@ function ClienteLayout({ nome, activeKey = 'solicitacoes', eyebrow, title, subti
 
       <div className="admin__body">
         <header className="admin__topbar">
+          <div className="admin__topbar-search">
+            <BuscaFuncionalidades
+              perfil={autenticado ? 'CLIENTE' : 'VISITANTE'}
+              placeholder={autenticado ? 'Buscar na sua área…' : 'O que você procura?'}
+            />
+          </div>
+
           <div>
             <span className="admin__eyebrow">{eyebrow}</span>
             <h1>{title}</h1>

@@ -120,11 +120,17 @@
   width: 100%;
   padding: 9px 10px;
   text-align: left;
+  /* Fundo e cor explícitos: sem eles o botão herda o cinza padrão do navegador. */
+  background: transparent;
+  color: var(--color-ink);
+  border: 0;
+  cursor: pointer;
   border-radius: calc(var(--radius-sm) - 2px);
   transition: background-color 0.15s var(--ease);
 }
 
-.reserva-nova__combobox-lista li button:hover {
+.reserva-nova__combobox-lista li button:hover,
+.reserva-nova__combobox-lista li button:focus-visible {
   background: var(--color-blue-100);
 }
 
