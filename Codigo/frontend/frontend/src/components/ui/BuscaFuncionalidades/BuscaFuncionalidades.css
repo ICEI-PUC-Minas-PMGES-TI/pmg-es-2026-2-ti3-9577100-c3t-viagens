@@ -1,0 +1,260 @@
+/*
+ * Barra de pesquisa de funcionalidades (topbar do painel e da área do cliente).
+ * Só usa tokens de styles/tokens.css, então acompanha modo escuro, alto
+ * contraste e "aumentar fonte" automaticamente.
+ */
+
+.busca-func {
+  position: relative;
+  width: min(440px, 100%);
+}
+
+.busca-func__campo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 12px 0 14px;
+  background: var(--surface);
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  color: var(--color-slate);
+  box-shadow: 0 1px 2px rgba(11, 37, 69, 0.05);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.busca-func__campo:hover {
+  border-color: color-mix(in srgb, var(--text-accent) 45%, var(--color-line));
+}
+
+.busca-func__campo:focus-within,
+.busca-func__campo.is-open {
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 22%, transparent);
+}
+
+.busca-func__icone {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.busca-func__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  font: inherit;
+  font-size: 14.5px;
+  color: var(--text-strong);
+  background: transparent;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  appearance: none;
+}
+
+.busca-func__input::placeholder {
+  color: var(--color-slate);
+  opacity: 1;
+}
+
+/* O foco já é sinalizado pelo anel do campo todo. */
+.busca-func__input:focus,
+.busca-func__input:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+
+.busca-func__input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.busca-func__atalho {
+  flex-shrink: 0;
+  min-width: 22px;
+  padding: 2px 6px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--color-slate);
+  background: var(--surface-soft);
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+}
+
+.busca-func__campo:focus-within .busca-func__atalho {
+  display: none;
+}
+
+/* ---------- Painel de resultados ---------- */
+
+.busca-func__painel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: 0;
+  z-index: 30;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  box-shadow:
+    0 1px 2px rgba(11, 37, 69, 0.06),
+    0 24px 48px -16px rgba(11, 37, 69, 0.38);
+  animation: busca-func-in 0.14s ease-out;
+}
+
+@keyframes busca-func-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.busca-func__titulo {
+  padding: 12px 16px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-slate);
+}
+
+.busca-func__lista {
+  max-height: min(380px, 55svh);
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.busca-func__lista:empty {
+  display: none;
+}
+
+.busca-func__opcao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  color: var(--text-strong);
+}
+
+.busca-func__opcao.is-active {
+  background: var(--surface-soft);
+}
+
+.busca-func__texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.busca-func__texto strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.busca-func__texto span {
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--color-slate);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.busca-func__secao {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--text-accent);
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--text-accent) 10%, var(--surface));
+  border-radius: 999px;
+}
+
+.busca-func__ir {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--text-accent);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.busca-func__opcao.is-active .busca-func__ir {
+  opacity: 1;
+}
+
+.busca-func__vazio {
+  margin: 0;
+  padding: 20px 18px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--color-slate);
+}
+
+.busca-func__vazio strong {
+  color: var(--text-strong);
+  word-break: break-word;
+}
+
+/* Texto só para leitores de tela. */
+.busca-func__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Responsivo ---------- */
+
+@media (max-width: 640px) {
+  .busca-func {
+    width: 100%;
+  }
+
+  .busca-func__atalho,
+  .busca-func__secao {
+    display: none;
+  }
+}
+
+:root[data-contrast='high'] .busca-func__campo,
+:root[data-contrast='high'] .busca-func__painel {
+  border-color: var(--color-ink);
+  box-shadow: none;
+}
+
+:root[data-contrast='high'] .busca-func__opcao.is-active {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .busca-func__painel {
+    animation: none;
+  }
+
+  .busca-func__campo,
+  .busca-func__ir {
+    transition: none;
+  }
+}

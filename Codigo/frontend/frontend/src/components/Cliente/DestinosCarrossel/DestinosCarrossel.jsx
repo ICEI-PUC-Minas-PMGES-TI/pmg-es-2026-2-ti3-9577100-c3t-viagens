@@ -3,11 +3,15 @@ import { urlFotoDestino } from '../../../services/conteudoDestinos'
 import { tomDoDestino } from '../../../utils/destino'
 import './DestinosCarrossel.css'
 
-const INTERVALO_MS = 5500
-// Quantos pixels o dedo/mouse precisa arrastar para virar o slide.
-const LIMIAR_ARRASTO = 45
+const INTERVALO_MS = 6000
+// Quantos pixels de arrasto bastam para o gesto virar "intenção" (e o clique ser ignorado).
+const LIMIAR_ARRASTO = 6
+// Fração do arrasto (em largura de cartão) que precisa ser vencida para trocar de slide ao soltar.
+const LIMIAR_TROCA = 0.28
 // Só os slides até esta distância do centro aparecem; os demais ficam escondidos atrás.
-const ALCANCE = 2
+const ALCANCE = 3
+// Intervalo mínimo entre duas trocas pela roda do mouse / touchpad.
+const INTERVALO_ROLAGEM_MS = 420
 
 function Icone({ nome }) {
   const caminhos = {
@@ -17,6 +21,9 @@ function Icone({ nome }) {
     tocar: 'M8 5.5v13l10.5-6.5L8 5.5Z',
     seta: 'M5 12h14M13 6l6 6-6 6',
     pin: 'M12 21s6.5-5.6 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.4 12 21 12 21Zm0-8.3a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4Z',
+    documento: 'M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20V3.5ZM14 3.5V8h4M9.5 12.5h5M9.5 16h5',
+    passaporte: 'M6 4h12v16H6zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM9 18h6',
+    lampada: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z',
   }
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -32,13 +39,28 @@ function Icone({ nome }) {
   )
 }
 
+/** Nome do destino letra por letra, para a entrada animada (o leitor de tela lê o nome inteiro). */
+function NomeAnimado({ nome }) {
+  return (
+    <span aria-label={nome}>
+      {Array.from(nome).map((letra, i) => (
+        <span key={`${letra}-${i}`} className="dc__letra" style={{ '--i': i }} aria-hidden="true">
+          {letra === ' ' ? '\u00A0' : letra}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 /**
- * Carrossel "coverflow" dos destinos: o destino em foco fica grande no centro e os vizinhos
- * recuam em perspectiva, com a foto do destino desfocada como pano de fundo do palco.
+ * Carrossel "coverflow" dos destinos: o destino em foco fica grande no centro, com inclinação 3D que
+ * segue o ponteiro, e os vizinhos recuam em perspectiva com reflexo no "piso". A foto do destino
+ * (desfocada, em movimento lento) é o pano de fundo do palco, e o nome aparece gigante, vazado, atrás.
  *
- *  - setas, pontos, teclado (← → Home End) e arrastar/deslizar com o dedo ou o mouse;
- *  - rotação automática com barra de progresso (pausa ao passar o mouse, ao focar, e no botão
- *    de pausa; já começa desligada para quem prefere menos movimento);
+ *  - setas, pontos com progresso, teclado (← → Home End), roda do mouse/touchpad horizontal e
+ *    arrastar com o dedo ou o mouse (os cartões acompanham o gesto em tempo real);
+ *  - rotação automática com barra de progresso (pausa ao passar o mouse, ao focar e no botão de
+ *    pausa; já começa desligada para quem prefere menos movimento);
  *  - clicar num vizinho o traz para o centro; clicar no destino central (ou no botão) abre o guia
  *    do destino (modal), e o carrossel acompanha o destino consultado (ex.: link
  *    /destinos?destino=Lisboa já centraliza Lisboa).
@@ -57,12 +79,15 @@ function DestinosCarrossel({ destinos, carregando = false, buscando = false, ati
   )
   const [sobMouse, setSobMouse] = useState(false)
   const [comFoco, setComFoco] = useState(false)
+  const [arrastando, setArrastando] = useState(false)
 
-  const arrasto = useRef({ x: null, moveu: false })
+  const palco = useRef(null)
+  const arrasto = useRef({ x: null, id: null, moveu: false, largura: 160 })
+  const ultimaRolagem = useRef(0)
   // Posição de cada slide no render anterior: serve para detectar o slide que "dá a volta" no carrossel.
   const anteriores = useRef([])
 
-  const tocando = auto && !sobMouse && !comFoco && total > 1
+  const tocando = auto && !sobMouse && !comFoco && !arrastando && total > 1
 
   function irPara(alvo) {
     if (total === 0) return
@@ -99,20 +124,58 @@ function DestinosCarrossel({ destinos, carregando = false, buscando = false, ati
     anteriores.current = destinos.map((_, i) => deslocamento(i))
   })
 
+  /** Move os cartões junto com o dedo/mouse (em "cartões", sem re-renderizar a cada pixel). */
+  function definirArrasto(valor) {
+    palco.current?.style.setProperty('--arrasto', valor.toFixed(3))
+  }
+
   function aoApertar(event) {
     if (event.pointerType === 'mouse' && event.button !== 0) return
-    arrasto.current = { x: event.clientX, moveu: false }
+    arrasto.current = {
+      x: event.clientX,
+      id: event.pointerId,
+      moveu: false,
+      largura: palco.current?.querySelector('.dc__slide')?.offsetWidth ?? 160,
+    }
+  }
+
+  function aoMover(event) {
+    const estado = arrasto.current
+    if (estado.x == null || event.pointerId !== estado.id) return
+    const delta = event.clientX - estado.x
+    if (!estado.moveu) {
+      if (Math.abs(delta) < LIMIAR_ARRASTO) return
+      estado.moveu = true
+      setArrastando(true)
+      // A partir daqui o gesto é um arrasto: o palco passa a receber todos os eventos do ponteiro.
+      palco.current?.setPointerCapture?.(event.pointerId)
+    }
+    definirArrasto(delta / (estado.largura * 0.58))
   }
 
   function aoSoltar(event) {
-    const { x } = arrasto.current
-    if (x == null) return
-    const delta = event.clientX - x
-    arrasto.current.x = null
-    if (Math.abs(delta) > LIMIAR_ARRASTO) {
-      arrasto.current.moveu = true
-      irPara(indice + (delta < 0 ? 1 : -1))
+    const estado = arrasto.current
+    if (estado.x == null || event.pointerId !== estado.id) return
+    const delta = event.clientX - estado.x
+    const passos = delta / (estado.largura * 0.58)
+    estado.x = null
+    estado.id = null
+    if (estado.moveu) {
+      palco.current?.releasePointerCapture?.(event.pointerId)
+      setArrastando(false)
+      definirArrasto(0)
+      // Arrasto longo pode pular mais de um destino; um gesto curto só troca se passou do limiar.
+      const saltos = Math.abs(passos) >= LIMIAR_TROCA ? Math.max(1, Math.round(Math.abs(passos))) : 0
+      if (saltos) irPara(indice + (passos < 0 ? saltos : -saltos))
     }
+  }
+
+  function aoCancelar() {
+    arrasto.current.x = null
+    arrasto.current.id = null
+    arrasto.current.moveu = false
+    setArrastando(false)
+    definirArrasto(0)
   }
 
   // Depois de arrastar, o "click" que o navegador dispara não deve abrir o destino.
@@ -121,6 +184,15 @@ function DestinosCarrossel({ destinos, carregando = false, buscando = false, ati
     arrasto.current.moveu = false
     event.stopPropagation()
     event.preventDefault()
+  }
+
+  function aoRolar(event) {
+    // Só o gesto horizontal (touchpad / mouse inclinável) troca de slide; a rolagem vertical segue a página.
+    if (Math.abs(event.deltaX) <= Math.abs(event.deltaY) || Math.abs(event.deltaX) < 12) return
+    const agora = Date.now()
+    if (agora - ultimaRolagem.current < INTERVALO_ROLAGEM_MS) return
+    ultimaRolagem.current = agora
+    irPara(indice + (event.deltaX > 0 ? 1 : -1))
   }
 
   function aoTeclar(event) {
@@ -136,11 +208,21 @@ function DestinosCarrossel({ destinos, carregando = false, buscando = false, ati
     acao()
   }
 
-  /** Brilho que acompanha o ponteiro por cima do cartão central. */
-  function moverBrilho(event) {
-    const caixa = event.currentTarget.getBoundingClientRect()
-    event.currentTarget.style.setProperty('--mx', ((event.clientX - caixa.left) / caixa.width).toFixed(3))
-    event.currentTarget.style.setProperty('--my', ((event.clientY - caixa.top) / caixa.height).toFixed(3))
+  /** Inclinação 3D + brilho que acompanham o ponteiro sobre o cartão central. */
+  function moverCartao(event) {
+    const alvo = event.currentTarget
+    const caixa = alvo.getBoundingClientRect()
+    const x = (event.clientX - caixa.left) / caixa.width
+    const y = (event.clientY - caixa.top) / caixa.height
+    alvo.style.setProperty('--mx', x.toFixed(3))
+    alvo.style.setProperty('--my', y.toFixed(3))
+    alvo.style.setProperty('--ry', `${((x - 0.5) * 14).toFixed(2)}deg`)
+    alvo.style.setProperty('--rx', `${((0.5 - y) * 12).toFixed(2)}deg`)
+  }
+
+  function soltarCartao(event) {
+    const alvo = event.currentTarget
+    ;['--mx', '--my', '--ry', '--rx'].forEach((nome) => alvo.style.removeProperty(nome))
   }
 
   function aoClicarSlide(i, distancia) {
@@ -162,8 +244,12 @@ function DestinosCarrossel({ destinos, carregando = false, buscando = false, ati
           </div>
         </div>
         <div className="dc__viewport">
-          {[-1, 0, 1].map((posicao) => (
-            <div key={posicao} className="dc__slide" style={{ '--off': posicao, '--abs': Math.abs(posicao), zIndex: 3 - Math.abs(posicao) }}>
+          {[-2, -1, 0, 1, 2].map((posicao) => (
+            <div
+              key={posicao}
+              className={`dc__slide${posicao === 0 ? ' is-centro' : ''}`}
+              style={{ '--off': posicao, '--abs': Math.abs(posicao), zIndex: 5 - Math.abs(posicao) }}
+            >
               <div className="dc__card dc__card--esqueleto" />
             </div>
           ))}
@@ -174,7 +260,8 @@ function DestinosCarrossel({ destinos, carregando = false, buscando = false, ati
 
   if (total === 0) return null
 
-  const atual = destinos[Math.min(indice, total - 1)]
+  const posicaoAtual = Math.min(indice, total - 1)
+  const atual = destinos[posicaoAtual]
 
   return (
     <section
@@ -189,51 +276,72 @@ function DestinosCarrossel({ destinos, carregando = false, buscando = false, ati
         if (!event.currentTarget.contains(event.relatedTarget)) setComFoco(false)
       }}
     >
-      {/* Pano de fundo: a foto do destino em foco, desfocada, com transição suave entre eles. */}
+      {/* Pano de fundo: a foto do destino em foco, desfocada e em movimento lento, com transição suave entre eles. */}
       <div className="dc__bg" aria-hidden="true">
         {destinos.map((item, i) => {
           const foto = urlFotoDestino(item.fotoUrl)
           return (
             <div
               key={item.id}
-              className={`dc__bg-item${i === indice ? ' is-on' : ''}`}
+              className={`dc__bg-item${i === posicaoAtual ? ' is-on' : ''}`}
               data-tom={tomDoDestino(item.destino)}
               style={foto ? { backgroundImage: `url(${JSON.stringify(foto)})` } : undefined}
             />
           )
         })}
+        <span className="dc__aurora dc__aurora--a" />
+        <span className="dc__aurora dc__aurora--b" />
+        <span className="dc__granulado" />
       </div>
 
       <header className="dc__head">
         <div>
-          <span className="dc__eyebrow">Explore os destinos</span>
+          <span className="dc__eyebrow">
+            <i className="dc__eyebrow-ponto" aria-hidden="true" />
+            Explore os destinos
+          </span>
           <h3 className="dc__titulo">Para onde vamos?</h3>
         </div>
         {total > 1 && (
-          <button
-            type="button"
-            className="dc__pausa"
-            onClick={() => setAuto((valor) => !valor)}
-            aria-label={auto ? 'Pausar a rotação automática' : 'Iniciar a rotação automática'}
-          >
-            <Icone nome={auto ? 'pausar' : 'tocar'} />
-          </button>
+          <div className="dc__ferramentas">
+            <span className="dc__contador" aria-hidden="true">
+              <span key={posicaoAtual} className="dc__contador-atual">
+                {String(posicaoAtual + 1).padStart(2, '0')}
+              </span>
+              <span className="dc__contador-total">/ {String(total).padStart(2, '0')}</span>
+            </span>
+            <button
+              type="button"
+              className="dc__pausa"
+              onClick={() => setAuto((valor) => !valor)}
+              aria-label={auto ? 'Pausar a rotação automática' : 'Iniciar a rotação automática'}
+            >
+              <Icone nome={auto ? 'pausar' : 'tocar'} />
+            </button>
+          </div>
         )}
       </header>
 
       <div
+        ref={palco}
         className="dc__viewport"
+        data-arrastando={arrastando ? '' : undefined}
         tabIndex={0}
         role="group"
         aria-label="Use as setas do teclado para navegar entre os destinos"
         onKeyDown={aoTeclar}
         onPointerDown={aoApertar}
+        onPointerMove={aoMover}
         onPointerUp={aoSoltar}
-        onPointerCancel={() => {
-          arrasto.current.x = null
-        }}
+        onPointerCancel={aoCancelar}
         onClickCapture={aoClicarCaptura}
+        onWheel={aoRolar}
       >
+        {/* Nome do destino gigante, vazado, atrás dos cartões. */}
+        <div key={`fantasma-${posicaoAtual}`} className="dc__fantasma" aria-hidden="true">
+          {atual.destino}
+        </div>
+
         {destinos.map((item, i) => {
           const distancia = deslocamento(i)
           const abs = Math.abs(distancia)
@@ -262,7 +370,8 @@ function DestinosCarrossel({ destinos, carregando = false, buscando = false, ati
                 tabIndex={centro ? 0 : -1}
                 aria-label={centro ? `Ver informações de ${item.destino}` : `Ir para ${item.destino}`}
                 onClick={() => aoClicarSlide(i, distancia)}
-                onPointerMove={centro ? moverBrilho : undefined}
+                onPointerMove={centro ? moverCartao : undefined}
+                onPointerLeave={centro ? soltarCartao : undefined}
               >
                 <span className="dc__inicial" aria-hidden="true">
                   {item.destino.charAt(0).toUpperCase()}
@@ -285,6 +394,9 @@ function DestinosCarrossel({ destinos, carregando = false, buscando = false, ati
                     <Icone nome="pin" /> Destino
                   </span>
                   <span className="dc__card-nome">{item.destino}</span>
+                  <span className="dc__card-toque" aria-hidden="true">
+                    Toque para abrir o guia <Icone nome="seta" />
+                  </span>
                 </span>
               </button>
             </div>
@@ -304,13 +416,22 @@ function DestinosCarrossel({ destinos, carregando = false, buscando = false, ati
       </div>
 
       <div className="dc__info">
-        <div key={indice} className="dc__info-txt">
-          <span className="dc__num">
-            {String(indice + 1).padStart(2, '0')}
-            <small> / {String(total).padStart(2, '0')}</small>
-          </span>
-          <h4 className="dc__nome">{atual.destino}</h4>
-          <p className="dc__desc">Documentos, vistos e dicas para a sua viagem.</p>
+        <div key={posicaoAtual} className="dc__info-txt">
+          <span className="dc__selo">Em foco</span>
+          <h4 className="dc__nome">
+            <NomeAnimado nome={atual.destino} />
+          </h4>
+          <ul className="dc__chips" aria-label="O que você encontra no guia">
+            <li>
+              <Icone nome="documento" /> Documentos
+            </li>
+            <li>
+              <Icone nome="passaporte" /> Vistos
+            </li>
+            <li>
+              <Icone nome="lampada" /> Dicas
+            </li>
+          </ul>
         </div>
         <button
           type="button"
@@ -341,22 +462,30 @@ function DestinosCarrossel({ destinos, carregando = false, buscando = false, ati
               key={item.id}
               type="button"
               role="tab"
-              aria-selected={i === indice}
+              aria-selected={i === posicaoAtual}
               aria-label={`Ver ${item.destino}`}
-              className={`dc__ponto${i === indice ? ' is-ativo' : ''}`}
+              className={`dc__ponto${i === posicaoAtual ? ' is-ativo' : ''}`}
               onClick={() => irPara(i)}
             >
               <span className="dc__ponto-barra">
-                {i === indice && <span key={`${indice}-${tocando}`} className={`dc__ponto-fill${tocando ? '' : ' is-parado'}`} />}
+                {i === posicaoAtual && (
+                  <span key={`${posicaoAtual}-${tocando}`} className={`dc__ponto-fill${tocando ? '' : ' is-parado'}`} />
+                )}
               </span>
             </button>
           ))}
         </div>
       )}
 
+      {total > 10 && (
+        <div className="dc__trilha" aria-hidden="true">
+          <span className="dc__trilha-fill" style={{ '--p': (posicaoAtual + 1) / total }} />
+        </div>
+      )}
+
       {/* Anuncia a troca de destino para leitores de tela. */}
       <p className="dc__sr" aria-live="polite">
-        {`Destino ${indice + 1} de ${total}: ${atual.destino}`}
+        {`Destino ${posicaoAtual + 1} de ${total}: ${atual.destino}`}
       </p>
     </section>
   )
