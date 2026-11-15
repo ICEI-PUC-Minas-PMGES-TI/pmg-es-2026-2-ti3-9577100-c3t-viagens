@@ -913,7 +913,7 @@ function Cadastro() {
             <span className="cad-card__bar" aria-hidden="true" />
 
             <div className="cad-card__strip" aria-hidden="true">
-              <span>Emissão de passaporte</span>
+              <span></span>
               <span>
                 {concluido ? "Concluído" : `Etapa ${etapa + 1} de ${total}`}
               </span>

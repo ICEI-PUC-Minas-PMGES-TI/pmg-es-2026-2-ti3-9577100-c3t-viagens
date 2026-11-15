@@ -14,6 +14,7 @@ import {
   SidebarAccount,
   SidebarLogout,
 } from '../../ui/Sidebar/Sidebar'
+import BuscaFuncionalidades from '../../ui/BuscaFuncionalidades/BuscaFuncionalidades'
 import logoC3T from '../../../assets/logo-c3t.png'
 import './AdminLayout.css'
 
@@ -365,8 +366,14 @@ function AdminSidebarContent() {
  *
  * O acesso às rotas do painel é controlado por `RotaAdminProtegida`; aqui a
  * sidebar mostra o nome/perfil do usuário logado e o botão "Sair".
+ *
+ * A barra superior traz a busca de funcionalidades (`BuscaFuncionalidades`), que
+ * só sugere telas liberadas para o perfil logado (administrador ou atendente).
  */
 function AdminLayout({ eyebrow, title, subtitle, actions, children }) {
+  // Perfil mínimo por padrão: se o tipo vier vazio, não mostra atalhos exclusivos do administrador.
+  const perfilBusca = getAdminTipo() === 'ADMINISTRADOR' ? 'ADMINISTRADOR' : 'ATENDENTE'
+
   return (
     <div className="admin">
       <Sidebar>
@@ -379,6 +386,10 @@ function AdminLayout({ eyebrow, title, subtitle, actions, children }) {
 
       <div className="admin__body">
         <header className="admin__topbar">
+          <div className="admin__topbar-search">
+            <BuscaFuncionalidades perfil={perfilBusca} placeholder="Buscar funcionalidade do painel…" />
+          </div>
+
           <div>
             <span className="admin__eyebrow">{eyebrow}</span>
             <h1>{title}</h1>

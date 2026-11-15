@@ -76,7 +76,10 @@
 .admin__topbar {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  /* visible + z-index: o painel de resultados da busca precisa vazar para fora
+     da topbar e ficar acima do conteúdo (a sidebar usa z-index 50). */
+  overflow: visible;
+  z-index: 20;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -138,6 +141,14 @@
   color: var(--color-slate);
 }
 
+/* Linha própria no topo da topbar, alinhada à direita, com a busca de funcionalidades. */
+.admin__topbar-search {
+  flex: 0 0 100%;
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: -4px;
+}
+
 .admin__topbar-actions {
   display: flex;
   align-items: center;
@@ -166,6 +177,10 @@
 
   .admin__topbar h1 {
     font-size: 26px;
+  }
+
+  .admin__topbar-search {
+    justify-content: stretch;
   }
 
   .admin__topbar-actions {
