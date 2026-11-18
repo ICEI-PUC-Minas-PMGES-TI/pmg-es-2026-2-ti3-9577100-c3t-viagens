@@ -123,7 +123,7 @@ function QuadroPartidas({ texto }) {
   )
 }
 
-/* ---------- Código de barras do cartão: "dança" conforme o e-mail é digitado ---------- */
+/* ---------- Semente estável (usada no código do passageiro) ---------- */
 
 const semente = (texto) => {
   let h = 2166136261
@@ -134,30 +134,127 @@ const semente = (texto) => {
   return h >>> 0
 }
 
-const gerarBarras = (texto) => {
-  let s = semente(texto || 'c3t')
-  return Array.from({ length: 96 }, (_, i) => {
-    s = (Math.imul(s, 1664525) + 1013904223) >>> 0
-    const ligada = (s >>> 8) % 5 !== 0 && ((s >>> 12) % 3 !== 0 || i % 7 === 0)
-    return { ligada, altura: ligada ? 0.62 + ((s >>> 16) % 38) / 100 : 0.0001 }
-  })
+/* ---------- Rota de voo ao vivo: o avião avança conforme o formulário é preenchido ---------- */
+
+// curva quadrática (origem -> controle -> destino) no viewBox 260x72
+const P0 = [16, 58]
+const P1 = [130, -18]
+const P2 = [244, 58]
+const CURVA = `M${P0[0]} ${P0[1]} Q${P1[0]} ${P1[1]} ${P2[0]} ${P2[1]}`
+
+const pontoNaCurva = (t) => {
+  const u = 1 - t
+  const x = u * u * P0[0] + 2 * u * t * P1[0] + t * t * P2[0]
+  const y = u * u * P0[1] + 2 * u * t * P1[1] + t * t * P2[1]
+  const dx = 2 * u * (P1[0] - P0[0]) + 2 * t * (P2[0] - P1[0])
+  const dy = 2 * u * (P1[1] - P0[1]) + 2 * t * (P2[1] - P1[1])
+  return { x, y, angulo: (Math.atan2(dy, dx) * 180) / Math.PI + 90 }
 }
 
-function CodigoBarras({ texto }) {
-  const barras = useMemo(() => gerarBarras(texto), [texto])
+const statusDaRota = (p, negado) => {
+  if (negado) return 'Rota recusada'
+  if (p >= 1) return 'Decolando'
+  if (p >= 0.75) return 'Pronto para decolar'
+  if (p >= 0.35) return 'Check-in em andamento'
+  if (p > 0) return 'Check-in iniciado'
+  return 'Aguardando dados'
+}
+
+function RotaVoo({ progresso, negado }) {
+  const [t, setT] = useState(() => (prefereMovimentoReduzido() ? progresso : 0))
+  const alvo = useRef(progresso)
+  const quadro = useRef(0)
+
+  // suaviza o deslocamento do avião até o ponto-alvo
+  useEffect(() => {
+    alvo.current = progresso
+    if (prefereMovimentoReduzido()) {
+      setT(progresso)
+      return undefined
+    }
+    const passo = () => {
+      let terminou = false
+      setT((atual) => {
+        const diff = alvo.current - atual
+        if (Math.abs(diff) < 0.002) {
+          terminou = true
+          return alvo.current
+        }
+        return atual + diff * 0.09
+      })
+      if (!terminou) quadro.current = requestAnimationFrame(passo)
+    }
+    cancelAnimationFrame(quadro.current)
+    quadro.current = requestAnimationFrame(passo)
+    return () => cancelAnimationFrame(quadro.current)
+  }, [progresso])
+
+  const { x, y, angulo } = pontoNaCurva(t)
+  const porcento = Math.round(progresso * 100)
+  const decolando = progresso >= 1
+
   return (
-    <svg className="lg-barcode" viewBox="0 0 96 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      {barras.map((b, i) => (
-        <rect
-          key={i}
-          x={i}
-          y="0"
-          width="0.72"
-          height="40"
-          style={{ transform: `scaleY(${b.altura})`, transformOrigin: 'center bottom', transformBox: 'fill-box' }}
-        />
-      ))}
-    </svg>
+    <div
+      className={`lg-route2${negado ? ' is-denied' : ''}${decolando ? ' is-takeoff' : ''}`}
+      aria-hidden="true"
+    >
+      <div className="lg-route2__ends">
+        <span>Origem</span>
+        <span>Destinos</span>
+      </div>
+
+      <svg className="lg-route2__svg" viewBox="0 0 260 72" preserveAspectRatio="xMidYMid meet" focusable="false">
+        <g className="lg-route2__cloud lg-route2__cloud--a">
+          <circle cx="40" cy="22" r="5" />
+          <circle cx="47" cy="19" r="6.5" />
+          <circle cx="55" cy="22" r="5" />
+        </g>
+        <g className="lg-route2__cloud lg-route2__cloud--b">
+          <circle cx="170" cy="40" r="4" />
+          <circle cx="176" cy="37" r="5.5" />
+          <circle cx="183" cy="40" r="4" />
+        </g>
+
+        <path className="lg-route2__base" d={CURVA} pathLength="1" />
+        <path className="lg-route2__trail" d={CURVA} pathLength="1" strokeDasharray={`${t} 2`} />
+
+        {[0.25, 0.5, 0.75].map((m) => {
+          const ponto = pontoNaCurva(m)
+          return (
+            <circle
+              key={m}
+              className={`lg-route2__wp${t >= m ? ' is-on' : ''}`}
+              cx={ponto.x}
+              cy={ponto.y}
+              r="2.6"
+            />
+          )
+        })}
+
+        <circle className="lg-route2__origin" cx={P0[0]} cy={P0[1]} r="4.2" />
+        <g className={`lg-route2__target${t >= 0.98 ? ' is-on' : ''}`}>
+          <circle cx={P2[0]} cy={P2[1]} r="4.2" />
+          <circle className="lg-route2__ping" cx={P2[0]} cy={P2[1]} r="4.2" />
+        </g>
+
+        <g transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${angulo.toFixed(1)})`}>
+          <g className="lg-route2__plane">
+            <path
+              transform="translate(-10 -10) scale(0.83)"
+              d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"
+            />
+          </g>
+        </g>
+      </svg>
+
+      <div className="lg-route2__foot">
+        <span className="lg-route2__status">
+          <i />
+          {statusDaRota(progresso, negado)}
+        </span>
+        <span className="lg-route2__pct">{String(porcento).padStart(3, '0')}%</span>
+      </div>
+    </div>
   )
 }
 
@@ -353,6 +450,15 @@ function Login() {
 
   const passageiro = form.email.split('@')[0].replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 18)
   const codigo = `C3T-${semente(form.email.trim().toLowerCase()).toString(36).toUpperCase().slice(0, 6).padEnd(6, '0')}`
+
+  const emailValido = /\S+@\S+\.\S+/.test(form.email.trim())
+  const progresso =
+    carimbo === 'ok' || enviando
+      ? 1
+      : Math.min(
+          0.85,
+          (form.email ? 0.1 : 0) + (emailValido ? 0.3 : 0) + (form.senha ? 0.25 + Math.min(form.senha.length, 10) * 0.02 : 0),
+        )
 
   const cadastroConcluido = location.state?.cadastroConcluido
   const senhaRedefinida = location.state?.senhaRedefinida
@@ -578,7 +684,7 @@ function Login() {
                       <b>{codigo}</b>
                     </div>
                   </div>
-                  <CodigoBarras texto={form.email.trim().toLowerCase()} />
+                  <RotaVoo progresso={progresso} negado={carimbo === 'negado'} />
 
                   <div className="lg-actions lg-in" style={{ '--i': 6 }}>
                     <button
