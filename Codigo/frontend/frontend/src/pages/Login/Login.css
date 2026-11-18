@@ -832,17 +832,224 @@
   font-variant-numeric: tabular-nums;
 }
 
-.lg-barcode {
-  display: block;
-  width: 100%;
-  height: 40px;
-  margin-bottom: 20px;
-  fill: var(--color-navy-900);
-  shape-rendering: crispEdges;
+/* rota de voo ao vivo (substitui o antigo código de barras) */
+.lg-route2 {
+  --rt-ink: var(--color-navy-900);
+  position: relative;
+  margin-bottom: 18px;
+  padding: 12px 14px 10px;
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 90% at 50% 120%, color-mix(in srgb, var(--color-blue-100) 70%, transparent), transparent 70%),
+    var(--color-white);
+  border: 1px solid var(--color-line-light);
+  overflow: hidden;
 }
 
-.lg-barcode rect {
-  transition: transform 0.45s var(--ease);
+.lg-route2__ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lg-route2__ends span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--rt-ink);
+}
+
+.lg-route2__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: -2px 0 0;
+  overflow: visible;
+}
+
+.lg-route2__base {
+  fill: none;
+  stroke: var(--color-line);
+  stroke-width: 1.4;
+  stroke-dasharray: 2.5 4.5;
+  stroke-linecap: round;
+}
+
+.lg-route2__trail {
+  fill: none;
+  stroke: var(--color-blue-600);
+  stroke-width: 2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--color-blue-600) 55%, transparent));
+  transition: stroke 0.4s var(--ease);
+}
+
+.lg-route2__wp {
+  fill: var(--color-white);
+  stroke: var(--color-line);
+  stroke-width: 1.2;
+  transition: fill 0.4s var(--ease), stroke 0.4s var(--ease), r 0.4s var(--ease);
+}
+
+.lg-route2__wp.is-on {
+  fill: var(--color-blue-600);
+  stroke: var(--color-blue-600);
+}
+
+.lg-route2__origin {
+  fill: var(--rt-ink);
+}
+
+.lg-route2__target circle {
+  fill: var(--color-white);
+  stroke: var(--rt-ink);
+  stroke-width: 1.6;
+  transition: fill 0.4s var(--ease), stroke 0.4s var(--ease);
+}
+
+.lg-route2__target .lg-route2__ping {
+  fill: none;
+  stroke: var(--color-blue-600);
+  stroke-width: 1.2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.lg-route2__target.is-on circle:first-child {
+  fill: var(--color-blue-600);
+  stroke: var(--color-blue-600);
+}
+
+.lg-route2__target.is-on .lg-route2__ping {
+  animation: lg-rt-ping 1.6s var(--ease) infinite;
+}
+
+@keyframes lg-rt-ping {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3.4);
+  }
+}
+
+.lg-route2__plane {
+  fill: var(--rt-ink);
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 3px 2px rgba(7, 22, 39, 0.25));
+  animation: lg-rt-bob 2.8s ease-in-out infinite;
+}
+
+@keyframes lg-rt-bob {
+  50% {
+    transform: translateY(-1.5px) scale(1.06);
+  }
+}
+
+.lg-route2__cloud {
+  fill: var(--color-blue-100);
+  opacity: 0.85;
+  animation: lg-rt-cloud 14s linear infinite;
+}
+
+.lg-route2__cloud--b {
+  animation-duration: 20s;
+  animation-direction: reverse;
+  opacity: 0.6;
+}
+
+@keyframes lg-rt-cloud {
+  from {
+    transform: translateX(-14px);
+  }
+  50% {
+    transform: translateX(22px);
+  }
+  to {
+    transform: translateX(-14px);
+  }
+}
+
+.lg-route2__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--color-line);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.lg-route2__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-slate);
+}
+
+.lg-route2__status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-blue-600);
+  animation: lg-rt-blink 1.6s ease-in-out infinite;
+}
+
+@keyframes lg-rt-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.lg-route2__pct {
+  color: var(--rt-ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+}
+
+/* recusado: rota em vermelho e avião tremendo */
+.lg-route2.is-denied .lg-route2__trail {
+  stroke: #b3261e;
+  filter: none;
+}
+
+.lg-route2.is-denied .lg-route2__status,
+.lg-route2.is-denied .lg-route2__pct {
+  color: #b3261e;
+}
+
+.lg-route2.is-denied .lg-route2__status i {
+  background: #b3261e;
+}
+
+.lg-route2.is-denied .lg-route2__plane {
+  animation: lg-rt-shake 0.4s linear 3;
+}
+
+@keyframes lg-rt-shake {
+  25% {
+    transform: translateX(-2px) rotate(-8deg);
+  }
+  75% {
+    transform: translateX(2px) rotate(8deg);
+  }
+}
+
+/* decolando: avião cresce e brilha */
+.lg-route2.is-takeoff .lg-route2__plane {
+  animation: none;
+  transform: scale(1.35);
+  fill: var(--color-blue-600);
+  transition: transform 0.6s var(--ease);
 }
 
 /* entrada escalonada dos elementos do cartão */
@@ -1262,7 +1469,11 @@
 @media (prefers-reduced-motion: reduce) {
   .lg-arc__plane,
   .lg-blob,
-  .lg-pass__bar {
+  .lg-pass__bar,
+  .lg-route2__plane,
+  .lg-route2__cloud,
+  .lg-route2__status i,
+  .lg-route2__ping {
     animation: none;
   }
 
