@@ -33,6 +33,8 @@ Este diretório mantém os artefatos produzidos ao longo do desenvolvimento do p
 	* **Diagrama de Casos de Uso Sprint 3.png**: Diagrama de casos de uso da Sprint 3 em preto e branco, com os casos de uso planejados, o chatbot (UC17) e os casos de uso anteriores que aparecem como contexto.
 * `/Diagrama-uml`
 	* **image.png**: Diagrama UML do sistema, representando as classes e os relacionamentos do domínio da aplicação.
+* `/E-book`
+	* **E-book C3T Viagens.pdf**: E-book do trabalho no modelo da disciplina, com a apresentação do problema, os stakeholders, a proposta e o projeto da solução, os artefatos principais e as conclusões.
 * `/Template-Interface`
 	* **Template Interface de Usuario.pdf**: Modelo/protótipo das interfaces de usuário, servindo de referência visual para o desenvolvimento das telas do sistema.
 	* **Interface de Usuario Sprint 4.pdf**: Documentação das telas da Sprint 4 no modelo do template, com capturas das telas de pacotes já implementadas e protótipos (wireframes) das telas ainda não implementadas (fornecedores, comissão, relatórios gerenciais e usuários/permissões).
