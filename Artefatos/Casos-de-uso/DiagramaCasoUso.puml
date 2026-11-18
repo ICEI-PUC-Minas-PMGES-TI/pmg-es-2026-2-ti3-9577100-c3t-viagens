@@ -1,0 +1,114 @@
+@startuml
+title Diagrama de Casos de Uso - C3T Viagens
+
+left to right direction
+
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 25
+skinparam ranksep 60
+skinparam usecase {
+    BackgroundColor #EAF2F8
+    BorderColor #2874A6
+    ArrowColor #34495E
+}
+skinparam actor {
+    BorderColor #34495E
+}
+
+' ATORES
+actor "Visitante" as Visitante
+actor "Cliente Final" as Cliente
+actor "Atendente" as Atendente
+actor "Administrador" as Administrador
+actor "API Consolidadora" as API
+actor "Agendador do Sistema" as Agendador
+
+' HERANÇA ENTRE ATORES
+Cliente --|> Visitante
+Administrador --|> Atendente
+
+rectangle "Sistema C3T Viagens" {
+
+    package "Cadastro e Atendimento" {
+        usecase "UC01 - Cadastrar Cliente" as UC01
+        usecase "UC02 - Consultar Histórico do Cliente" as UC02
+        usecase "UC04 - Realizar Triagem Inicial" as UC04
+        usecase "UC07 - Acessar Área do Cliente" as UC07
+        usecase "UC20 - Realizar Atendimento Inicial pelo Chatbot" as UC20
+    }
+
+    package "Viagens e Reservas" {
+        usecase "UC03 - Cadastrar Viagem/Reserva" as UC03
+        usecase "UC18 - Gerenciar Pacotes de Viagem" as UC18
+        usecase "UC19 - Solicitar Pacote de Viagem" as UC19
+        usecase "UC21 - Gerenciar Solicitações de Reserva" as UC21
+    }
+
+    package "Consultas e Documentos" {
+        usecase "UC05 - Consultar Cotação via API" as UC05
+        usecase "UC06 - Emitir Voucher" as UC06
+        usecase "UC11 - Enviar Lembrete de Check-in" as UC11
+        usecase "UC12 - Cadastrar Alerta de Preço" as UC12
+        usecase "UC15 - Consultar Conteúdo Informativo de Destinos" as UC15
+    }
+
+    package "Administração" {
+        usecase "UC08 - Gerenciar Painel Administrativo" as UC08
+        usecase "UC13 - Cadastrar Fornecedor / Consolidadora" as UC13
+        usecase "UC16 - Gerenciar Perfis e Permissões" as UC16
+    }
+
+    package "Financeiro e Relatórios" {
+        usecase "UC09 - Calcular Comissão" as UC09
+        usecase "UC10 - Emitir Relatórios de Faturamento" as UC10
+        usecase "UC14 - Gerar Relatórios Gerenciais e de Marketing" as UC14
+        usecase "UC17 - Gerenciar Pagamentos de Viagens" as UC17
+    }
+}
+
+' VISITANTE (Cliente herda estes)
+Visitante -- UC01
+Visitante -- UC04
+Visitante -- UC15
+Visitante -- UC20
+
+' CLIENTE FINAL (além do herdado)
+Cliente -- UC02
+Cliente -- UC07
+Cliente -- UC12
+Cliente -- UC19
+
+' ATENDENTE (Administrador herda estes)
+Atendente -- UC01
+Atendente -- UC02
+Atendente -- UC03
+Atendente -- UC05
+Atendente -- UC06
+Atendente -- UC09
+Atendente -- UC21
+
+' ADMINISTRADOR (além do herdado)
+Administrador -- UC08
+Administrador -- UC10
+Administrador -- UC13
+Administrador -- UC14
+Administrador -- UC15
+Administrador -- UC16
+Administrador -- UC17
+Administrador -- UC18
+
+' ATORES SECUNDÁRIOS
+UC05 -- API
+UC11 -- Agendador
+
+' RELACIONAMENTOS ENTRE CASOS DE USO
+UC03 ..> UC06 : <<include>>
+UC05 ..> UC03 : <<extend>>
+UC09 ..> UC03 : <<extend>>
+UC03 ..> UC21 : <<extend>>
+
+
+
+@enduml
