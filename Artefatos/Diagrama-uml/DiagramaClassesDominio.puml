@@ -1,170 +1,424 @@
+
 @startuml
 title Diagrama de Classes de Domínio — C3T Viagens
+
 hide methods
 hide circle
 skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam shadowing false
+
+' =====================================================
+' CLIENTES E ADMINISTRACAO
+' =====================================================
 
 class Cliente {
-  id
-  nome
-  email
-  senhaHash
-  telefone
-  documento
-  preferencias
-  dataCadastro
+  id : Long
+  nome : String
+  email : String
+  senhaHash : String
+  telefone : String
+  documento : String
+  preferencias : String
+  dataCadastro : LocalDateTime
 }
 
 class Administrador {
-  id
-  nome
-  email
-  senhaHash
-  tipo
-  dataCadastro
+  id : Long
+  nome : String
+  email : String
+  senhaHash : String
+  tipo : TipoAdmin
+  dataCadastro : LocalDateTime
+  ativo : Boolean
 }
+
+class TokenAcesso {
+  id : Long
+  tokenHash : String
+  adminId : Long
+  criadoEm : LocalDateTime
+  expiraEm : LocalDateTime
+  revogado : Boolean
+}
+
+' =====================================================
+' SOLICITACOES E PACOTES
+' =====================================================
 
 class SolicitacaoReserva {
-  id
-  clienteId
-  viagemId
-  destino
-  dataIda
-  dataVolta
-  numPassageiros
-  observacoes
-  status
-  criadaEm
-  pacoteId
-  pacoteNome
-  pacoteValorPessoa
-}
-
-class AlertaPreco {
-  id
-  clienteId
-  origem
-  destino
-  valorMeta
-  validade
-  status
-  criadoEm
+  id : Long
+  clienteId : Long
+  viagemId : Long
+  destino : String
+  dataIda : LocalDate
+  dataVolta : LocalDate
+  numPassageiros : Integer
+  observacoes : String
+  status : StatusSolicitacao
+  criadaEm : LocalDateTime
+  pacoteId : Long
+  pacoteNome : String
+  pacoteValorPessoa : BigDecimal
 }
 
 class PacoteViagem {
-  id
-  nome
-  destino
-  descricao
-  duracaoNoites
-  modalTransporte
-  companhia
-  fornecedorNome
-  valorPorPessoa
-  itensIncluidos
-  disponivelDe
-  disponivelAte
-  ativo
-  criadoEm
-  atualizadoEm
+  id : Long
+  nome : String
+  destino : String
+  descricao : String
+  duracaoNoites : Integer
+  modalTransporte : ModalTransporte
+  companhia : String
+  fornecedorNome : String
+  valorPorPessoa : BigDecimal
+  itensIncluidos : String
+  disponivelDe : LocalDate
+  disponivelAte : LocalDate
+  ativo : boolean
+  criadoEm : LocalDateTime
+  atualizadoEm : LocalDateTime
 }
 
+' =====================================================
+' ALERTAS DE PRECO
+' =====================================================
+
+class AlertaPreco {
+  id : Long
+  clienteId : Long
+  origem : String
+  destino : String
+  valorMeta : BigDecimal
+  validade : LocalDate
+  status : StatusAlertaPreco
+  criadoEm : LocalDateTime
+}
+
+' =====================================================
+' VIAGENS E DOCUMENTOS
+' =====================================================
+
 class Viagem {
-  id
-  clienteId
-  destino
-  dataIda
-  dataVolta
-  modalTransporte
-  companhia
-  fornecedorNome
-  valor
-  status
-  criadaEm
+  id : Long
+  clienteId : Long
+  destino : String
+  dataIda : LocalDate
+  dataVolta : LocalDate
+  modalTransporte : ModalTransporte
+  companhia : String
+  fornecedorId : Long
+  fornecedorNome : String
+  valor : BigDecimal
+  status : StatusViagem
+  criadaEm : LocalDateTime
 }
 
 class Voucher {
-  id
-  viagemId
-  clienteId
-  codigo
-  geradoEm
-  statusEnvio
-  tentativas
-  ultimoErro
-  enviadoEm
+  id : Long
+  viagemId : Long
+  clienteId : Long
+  codigo : String
+  geradoEm : LocalDateTime
+  statusEnvio : StatusEnvioVoucher
+  tentativas : int
+  ultimoErro : String
+  enviadoEm : LocalDateTime
 }
 
 class LembreteCheckin {
-  id
-  viagemId
-  status
-  tentativas
-  ultimaTentativaEm
-  enviadoEm
+  id : Long
+  viagemId : Long
+  status : StatusLembreteCheckin
+  tentativas : int
+  ultimaTentativaEm : LocalDateTime
+  enviadoEm : LocalDateTime
 }
+
+' =====================================================
+' FINANCEIRO E COMISSOES
+' =====================================================
 
 class Pagamento {
-  id
-  viagemId
-  clienteId
-  valorFinal
-  formaPagamento
-  dataVencimento
-  status
-  criadoEm
-  atualizadoEm
+  id : Long
+  viagemId : Long
+  clienteId : Long
+  valorFinal : BigDecimal
+  formaPagamento : FormaPagamento
+  dataVencimento : LocalDate
+  status : StatusPagamento
+  criadoEm : LocalDateTime
+  atualizadoEm : LocalDateTime
 }
 
+class Fornecedor {
+  id : Long
+  nome : String
+  cnpj : String
+  tipo : TipoFornecedor
+  percentualComissao : BigDecimal
+  emailSuporte : String
+  telefoneSuporte : String
+  modalidadesPagamento : Set<ModalidadePagamento>
+  ativo : boolean
+  criadoEm : LocalDateTime
+  atualizadoEm : LocalDateTime
+}
+
+class Comissao {
+  id : Long
+  viagemId : Long
+  fornecedorId : Long
+  baseCalculo : BigDecimal
+  percentualRegra : BigDecimal
+  percentualAplicado : BigDecimal
+  valor : BigDecimal
+  percentualAjuste : BigDecimal
+  justificativa : String
+  calculadaEm : LocalDateTime
+  atualizadaEm : LocalDateTime
+}
+
+class ComissaoHistorico {
+  id : Long
+  comissaoId : Long
+  registradoEm : LocalDateTime
+  tipo : TipoHistoricoComissao
+  baseCalculo : BigDecimal
+  percentualRegra : BigDecimal
+  percentualAjuste : BigDecimal
+  percentualAplicado : BigDecimal
+  valor : BigDecimal
+  justificativa : String
+  responsavel : String
+}
+
+' =====================================================
+' CONTEUDO E INFORMACOES DE DESTINOS
+' =====================================================
+
 class ConteudoDestino {
-  id
-  destino
-  destinoChave
-  requisitosDocumentais
-  vistos
-  dicas
-  atualizadoEm
-  fotoTipo
-  fotoAtualizadaEm
+  id : Long
+  destino : String
+  destinoChave : String
+  requisitosDocumentais : String
+  vistos : String
+  dicas : String
+  atualizadoEm : LocalDateTime
+  fotoTipo : String
+  fotoAtualizadaEm : LocalDateTime
 }
 
 class FotoDestino {
-  conteudoDestinoId
-  dados
+  conteudoDestinoId : Long
+  dados : byte[]
 }
 
-' Agregações: vínculos de referência; os registros têm ciclo de vida próprio.
-Cliente "0..1" o-- "0..*" SolicitacaoReserva : associado a
-Cliente "1" o-- "0..*" AlertaPreco : cadastra
-Cliente "1" o-- "0..*" Viagem : possui
-PacoteViagem "0..1" o-- "0..*" SolicitacaoReserva : origem do pedido
+' =====================================================
+' ENUMS
+' =====================================================
 
-' Composições: partes vinculadas ao ciclo de vida do todo.
+enum TipoAdmin {
+  ADMINISTRADOR
+  ATENDENTE
+}
+
+enum TipoFornecedor {
+  FORNECEDOR
+  CONSOLIDADORA
+}
+
+enum ModalTransporte {
+  AEREO
+  RODOVIARIO
+  MARITIMO
+  OUTRO
+}
+
+enum ModalidadePagamento {
+  PIX
+  CARTAO
+  BOLETO
+  TRANSFERENCIA
+}
+
+enum FormaPagamento {
+  PIX
+  CARTAO
+  BOLETO
+}
+
+enum StatusSolicitacao {
+  PENDENTE
+  EM_ANALISE
+  CONFIRMADA
+  CANCELADA
+}
+
+enum StatusAlertaPreco {
+  ATIVO
+  ATINGIDO
+  EXPIRADO
+  CANCELADO
+}
+
+enum StatusViagem {
+  CONFIRMADA
+  CANCELADA
+}
+
+enum StatusEnvioVoucher {
+  PENDENTE
+  ENVIADO
+  FALHA
+}
+
+enum StatusLembreteCheckin {
+  ENVIADO
+  FALHA
+  SEM_EMAIL
+}
+
+enum StatusPagamento {
+  PENDENTE
+  PAGO
+  CANCELADO
+}
+
+enum TipoHistoricoComissao {
+  CALCULO
+  RECALCULO
+  AJUSTE
+}
+
+' =====================================================
+' ENUMS DE APOIO DO BACKEND
+' =====================================================
+
+enum StatusComissao {
+  CALCULADA
+  PENDENTE
+}
+
+enum StatusConsultaCotacao {
+  OK
+  SEM_RESULTADOS
+  INDISPONIVEL
+}
+
+enum AcaoChatbot {
+  NENHUMA
+  ENCAMINHAR_ATENDENTE
+  SOLICITACAO_CRIADA
+}
+
+' =====================================================
+' RELACIONAMENTOS
+' =====================================================
+
+' Cliente e suas operacoes
+Cliente "1" -- "0..*" AlertaPreco : cadastra
+Cliente "1" -- "0..*" Viagem : possui
+Cliente "0..1" -- "0..*" SolicitacaoReserva : realiza
+
+' Administracao e autenticacao
+Administrador "1" -- "0..*" TokenAcesso : possui sessoes
+
+' Solicitacoes e pacotes
+PacoteViagem "0..1" .. "0..*" SolicitacaoReserva : referencia pacote
+
+' Viagem e documentos
 Viagem "1" *-- "0..1" Voucher : emite
-ConteudoDestino "1" *-- "0..1" FotoDestino : capa
-
-' Associações com registros relacionados à viagem.
 Viagem "1" -- "0..1" LembreteCheckin : gera
-Viagem "1" -- "0..1" Pagamento : possui lançamento
+Viagem "1" -- "0..1" Pagamento : possui
+
+' Fornecedores e viagens
+Fornecedor "0..1" -- "0..*" Viagem : atende
+
+' Financeiro e comissoes
+Viagem "1" -- "0..1" Comissao : gera
+Fornecedor "1" -- "0..*" Comissao : recebe
+Comissao "1" *-- "0..*" ComissaoHistorico : registra
+
+' Conteudo dos destinos
+ConteudoDestino "1" *-- "0..1" FotoDestino : armazena
+
+' =====================================================
+' OBSERVACOES IMPORTANTES
+' =====================================================
 
 note right of SolicitacaoReserva
-  A solicitação pode ser pública,
-  sem cliente associado.
-  viagemId e pacoteId são referências
-  opcionais; pacoteId não é FK.
+  clienteId pode ser nulo,
+  permitindo solicitacoes publicas.
+
+  viagemId e pacoteId sao referencias
+  opcionais armazenadas por ID.
+
+  pacoteNome e pacoteValorPessoa
+  preservam os dados do pacote no
+  momento da solicitacao.
 end note
 
 note right of PacoteViagem
-  Ao solicitar um pacote, seus dados
-  principais são copiados para a
-  solicitação. O pacote pode ser editado
-  ou excluído depois.
+  Pacotes podem ser desativados
+  sem serem excluidos.
+
+  A solicitacao nao depende do
+  ciclo de vida do pacote original.
 end note
 
-note bottom of Viagem
-  O backend armazena os vínculos por IDs,
-  sem relacionamentos JPA entre essas entidades.
-  As multiplicidades refletem as restrições
-  e nulabilidade dos campos.
+note right of Viagem
+  clienteId e fornecedorId sao
+  armazenados como IDs.
+
+  fornecedorId pode ser nulo.
+  fornecedorNome preserva o nome
+  utilizado no cadastro.
+
+  Status antigo nulo e interpretado
+  pelo backend como CONFIRMADA.
 end note
+
+note right of Fornecedor
+  modalidadesPagamento representa
+  uma colecao de valores enum,
+  armazenada em tabela propria.
+
+  O fornecedor pode ser desativado.
+end note
+
+note right of Comissao
+  Existe no maximo uma comissao
+  por viagem (viagemId unico).
+
+  Os percentuais permitem registrar
+  ajustes sobre a regra original.
+end note
+
+note bottom of ComissaoHistorico
+  Registra calculos, recalculos
+  e ajustes da comissao.
+
+  O responsavel e armazenado
+  como texto.
+end note
+
+note bottom of TokenAcesso
+  O token e armazenado como hash.
+  Possui data de expiracao e
+  controle de revogacao.
+end note
+
+note bottom of FotoDestino
+  A imagem e armazenada em bytes
+  (byte[]), vinculada ao conteudo
+  do destino.
+end note
+
+note bottom of StatusComissao
+  Enum existente no backend,
+  mas nao declarado como atributo
+  da entidade Comissao.
+end note
+
 @enduml
