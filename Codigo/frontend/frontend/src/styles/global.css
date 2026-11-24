@@ -1,5 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,340;9..144,440;9..144,560&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..640;1,9..144,300..560&family=Inter:wght@400;500;600;700&display=swap');
 @import './tokens.css';
+@import "acessibilidade.css";
 
 *,
 *::before,
@@ -70,14 +71,16 @@ ol {
   list-style: none;
 }
 
+/* Reset base dos botões: sem isso, todo <button> que não define fundo/cor
+   próprios aparece com o cinza padrão do navegador (ilegível nos temas claro
+   e escuro). Seletor de elemento = especificidade mínima: qualquer classe do
+   projeto (.btn, .btn--primary, ...) continua sobrescrevendo estes valores. */
 button {
   font-family: inherit;
   cursor: pointer;
-}
-
-:focus-visible {
-  outline: 2px solid var(--color-blue-600);
-  outline-offset: 3px;
+  color: inherit;
+  background-color: transparent;
+  border: 0;
 }
 
 .container {
@@ -116,7 +119,9 @@ button {
   color: inherit;
 }
 .btn--outline:hover {
-  background: rgba(255, 255, 255, 0.12);
+  /* Tinta derivada da própria cor do texto: aparece tanto sobre fundo escuro
+     (texto claro) quanto sobre fundo claro (texto escuro), em qualquer tema. */
+  background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
 .btn--light {

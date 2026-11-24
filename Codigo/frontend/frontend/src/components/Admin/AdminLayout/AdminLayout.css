@@ -1,12 +1,5 @@
 .admin {
   --admin-bg: #f2f5f8;
-  --admin-sidebar-w: 248px;
-  --admin-sidebar-w-collapsed: 88px;
-  /* Larguras usadas pelo componente Sidebar (components/ui/Sidebar) ao animar
-     entre o estado recolhido (só ícones) e expandido (hover). */
-  --ui-sidebar-w-open: var(--admin-sidebar-w);
-  --ui-sidebar-w-closed: var(--admin-sidebar-w-collapsed);
-
   /* Paleta dos gráficos: tons da marca + acentos de apoio, escolhidos para
      contraste suficiente entre si sobre fundo branco. */
   --chart-1: var(--color-blue-600);
@@ -17,10 +10,30 @@
   --chart-positive: #1c7a3e;
   --chart-negative: #b3261e;
 
+  /* Linguagem visual dos cards do painel (cantos, bordas e sombras). */
+  --admin-radius: 16px;
+  --admin-hairline: color-mix(in srgb, var(--color-line) 75%, transparent);
+  --admin-shadow: 0 1px 2px rgba(11, 37, 69, 0.05), 0 12px 28px -16px rgba(11, 37, 69, 0.2);
+  --admin-shadow-hover: 0 1px 2px rgba(11, 37, 69, 0.06), 0 22px 40px -18px rgba(11, 37, 69, 0.32);
+
   display: flex;
   min-height: 100svh;
   background: var(--admin-bg);
   font-family: var(--font-sans);
+}
+
+:root[data-theme='dark'] .admin {
+  --admin-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 28px -16px rgba(0, 0, 0, 0.7);
+  --admin-shadow-hover: 0 1px 2px rgba(0, 0, 0, 0.5), 0 22px 40px -18px rgba(0, 0, 0, 0.85);
+  --chart-3: #3fb893;
+  --chart-4: #e8a444;
+  --chart-5: #9a82cf;
+}
+
+:root[data-contrast='high'] .admin {
+  --admin-hairline: var(--color-line);
+  --admin-shadow: none;
+  --admin-shadow-hover: none;
 }
 
 .admin h1,
@@ -29,327 +42,26 @@
   font-family: var(--font-sans);
 }
 
-/* ---------- Sidebar ---------- */
-/* A largura, exibição (desktop/mobile) e a transição de expandir/recolher
-   vêm de .ui-sidebar-desktop / .ui-sidebar-mobile-* (Sidebar.css). Aqui só
-   fica o tema visual: cores, espaçamento, tipografia. */
+/* ---------- Animações compartilhadas ---------- */
 
-.admin__sidebar {
-  padding: 28px 20px;
-  background: var(--color-navy-950);
-  color: var(--color-white);
-  position: sticky;
-  top: 0;
-  height: 100svh;
+@keyframes admin-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-.admin__brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--font-serif);
-  font-size: 20px;
-  color: var(--color-white);
-  white-space: nowrap;
-  transition: gap 0.3s var(--ease), padding 0.3s var(--ease);
-}
-
-.admin__brand span,
-.admin__brand-suffix {
-  color: var(--color-blue-600);
-}
-
-/* O texto da marca (C3T + sufixo) fica dentro de um SidebarFade; o "C3T" mantém
-   a cor branca e só o sufixo "Viagens" usa o azul da marca. */
-.admin__brand .admin__brand-name {
-  color: var(--color-white);
-}
-
-.admin__brand-suffix {
-  display: inline;
-}
-
-.admin__brand-tag {
-  display: block;
-  font-size: 11.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.5);
-  margin-top: 4px;
-  margin-bottom: 36px;
-}
-
-.admin__nav {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1;
-  min-height: 0;
-  padding: 6px;
-  margin: -6px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.4) transparent;
-}
-
-.admin__brand,
-.admin__brand-tag,
-.admin__account,
-.admin__logout,
-.admin__nav > * {
-  flex-shrink: 0;
-}
-
-.admin__sidebar.is-collapsed .admin__nav {
-  scrollbar-width: none;
-}
-
-.admin__sidebar.is-collapsed .admin__nav::-webkit-scrollbar {
-  display: none;
-}
-
-.admin__nav-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 11px 12px;
-  border-radius: var(--radius-sm);
-  font-size: 14px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.68);
-  transition: background-color 0.2s var(--ease), color 0.2s var(--ease), gap 0.3s var(--ease),
-    padding 0.3s var(--ease);
-}
-
-.admin__nav-item.is-active {
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--color-white);
-}
-
-.admin__nav-item:not(.is-disabled):hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--color-white);
-}
-
-.admin__nav-item.is-disabled {
-  cursor: default;
-}
-
-.admin__nav-soon {
-  margin-left: auto;
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 3px 7px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.admin__nav-item--group {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  font-family: inherit;
-  text-align: left;
-}
-
-.admin__nav-item--group.is-active {
-  background: transparent;
-}
-
-.admin__nav-chevron {
-  display: inline-flex;
-  margin-left: auto;
-  transition: transform 0.2s var(--ease);
-}
-
-.admin__nav-chevron.is-open {
-  transform: rotate(180deg);
-}
-
-/* ---------- Submenu de seção ---------- */
-
-.admin__subnav {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 2px;
-}
-
-.admin__subnav-item {
-  padding: 8px 12px;
-  font-size: 13.5px;
-}
-
-.admin__subnav-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.admin__subnav-item .ui-sidebar-link__icon {
-  width: 18px;
-}
-
-.admin__account {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  transition: gap 0.3s var(--ease), padding 0.3s var(--ease);
-  padding-top: 20px;
-  margin-top: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.admin__account-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--color-blue-600);
-  color: var(--color-white);
-  font-weight: 600;
-  font-size: 14px;
-}
-
-.admin__account div {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.admin__account strong {
-  font-size: 13.5px;
-  color: var(--color-white);
-}
-
-.admin__account span {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.admin__logout {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  margin-top: 14px;
-  padding: 9px 10px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.7);
-  font: inherit;
-  font-size: 13.5px;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, gap 0.3s var(--ease), padding 0.3s var(--ease);
-}
-
-.admin__logout:hover,
-.admin__logout:focus-visible {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--color-white);
-}
-
-.admin__logout svg {
-  flex-shrink: 0;
-}
-
-/* ---------- Sidebar desktop recolhida (só ícones) ---------- */
-/* Com a sidebar recolhida o conteúdo útil tem só (largura - 2 * padding) px.
-   Os rótulos somem via SidebarFade (max-width: 0), mas o `gap` e o padding
-   dos itens continuavam ocupando espaço e a marca "C3T Viagens" estourava a
-   largura, ficando cortada (overflow: hidden). Aqui removemos esses espaços
-   residuais e centralizamos os ícones na coluna estreita. */
-
-.admin__sidebar.is-collapsed .admin__brand {
-  gap: 0;
-  padding-left: 6px; /* centraliza a logo (~37px) nos 48px úteis */
-}
-
-.admin__sidebar.is-collapsed .admin__nav-item {
-  gap: 0;
-  padding-left: 15px; /* centraliza o ícone de 18px nos 48px úteis */
-  padding-right: 15px;
-}
-
-.admin__sidebar.is-collapsed .admin__nav-soon {
-  margin-left: 0;
-  padding-left: 0;
-  padding-right: 0;
-}
-
-.admin__sidebar.is-collapsed .admin__account {
-  gap: 0;
-  padding-left: 6px; /* centraliza o avatar de 36px nos 48px úteis */
-}
-
-.admin__sidebar.is-collapsed .admin__logout {
-  gap: 0;
-  padding-left: 15px;
-  padding-right: 15px;
-}
-
-/* ---------- Sidebar mobile (barra + drawer) ---------- */
-/* Estrutura (fixa/overlay/transform) em .ui-sidebar-mobile-* (Sidebar.css);
-   aqui só o tema, reaproveitando as mesmas cores da sidebar desktop. */
-
-.admin__sidebar-mobile-bar {
-  padding: 14px 20px;
-  background: var(--color-navy-950);
-  /* Sem cor explícita o botão de menu (color: inherit) herdava o texto escuro
-     do body e ficava invisível sobre o fundo azul-marinho. */
-  color: var(--color-white);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.admin__sidebar-mobile-bar .ui-sidebar-mobile-toggle {
-  width: 44px;
-  height: 44px;
-  -webkit-appearance: none;
-  appearance: none;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: var(--radius-md);
-}
-
-/* Ícone do menu sempre branco (o traço do SVG usa currentColor, mas forçamos
-   aqui para que nenhum estilo do navegador/hover/focus o deixe azul). */
-.admin__sidebar-mobile-bar .ui-sidebar-mobile-toggle svg,
-.admin__sidebar-mobile-bar .ui-sidebar-mobile-toggle svg path {
-  color: #fff;
-  stroke: #fff;
-}
-
-.admin__sidebar-mobile-bar .ui-sidebar-mobile-toggle:hover,
-.admin__sidebar-mobile-bar .ui-sidebar-mobile-toggle:focus-visible {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-.admin__sidebar-mobile-bar .ui-sidebar-mobile-toggle:focus-visible {
-  outline-color: var(--color-white);
-}
-
-.admin__sidebar-mobile-bar .admin__brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 18px;
-}
-
-.admin__sidebar-mobile-panel {
-  padding: 28px 20px;
-  background: var(--color-navy-950);
-  color: var(--color-white);
-  box-shadow: var(--shadow-card);
+@keyframes admin-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
 }
 
 /* ---------- Body / topbar ---------- */
@@ -362,36 +74,79 @@
 }
 
 .admin__topbar {
+  position: relative;
+  isolation: isolate;
+  /* visible + z-index: o painel de resultados da busca precisa vazar para fora
+     da topbar e ficar acima do conteúdo (a sidebar usa z-index 50). */
+  overflow: visible;
+  z-index: 20;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 20px;
   flex-wrap: wrap;
-  padding: 32px clamp(20px, 3vw, 44px) 24px;
-  background: var(--color-white);
-  border-bottom: 1px solid var(--color-line);
+  padding: 30px clamp(20px, 3vw, 44px) 26px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--admin-hairline);
+}
+
+/* Lavagem de cor da marca no fundo do cabeçalho. */
+.admin__topbar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(520px 220px at 100% 0%, color-mix(in srgb, var(--chart-1) 14%, transparent), transparent 70%),
+    radial-gradient(380px 180px at 0% 120%, color-mix(in srgb, var(--chart-3) 10%, transparent), transparent 70%);
 }
 
 .admin__eyebrow {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 5px 12px 5px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--color-blue-600);
-  margin-bottom: 8px;
+  color: var(--text-accent);
+  background: color-mix(in srgb, var(--chart-1) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--chart-1) 20%, transparent);
+  border-radius: 999px;
+}
+
+.admin__eyebrow::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--chart-3);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--chart-3) 25%, transparent);
 }
 
 .admin__topbar h1 {
-  font-size: 26px;
-  font-weight: 650;
-  color: var(--color-navy-900);
+  font-size: 30px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--text-strong);
 }
 
 .admin__topbar p {
-  margin-top: 6px;
-  font-size: 14px;
+  margin-top: 8px;
+  font-size: 14.5px;
   max-width: 56ch;
+  color: var(--color-slate);
+}
+
+/* Linha própria no topo da topbar, alinhada à direita, com a busca de funcionalidades. */
+.admin__topbar-search {
+  flex: 0 0 100%;
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: -4px;
 }
 
 .admin__topbar-actions {
@@ -402,10 +157,13 @@
 
 .admin__content {
   flex: 1;
-  padding: 28px clamp(20px, 3vw, 44px) 56px;
+  padding: 28px clamp(20px, 3vw, 44px) 64px;
   display: flex;
   flex-direction: column;
-  gap: 36px;
+  gap: 28px;
+  width: 100%;
+  max-width: 1560px;
+  margin-inline: auto;
 }
 
 @media (max-width: 980px) {
@@ -417,7 +175,22 @@
     padding-top: 24px;
   }
 
+  .admin__topbar h1 {
+    font-size: 26px;
+  }
+
+  .admin__topbar-search {
+    justify-content: stretch;
+  }
+
   .admin__topbar-actions {
     flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

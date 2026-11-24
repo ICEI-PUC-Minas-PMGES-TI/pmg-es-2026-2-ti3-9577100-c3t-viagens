@@ -120,11 +120,17 @@
   width: 100%;
   padding: 9px 10px;
   text-align: left;
+  /* Fundo e cor explícitos: sem eles o botão herda o cinza padrão do navegador. */
+  background: transparent;
+  color: var(--color-ink);
+  border: 0;
+  cursor: pointer;
   border-radius: calc(var(--radius-sm) - 2px);
   transition: background-color 0.15s var(--ease);
 }
 
-.reserva-nova__combobox-lista li button:hover {
+.reserva-nova__combobox-lista li button:hover,
+.reserva-nova__combobox-lista li button:focus-visible {
   background: var(--color-blue-100);
 }
 
@@ -183,7 +189,7 @@
   color: var(--color-white);
 }
 
-/* Modal de resultado do cadastro (sucesso / erro) */
+/* Modal de erro do cadastro (o de sucesso usa o SuccessModal animado) */
 
 .reserva-nova__resultado {
   display: flex;
@@ -199,11 +205,6 @@
   height: 40px;
   flex-shrink: 0;
   border-radius: 50%;
-}
-
-.reserva-nova__resultado--sucesso .reserva-nova__resultado-icone {
-  color: var(--chart-positive);
-  background: #e1f3e7;
 }
 
 .reserva-nova__resultado--erro .reserva-nova__resultado-icone {

@@ -1,0 +1,87 @@
+/*
+ * Ajustes de acessibilidade que não cabem em tokens:
+ *  - foco visível reforçado
+ *  - exceções do modo escuro
+ *  - regras extras do modo de alto contraste
+ *
+ * Este arquivo NÃO passa pelo plugin postcss-acessibilidade (usa valores
+ * literais de propósito).
+ */
+
+/* ---------- Foco visível (todos os temas) ---------- */
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* ---------- Tema escuro: exceções ---------- */
+
+/* Botão claro fica claro também no escuro (ele fica sobre fotos/áreas escuras). */
+:root[data-theme='dark'] .btn--light,
+:root[data-theme='dark'] .home .btn--light {
+  background: #ffffff;
+  color: #0b2545;
+}
+:root[data-theme='dark'] .btn--light:hover {
+  background: #e7eef4;
+}
+
+/* Iniciais do avatar do perfil: o fundo é um gradiente claro fixo, então o
+   texto precisa continuar azul-marinho (a versão pequena tem fundo azul e
+   texto branco, por isso fica de fora). */
+:root[data-theme='dark'] .perfil-avatar:not(.perfil-avatar--sm) .perfil-avatar__iniciais {
+  color: #0b2545;
+}
+
+/* Leve redução de brilho das fotos para não ofuscar. */
+:root[data-theme='dark'] img:not(.brand-logo) {
+  filter: brightness(0.9);
+}
+
+/* ---------- Alto contraste ---------- */
+:root[data-contrast='high'] {
+  --hc-borda: 2px solid currentColor;
+}
+
+/* Links sempre sublinhados no conteúdo (cor não é o único indicador). */
+:root[data-contrast='high'] main a:not(.btn),
+:root[data-contrast='high'] p a,
+:root[data-contrast='high'] li a:not([class]) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Campos de formulário com borda forte e visível. */
+:root[data-contrast='high'] input:not([type='checkbox']):not([type='radio']),
+:root[data-contrast='high'] select,
+:root[data-contrast='high'] textarea {
+  border: 2px solid var(--color-ink) !important;
+}
+
+/* Botões e controles com contorno. */
+:root[data-contrast='high'] .btn,
+:root[data-contrast='high'] button {
+  border-color: var(--color-ink);
+}
+
+/* Foco ainda mais evidente (halo duplo). */
+:root[data-contrast='high'] :focus-visible {
+  outline-width: 4px;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+/* Sem sombras de texto nem transparências que reduzem leitura. */
+:root[data-contrast='high'] * {
+  text-shadow: none !important;
+}
+
+/* Fotos de fundo: sem escurecimento por filtro (mantém texto legível). */
+:root[data-contrast='high'][data-theme='dark'] img:not(.brand-logo) {
+  filter: none;
+}
+
+/* Placeholders legíveis (a cor padrão do navegador costuma ter pouco contraste). */
+:root[data-contrast='high'] ::placeholder {
+  color: var(--color-slate);
+  opacity: 1;
+}

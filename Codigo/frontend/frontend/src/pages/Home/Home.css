@@ -1,0 +1,202 @@
+/* =====================================================================
+   HOME — utilitários compartilhados pelas seções
+   Paleta e tokens vêm de styles/tokens.css (nada de cor nova aqui).
+   Obs.: font-size sempre em px e separado de `font:`, para o plugin de
+   acessibilidade conseguir escalar ("aumentar fonte").
+   ===================================================================== */
+
+.home {
+  --header-h: 84px;
+  --on-dark: #ffffff;
+  --on-dark-muted: rgba(255, 255, 255, 0.74);
+  --on-dark-faint: rgba(255, 255, 255, 0.52);
+  --on-dark-accent: color-mix(in srgb, var(--color-blue-600) 55%, white 45%);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+
+  background: var(--color-paper);
+  overflow-x: clip;
+}
+
+.home section[id] {
+  scroll-margin-top: 72px;
+}
+
+/* Pular para o conteúdo (visível só com foco do teclado) ---------------- */
+.home-skip {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 100;
+  padding: 12px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  color: var(--color-navy-900);
+  font-size: 14px;
+  font-weight: 600;
+  transform: translateY(-160%);
+  transition: transform 0.25s var(--ease);
+}
+
+.home-skip:focus-visible {
+  transform: translateY(0);
+}
+
+/* Eyebrow: rótulo com filete, usado no início de cada seção -------------- */
+.home-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-blue-600);
+}
+
+.home-eyebrow::before {
+  content: '';
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+}
+
+.home-eyebrow--dark {
+  color: var(--on-dark-accent);
+}
+
+/* Itálico de destaque dentro dos títulos (Fraunces itálico) --------------- */
+.home em.home-em,
+.home h1 em,
+.home h2 em {
+  font-style: italic;
+  font-weight: 340;
+  font-variation-settings: 'opsz' 144;
+}
+
+/* Link com seta: o filete cresce e a seta avança no hover --------------- */
+.home-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-navy-900);
+}
+
+.home-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.35;
+  transform-origin: left;
+  transition: opacity 0.3s var(--ease);
+}
+
+.home-link::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.45s var(--ease);
+  z-index: 1;
+}
+
+.home-link:hover::before,
+.home-link:focus-visible::before {
+  transform: scaleX(1);
+}
+
+.home-link svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.35s var(--ease);
+}
+
+.home-link:hover svg,
+.home-link:focus-visible svg {
+  transform: translateX(5px);
+}
+
+.home-link--light {
+  color: var(--on-dark);
+}
+
+/* Botão com seta (reaproveita .btn do global.css) --------------------------- */
+.home .btn svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.35s var(--ease);
+}
+
+.home .btn:hover svg,
+.home .btn:focus-visible svg {
+  transform: translateX(4px);
+}
+
+.home .btn--lg {
+  padding: 18px 34px;
+  font-size: 16px;
+  border-radius: 999px;
+}
+
+/* Revelação ao entrar na tela ---------------------------------------------- */
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  transition:
+    opacity 0.9s var(--ease-out) var(--delay, 0ms),
+    transform 0.9s var(--ease-out) var(--delay, 0ms);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (max-width: 900px) {
+  .home {
+    --header-h: 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Texto só para leitores de tela */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

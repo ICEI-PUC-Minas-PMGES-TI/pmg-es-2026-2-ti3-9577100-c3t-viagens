@@ -1,7 +1,20 @@
-import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { logoutAdmin } from '../../../services/auth'
 import { encerrarSessaoAdmin, getAdminNome, getAdminTipo } from '../../../services/sessao'
-import { Sidebar, SidebarBody, SidebarLink, SidebarFade } from '../../ui/Sidebar/Sidebar'
+import {
+  Sidebar,
+  SidebarBody,
+  SidebarBrand,
+  SidebarToggleButton,
+  SidebarNav,
+  SidebarSection,
+  SidebarLink,
+  SidebarGroup,
+  SidebarFooter,
+  SidebarAccount,
+  SidebarLogout,
+} from '../../ui/Sidebar/Sidebar'
+import BuscaFuncionalidades from '../../ui/BuscaFuncionalidades/BuscaFuncionalidades'
 import logoC3T from '../../../assets/logo-c3t.png'
 import './AdminLayout.css'
 
@@ -125,6 +138,21 @@ function IconSettings() {
   )
 }
 
+function IconShield() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path
+        d="M12 3.5l7 2.6v5.6c0 4.2-2.8 7.2-7 8.8-4.2-1.6-7-4.6-7-8.8V6.1l7-2.6z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="M9 12l2.2 2.2L15.5 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 function IconTicket() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -165,104 +193,115 @@ function IconPackage() {
   )
 }
 
-function IconLogout() {
+function IconTrend() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path d="M10 4.5H5.5A1.5 1.5 0 0 0 4 6v12a1.5 1.5 0 0 0 1.5 1.5H10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M20 12H10M16.5 8.5 20 12l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3.5 17 9.5 11l4 4 7-7.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M15 7.5h5.5V13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }
 
-function IconChevron() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-      <path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-/** Itens com `children` viram um grupo com submenu; os demais são links diretos. */
-const NAV_ITEMS = [
-  { key: 'dashboard', label: 'Dashboard', to: '/admin', icon: <IconGrid /> },
-  { key: 'clientes', label: 'Clientes', to: '/admin/clientes', icon: <IconUsers /> },
+/**
+ * Navegação em seções (agrupadas pela tarefa do usuário, não numa lista única de 16 itens).
+ * Itens com `children` viram um grupo com submenu; `perfis` restringe o item a certos perfis;
+ * sem `to` o item aparece desabilitado ("em breve"). Seções que ficam sem nenhum item visível
+ * para o perfil logado somem por inteiro.
+ */
+const NAV_SECTIONS = [
   {
-    key: 'viagens',
-    label: 'Viagens',
-    icon: <IconSuitcase />,
-    children: [
-      { key: 'cadastrar-viagem', label: 'Cadastrar viagem', to: '/admin/reservas/nova' },
-      { key: 'ver-viagens', label: 'Ver viagens', to: '/admin/reservas/viagens' },
+    key: 'geral',
+    items: [{ key: 'dashboard', label: 'Dashboard', to: '/admin', icon: <IconGrid /> }],
+  },
+  {
+    key: 'atendimento',
+    label: 'Atendimento',
+    items: [
+      { key: 'solicitacoes', label: 'Solicitações', to: '/admin/reservas/solicitacoes', icon: <IconInbox /> },
+      {
+        key: 'viagens',
+        label: 'Viagens',
+        icon: <IconSuitcase />,
+        children: [
+          { key: 'cadastrar-viagem', label: 'Cadastrar viagem', to: '/admin/reservas/nova' },
+          { key: 'ver-viagens', label: 'Ver viagens', to: '/admin/reservas/viagens' },
+        ],
+      },
+      { key: 'cotacao', label: 'Cotação', to: '/admin/reservas/cotacao', icon: <IconSearch /> },
+      { key: 'vouchers', label: 'Vouchers', to: '/admin/reservas/vouchers', icon: <IconTicket /> },
+      { key: 'lembretes', label: 'Lembretes', to: '/admin/lembretes-checkin', icon: <IconBell /> },
     ],
   },
-  { key: 'solicitacoes', label: 'Solicitações', to: '/admin/reservas/solicitacoes', icon: <IconInbox /> },
-  { key: 'vouchers', label: 'Vouchers', to: '/admin/reservas/vouchers', icon: <IconTicket /> },
-  { key: 'cotacao', label: 'Cotação', to: '/admin/reservas/cotacao', icon: <IconSearch /> },
-  { key: 'pacotes', label: 'Pacotes', to: '/admin/pacotes', icon: <IconPackage /> },
-  { key: 'destinos', label: 'Destinos', to: '/admin/destinos', icon: <IconGlobe /> },
-  { key: 'financeiro', label: 'Financeiro', to: '/admin/financeiro', icon: <IconWallet /> },
-  { key: 'receitas', label: 'Receitas', to: '/admin/receitas', icon: <IconChart /> },
-  { key: 'lembretes', label: 'Lembretes', to: '/admin/lembretes-checkin', icon: <IconBell /> },
-  { key: 'fornecedores', label: 'Fornecedores', icon: <IconBuilding /> },
-  { key: 'configuracoes', label: 'Configurações', icon: <IconSettings /> },
+  {
+    key: 'cadastros',
+    label: 'Cadastros',
+    items: [
+      { key: 'clientes', label: 'Clientes', to: '/admin/clientes', icon: <IconUsers /> },
+      { key: 'pacotes', label: 'Pacotes', to: '/admin/pacotes', icon: <IconPackage /> },
+      { key: 'destinos', label: 'Destinos', to: '/admin/destinos', icon: <IconGlobe /> },
+      { key: 'fornecedores', label: 'Fornecedores', to: '/admin/fornecedores', icon: <IconBuilding /> },
+    ],
+  },
+  {
+    key: 'gestao',
+    label: 'Gestão',
+    items: [
+      { key: 'financeiro', label: 'Financeiro', to: '/admin/financeiro', icon: <IconWallet />, perfis: ['ADMINISTRADOR'] },
+      { key: 'receitas', label: 'Receitas', to: '/admin/receitas', icon: <IconTrend />, perfis: ['ADMINISTRADOR'] },
+      { key: 'relatorios', label: 'Relatórios', to: '/admin/relatorios', icon: <IconChart />, perfis: ['ADMINISTRADOR'] },
+    ],
+  },
+  {
+    key: 'sistema',
+    label: 'Sistema',
+    items: [
+      { key: 'usuarios', label: 'Usuários', to: '/admin/usuarios', icon: <IconShield />, perfis: ['ADMINISTRADOR'] },
+      { key: 'configuracoes', label: 'Configurações', icon: <IconSettings /> },
+    ],
+  },
 ]
 
 /**
- * Item de seção com submenu. Abre/fecha ao clicar e já nasce aberto quando a
- * página atual é uma das filhas. Com a sidebar recolhida (só ícones) o submenu
- * some junto com os rótulos, e reaparece ao expandir.
+ * Uma rota está "ativa" na própria página ou em páginas internas dela
+ * (ex.: /admin/reservas/viagens/12/comissao mantém "Ver viagens" marcado).
+ * O dashboard (/admin) só vale em correspondência exata, senão acenderia sempre.
  */
-function AdminNavGroup({ item, pathname }) {
-  const ativo = item.children.some((child) => child.to === pathname)
-  const [aberto, setAberto] = useState(ativo)
+function estaAtivo(to, pathname) {
+  return pathname === to || (to !== '/admin' && pathname.startsWith(`${to}/`))
+}
+
+function AdminNavItem({ item, pathname }) {
+  if (item.children) {
+    const ativo = item.children.some((child) => estaAtivo(child.to, pathname))
+    return (
+      <SidebarGroup icon={item.icon} label={item.label} active={ativo}>
+        {item.children.map((child) => (
+          <SidebarLink key={child.key} to={child.to} sub active={estaAtivo(child.to, pathname)}>
+            {child.label}
+          </SidebarLink>
+        ))}
+      </SidebarGroup>
+    )
+  }
+
+  if (!item.to) {
+    return (
+      <SidebarLink icon={item.icon} disabled badge="em breve">
+        {item.label}
+      </SidebarLink>
+    )
+  }
 
   return (
-    <div className="admin__nav-group">
-      <button
-        type="button"
-        className={`admin__nav-item admin__nav-item--group${ativo ? ' is-active' : ''}`}
-        aria-expanded={aberto}
-        onClick={() => setAberto((valor) => !valor)}
-      >
-        <span className="ui-sidebar-link__icon" aria-hidden="true">
-          {item.icon}
-        </span>
-        <SidebarFade className="ui-sidebar-link__label" values={{ maxWidth: [170, 0] }}>
-          {item.label}
-        </SidebarFade>
-        <SidebarFade className={`admin__nav-chevron${aberto ? ' is-open' : ''}`} values={{ maxWidth: [16, 0] }}>
-          <IconChevron />
-        </SidebarFade>
-      </button>
-
-      {aberto && (
-        <SidebarFade as="div" className="admin__subnav" values={{ maxHeight: [120, 0] }}>
-          {item.children.map((child) => (
-            <SidebarLink
-              key={child.key}
-              to={child.to}
-              icon={<span className="admin__subnav-dot" />}
-              className={`admin__nav-item admin__subnav-item${pathname === child.to ? ' is-active' : ''}`}
-            >
-              {child.label}
-            </SidebarLink>
-          ))}
-        </SidebarFade>
-      )}
-    </div>
+    <SidebarLink to={item.to} icon={item.icon} active={estaAtivo(item.to, pathname)}>
+      {item.label}
+    </SidebarLink>
   )
 }
 
-/** Marca "C3T Viagens": só a logo fica quando a sidebar está recolhida. */
+/** Marca "C3T Viagens" com a legenda do painel. */
 function AdminBrand() {
-  return (
-    <Link to="/" className="admin__brand">
-      <img src={logoC3T} alt="" className="brand-logo" />
-      <SidebarFade as="span" className="admin__brand-name" values={{ maxWidth: [160, 0] }}>
-        C3T <span className="admin__brand-suffix">Viagens</span>
-      </SidebarFade>
-    </Link>
-  )
+  return <SidebarBrand logo={logoC3T} name="C3T" suffix="Viagens" tag="Painel administrativo" />
 }
 
 /** Conteúdo da sidebar, compartilhado entre a versão desktop e a versão mobile (drawer). */
@@ -272,57 +311,41 @@ function AdminSidebarContent() {
 
   const nome = getAdminNome() || 'Administrador'
   const primeiroNome = nome.trim().split(' ')[0]
-  const papel = getAdminTipo() === 'ATENDENTE' ? 'Atendente' : 'Administrador'
+  const perfil = getAdminTipo()
+  const papel = perfil === 'ATENDENTE' ? 'Atendente' : 'Administrador'
+
+  const secoes = NAV_SECTIONS.map((secao) => ({
+    ...secao,
+    items: secao.items.filter((item) => !item.perfis || item.perfis.includes(perfil)),
+  })).filter((secao) => secao.items.length > 0)
 
   const sair = () => {
+    logoutAdmin().catch(() => {})
     encerrarSessaoAdmin()
     navigate('/login', { replace: true })
   }
 
   return (
     <>
-      <AdminBrand />
-      <SidebarFade as="span" className="admin__brand-tag" values={{ maxHeight: [24, 0], marginBottom: [36, 0] }}>
-        Painel administrativo
-      </SidebarFade>
-
-      <nav className="admin__nav" aria-label="Navegação do painel">
-        {NAV_ITEMS.map((item) =>
-          item.children ? (
-            <AdminNavGroup key={item.key} item={item} pathname={location.pathname} />
-          ) : item.to ? (
-            <SidebarLink
-              key={item.key}
-              to={item.to}
-              icon={item.icon}
-              className={`admin__nav-item${location.pathname === item.to ? ' is-active' : ''}`}
-            >
-              {item.label}
-            </SidebarLink>
-          ) : (
-            <SidebarLink key={item.key} icon={item.icon} disabled badge="em breve" className="admin__nav-item is-disabled">
-              {item.label}
-            </SidebarLink>
-          ),
-        )}
-      </nav>
-
-      <div className="admin__account">
-        <span className="admin__account-avatar" aria-hidden="true">
-          {primeiroNome.charAt(0).toUpperCase()}
-        </span>
-        <SidebarFade as="div" values={{ maxWidth: [160, 0] }}>
-          <strong>{primeiroNome}</strong>
-          <span>{papel}</span>
-        </SidebarFade>
+      <div className="ui-sidebar-head">
+        <AdminBrand />
+        <SidebarToggleButton />
       </div>
 
-      <button type="button" className="admin__logout" onClick={sair}>
-        <IconLogout />
-        <SidebarFade as="span" values={{ maxWidth: [96, 0] }}>
-          Sair
-        </SidebarFade>
-      </button>
+      <SidebarNav aria-label="Navegação do painel">
+        {secoes.map((secao) => (
+          <SidebarSection key={secao.key} label={secao.label}>
+            {secao.items.map((item) => (
+              <AdminNavItem key={item.key} item={item} pathname={location.pathname} />
+            ))}
+          </SidebarSection>
+        ))}
+      </SidebarNav>
+
+      <SidebarFooter>
+        <SidebarAccount inicial={primeiroNome.charAt(0).toUpperCase()} nome={primeiroNome} papel={papel} />
+        <SidebarLogout onClick={sair} />
+      </SidebarFooter>
     </>
   )
 }
@@ -337,26 +360,25 @@ function AdminSidebarContent() {
  * desabilitados, com a marca "em breve".
  *
  * A sidebar (componente reutilizável em `components/ui/Sidebar`) recolhe para
- * só ícones e expande ao passar o mouse no desktop; no mobile vira uma barra
- * com botão de menu que abre um drawer com overlay.
+ * só ícones e expande ao passar o mouse no desktop (flutuando sobre o conteúdo,
+ * ou fixa, se o usuário preferir); no mobile vira uma barra com botão de menu
+ * que abre um drawer com overlay.
  *
  * O acesso às rotas do painel é controlado por `RotaAdminProtegida`; aqui a
  * sidebar mostra o nome/perfil do usuário logado e o botão "Sair".
+ *
+ * A barra superior traz a busca de funcionalidades (`BuscaFuncionalidades`), que
+ * só sugere telas liberadas para o perfil logado (administrador ou atendente).
  */
 function AdminLayout({ eyebrow, title, subtitle, actions, children }) {
+  // Perfil mínimo por padrão: se o tipo vier vazio, não mostra atalhos exclusivos do administrador.
+  const perfilBusca = getAdminTipo() === 'ADMINISTRADOR' ? 'ADMINISTRADOR' : 'ATENDENTE'
+
   return (
     <div className="admin">
       <Sidebar>
         <SidebarBody
-          desktopClassName="admin__sidebar"
-          mobileBarClassName="admin__sidebar-mobile-bar"
-          mobilePanelClassName="admin__sidebar-mobile-panel"
-          mobileBrand={
-            <Link to="/" className="admin__brand">
-              <img src={logoC3T} alt="" className="brand-logo" />
-              C3T <span>Viagens</span>
-            </Link>
-          }
+          mobileBrand={<SidebarBrand logo={logoC3T} name="C3T" suffix="Viagens" />}
         >
           <AdminSidebarContent />
         </SidebarBody>
@@ -364,6 +386,10 @@ function AdminLayout({ eyebrow, title, subtitle, actions, children }) {
 
       <div className="admin__body">
         <header className="admin__topbar">
+          <div className="admin__topbar-search">
+            <BuscaFuncionalidades perfil={perfilBusca} placeholder="Buscar funcionalidade do painel…" />
+          </div>
+
           <div>
             <span className="admin__eyebrow">{eyebrow}</span>
             <h1>{title}</h1>

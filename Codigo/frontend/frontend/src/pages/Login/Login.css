@@ -1,411 +1,1492 @@
-.auth-page {
+/* =====================================================================
+   LOGIN — painel de destinos animado + cartão de acesso
+   Prefixo lg- (classes exclusivas da tela). Cores só dos tokens do projeto.
+   ===================================================================== */
+
+.lg-page {
+  --on-dark-accent: color-mix(in srgb, var(--color-blue-600) 55%, white 45%);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
   min-height: 100svh;
   background: var(--color-white);
 }
 
-.auth-page__grid {
+.lg-grid {
   display: grid;
-  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
   min-height: 100svh;
 }
 
-/* ---------- Brand panel ---------- */
+/* ---------------------------------------------------------------------
+   Painel de destinos
+   --------------------------------------------------------------------- */
 
-.auth-page__panel {
+.lg-panel {
+  --mx: 0;
+  --my: 0;
   position: relative;
+  isolation: isolate;
   overflow: hidden;
-  background: var(--color-navy-950);
-  min-height: 480px;
-}
-
-.auth-page__navbar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  padding: 24px 32px;
-}
-
-.auth-page__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14.5px;
-  color: rgba(255, 255, 255, 0.86);
-  border-bottom: 1px solid transparent;
-  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
-}
-
-.auth-page__back:hover {
+  min-height: 560px;
   color: var(--color-white);
-  border-bottom-color: rgba(255, 255, 255, 0.55);
-}
-
-/* ---------- Destinations carousel ---------- */
-
-.destinos {
-  position: absolute;
-  inset: 0;
-}
-
-.destinos__viewport {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
   background: var(--color-navy-950);
 }
 
-.destinos__slide {
+.lg-panel__slides {
+  position: absolute;
+  inset: 0;
+}
+
+.lg-slide {
   position: absolute;
   inset: 0;
   margin: 0;
   opacity: 0;
-  transition: opacity 1s ease;
+  transition: opacity 1.4s var(--ease);
 }
 
-.destinos__slide.is-active {
+.lg-slide.is-active {
   opacity: 1;
   z-index: 1;
 }
 
-.destinos__slide img {
-  width: 100%;
-  height: 100%;
+/* Ken Burns + paralaxe do mouse */
+.lg-slide img {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  max-width: none;
   object-fit: cover;
-  transform: scale(1.09);
-  transition: transform 7s ease-out;
+  transform: translate3d(calc(var(--mx) * -18px), calc(var(--my) * -14px), 0) scale(1.12);
+  transition: transform 9s linear;
 }
 
-.destinos__slide.is-active img {
-  transform: scale(1);
+.lg-slide.is-active img {
+  transform: translate3d(calc(var(--mx) * -18px), calc(var(--my) * -14px), 0) scale(1);
 }
 
-.destinos__overlay {
+.lg-panel__veil {
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: linear-gradient(200deg, rgba(4, 9, 22, 0.12) 30%, rgba(4, 9, 22, 0.82) 100%);
+  background:
+    linear-gradient(0deg, rgba(7, 22, 39, 0.94) 0%, rgba(7, 22, 39, 0.5) 34%, transparent 62%),
+    linear-gradient(180deg, rgba(7, 22, 39, 0.6) 0%, transparent 28%);
   pointer-events: none;
 }
 
-.destinos__info {
+/* ruído leve: dá textura de impressão à foto */
+.lg-panel__grain {
   position: absolute;
-  left: 40px;
-  right: 96px;
-  bottom: 56px;
-  z-index: 3;
-  animation: destinos-surface 0.6s var(--ease);
+  inset: 0;
+  z-index: 2;
+  opacity: 0.035;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.9) 0.6px, transparent 0.7px);
+  background-size: 3px 3px;
+  pointer-events: none;
 }
 
-@keyframes destinos-surface {
-  from {
+/* Arco de voo decorativo */
+.lg-arc {
+  position: absolute;
+  z-index: 3;
+  top: 84px;
+  right: 40px;
+  width: 320px;
+  height: 300px;
+  color: rgba(255, 255, 255, 0.4);
+  pointer-events: none;
+}
+
+.lg-arc svg {
+  position: absolute;
+  inset: 0;
+}
+
+.lg-arc__plane {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  color: var(--on-dark-accent);
+  offset-path: path('M6 280 C 70 40, 230 10, 314 120');
+  offset-rotate: auto 90deg;
+  animation: lg-arc-fly 7s var(--ease-inout) infinite;
+}
+
+.lg-arc__plane svg {
+  position: static;
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+@keyframes lg-arc-fly {
+  0% {
+    offset-distance: 0%;
     opacity: 0;
-    transform: translateY(10px);
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+/* Topo: marca + voltar */
+.lg-panel__top {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 26px clamp(24px, 4vw, 48px);
+  animation: lg-fade 1s var(--ease) 0.1s both;
+}
+
+.lg-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  color: var(--color-white);
+  white-space: nowrap;
+}
+
+.lg-brand .brand-logo {
+  height: 40px;
+  width: auto;
+  transition: transform 0.6s var(--ease);
+}
+
+.lg-brand:hover .brand-logo {
+  transform: rotate(-8deg) scale(1.06);
+}
+
+.lg-brand i {
+  font-weight: 340;
+  color: rgba(255, 255, 255, 0.66);
+}
+
+.lg-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 18px 9px 14px;
+  border: 1px solid var(--color-line-light);
+  border-radius: 999px;
+  background: rgba(7, 22, 39, 0.4);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.9);
+  white-space: nowrap;
+  transition: background-color 0.3s var(--ease), border-color 0.3s var(--ease);
+}
+
+.lg-back:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.lg-back__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--on-dark-accent);
+  transition: transform 0.5s var(--ease);
+}
+
+.lg-back:hover .lg-back__dot {
+  transform: translateX(-4px) scale(1.3);
+}
+
+/* Base: destino + rota */
+.lg-panel__bottom {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 clamp(24px, 4vw, 56px) clamp(28px, 4.5vh, 48px);
+}
+
+.lg-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--on-dark-accent);
+  animation: lg-fade 1s var(--ease) 0.5s both;
+}
+
+.lg-eyebrow::before {
+  content: '';
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+}
+
+.lg-eyebrow--light {
+  color: var(--color-blue-600);
+  animation: none;
+}
+
+/* Quadro de partidas: letras que giram até assentar */
+.lg-flap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.34em 0.8em;
+  margin-bottom: 14px;
+  font-family: var(--font-sans);
+  font-size: clamp(22px, 2.7vw, 42px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-white);
+}
+
+.lg-flap__word {
+  display: inline-flex;
+  gap: 0.09em;
+  white-space: nowrap;
+}
+
+.lg-flap__tile {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 0.92em;
+  height: 1.36em;
+  border-radius: 0.14em;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0 50%, rgba(255, 255, 255, 0.1) 50% 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 10px 18px -10px rgba(0, 0, 0, 0.6);
+  transform-origin: center;
+  animation: lg-flip 0.16s ease-out;
+}
+
+/* dobradiça no meio da pastilha */
+.lg-flap__tile::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(7, 22, 39, 0.7);
+}
+
+@keyframes lg-flip {
+  from {
+    transform: perspective(240px) rotateX(-80deg);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.lg-live {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--on-dark-accent);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--on-dark-accent) 60%, transparent);
+  animation: lg-ping 2.4s ease-out infinite;
+}
+
+.lg-eyebrow:has(.lg-live)::before {
+  display: none;
+}
+
+@keyframes lg-ping {
+  70%,
+  100% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+
+.lg-dest__place {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.82);
+  animation: lg-fade 1s var(--ease) 0.25s both;
+}
+
+/* Rota (indicador de slides) */
+.lg-controls {
+  margin-top: clamp(22px, 3.4vh, 36px);
+}
+
+.lg-route {
+  position: relative;
+  height: 28px;
+  margin-inline: 6px;
+}
+
+.lg-route__track,
+.lg-route__done,
+.lg-route__run {
+  position: absolute;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+}
+
+.lg-route__track {
+  left: 0;
+  right: 0;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.4) 0 5px, transparent 5px 11px);
+}
+
+.lg-route__done {
+  left: 0;
+  background: var(--on-dark-accent);
+  transition: width 0.9s var(--ease);
+}
+
+/* trecho em andamento: cresce durante a duração do slide; ao terminar, avança */
+.lg-route__run {
+  width: 0;
+  background: var(--on-dark-accent);
+  animation: lg-run var(--dur, 6000ms) linear forwards;
+}
+
+.lg-route__run.is-last {
+  background: transparent;
+  animation-name: lg-wait;
+}
+
+.lg-route__run.is-paused {
+  animation-play-state: paused;
+}
+
+.lg-route__plane {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: flex;
+  width: 22px;
+  height: 22px;
+  margin: -11px -11px 0 0;
+  color: var(--color-white);
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5));
+}
+
+.lg-route__plane svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+  transform: rotate(90deg);
+}
+
+@keyframes lg-run {
+  from {
+    width: 0;
+  }
+  to {
+    width: var(--seg, 25%);
+  }
+}
+
+@keyframes lg-wait {
+  from {
+    opacity: 1;
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
-.destinos__nome {
-  font-size: 36px;
-  line-height: 1.18;
-  color: var(--color-white);
+.lg-route__stops {
+  position: absolute;
+  inset: 0;
 }
 
-.destinos__seta {
+.lg-route__stops li {
   position: absolute;
   top: 50%;
-  z-index: 4;
-  transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  color: var(--color-white);
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(6px);
-  cursor: pointer;
-  transition: background 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.2s var(--ease);
 }
 
-.destinos__seta svg {
-  width: 20px;
-  height: 20px;
-}
-
-.destinos__seta:hover {
-  background: rgba(255, 255, 255, 0.24);
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-.destinos__seta:active {
-  transform: translateY(-50%) scale(0.92);
-}
-
-.destinos__seta--voltar {
-  left: 24px;
-}
-
-.destinos__seta--avancar {
-  right: 24px;
-}
-
-.destinos__indicadores {
-  position: absolute;
-  left: 40px;
-  right: 96px;
-  bottom: 32px;
-  z-index: 3;
-  display: flex;
-  gap: 6px;
-}
-
-.destinos__indicador {
-  flex: 1;
-  height: 3px;
-  max-width: 48px;
+.lg-stop {
+  position: relative;
+  display: block;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
   padding: 0;
-  border: none;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.28);
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  background: var(--color-navy-950);
   cursor: pointer;
-  transition: background 0.3s var(--ease);
+  transition: transform 0.4s var(--ease), background-color 0.4s var(--ease), border-color 0.4s var(--ease);
 }
 
-.destinos__indicador.is-active {
-  background: var(--color-white);
+/* área de clique maior que o ponto (alvo de toque confortável) */
+.lg-stop::after {
+  content: '';
+  position: absolute;
+  inset: -14px;
 }
 
-/* ---------- Form side ---------- */
+.lg-stop:hover {
+  transform: scale(1.35);
+  border-color: var(--color-white);
+}
 
-.auth-page__form-side {
+.lg-stop.is-past,
+.lg-stop.is-active {
+  background: var(--on-dark-accent);
+  border-color: var(--on-dark-accent);
+}
+
+.lg-stop.is-active {
+  transform: scale(1.3);
+}
+
+.lg-controls__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.lg-count {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-white);
+}
+
+.lg-count i {
+  font-style: normal;
+  opacity: 0.45;
+  margin-inline: 4px;
+}
+
+.lg-controls__btns {
+  display: flex;
+  gap: 8px;
+}
+
+.lg-controls__btns button {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 48px 32px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--color-line-light);
+  background: rgba(7, 22, 39, 0.4);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--color-white);
+  transition: background-color 0.3s var(--ease), border-color 0.3s var(--ease), transform 0.3s var(--ease);
+}
+
+.lg-controls__btns button:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.55);
+  transform: translateY(-2px);
+}
+
+/* ---------------------------------------------------------------------
+   Lado do formulário
+   --------------------------------------------------------------------- */
+
+.lg-side {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px clamp(20px, 4vw, 56px);
   background: var(--color-blue-100);
+  overflow: hidden;
 }
 
-.auth__card {
+/* manchas de luz à deriva */
+.lg-blob {
+  position: absolute;
+  z-index: -1;
+  width: 520px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-blue-600) 30%, transparent), transparent);
+  filter: blur(8px);
+  pointer-events: none;
+}
+
+.lg-blob--a {
+  top: -160px;
+  right: -140px;
+  animation: lg-drift-a 18s ease-in-out infinite alternate;
+}
+
+.lg-blob--b {
+  bottom: -220px;
+  left: -160px;
+  width: 620px;
+  opacity: 0.7;
+  animation: lg-drift-b 22s ease-in-out infinite alternate;
+}
+
+@keyframes lg-drift-a {
+  to {
+    transform: translate3d(-90px, 120px, 0) scale(1.15);
+  }
+}
+
+@keyframes lg-drift-b {
+  to {
+    transform: translate3d(130px, -90px, 0) scale(0.9);
+  }
+}
+
+/* Inclinação 3D do cartão seguindo o mouse */
+.lg-tilt {
+  position: relative;
   width: 100%;
-  max-width: 420px;
-  padding: 44px 40px;
+  max-width: 440px;
+  perspective: 1400px;
+}
+
+.lg-pass {
+  position: relative;
+  width: 100%;
+  filter: drop-shadow(0 30px 34px rgba(7, 22, 39, 0.26));
+  transform: rotateX(calc(var(--ty, 0) * -5deg)) rotateY(calc(var(--tx, 0) * 6deg));
+  transition: transform 0.5s var(--ease);
+  animation: lg-card-in 1s var(--ease) both;
+}
+
+/* o cartão = corpo + canhoto; entalhes laterais na "picote" */
+.lg-pass__main,
+.lg-pass__stub {
+  position: relative;
   background: var(--color-white);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }
 
-.auth__card h1 {
-  font-size: 27px;
-  margin-bottom: 10px;
+.lg-pass__main {
+  padding: 30px 40px 30px;
+  border-radius: 20px 20px 0 0;
+  -webkit-mask:
+    radial-gradient(circle 15px at 0 100%, transparent 97%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 15px at 100% 100%, transparent 97%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle 15px at 0 100%, transparent 97%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 15px at 100% 100%, transparent 97%, #000) right / 51% 100% no-repeat;
 }
 
-.auth__lead {
-  font-size: 14.5px;
+.lg-pass__stub {
+  padding: 24px 40px 28px;
+  border-radius: 0 0 20px 20px;
+  transform-origin: 12% 0;
+  -webkit-mask:
+    radial-gradient(circle 15px at 0 0, transparent 97%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 15px at 100% 0, transparent 97%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle 15px at 0 0, transparent 97%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 15px at 100% 0, transparent 97%, #000) right / 51% 100% no-repeat;
+  transition: transform 1s var(--ease-inout), opacity 0.8s var(--ease) 0.2s;
+}
+
+/* linha tracejada do picote */
+.lg-pass__stub::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 22px;
+  right: 22px;
+  border-top: 2px dashed var(--color-line);
+}
+
+/* canhoto destacado: gira e cai */
+.lg-pass__stub.is-torn {
+  transform: translate(26px, 170px) rotate(9deg);
+  opacity: 0;
+}
+
+/* filete superior em movimento */
+.lg-pass__bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(90deg, var(--color-navy-900), var(--color-blue-600), var(--color-navy-900));
+  background-size: 200% 100%;
+  animation: lg-bar 6s linear infinite;
+}
+
+@keyframes lg-bar {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes lg-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(34px) rotateX(10deg) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: rotateX(calc(var(--ty, 0) * -5deg)) rotateY(calc(var(--tx, 0) * 6deg));
+  }
+}
+
+/* erro: o cartão "balança" */
+.lg-pass.is-shaking {
+  animation: lg-shake 0.55s var(--ease-inout);
+}
+
+@keyframes lg-shake {
+  15% {
+    transform: translateX(-9px);
+  }
+  30% {
+    transform: translateX(8px);
+  }
+  45% {
+    transform: translateX(-6px);
+  }
+  60% {
+    transform: translateX(5px);
+  }
+  80% {
+    transform: translateX(-2px);
+  }
+}
+
+/* faixa superior do cartão */
+.lg-strip {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-slate);
+}
+
+/* carimbo (acesso negado / embarque liberado) */
+.lg-stamp {
+  position: absolute;
+  z-index: 3;
+  top: 76px;
+  right: 18px;
+  padding: 6px 12px;
+  border: 3px solid currentColor;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--color-white) 88%, transparent);
+  transform: rotate(-9deg);
+  animation: lg-stamp 0.5s var(--ease) both;
+  pointer-events: none;
+}
+
+.lg-stamp--negado {
+  color: #b3261e;
+}
+
+.lg-stamp--ok {
+  color: var(--color-blue-600);
+}
+
+@keyframes lg-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-9deg) scale(2.4);
+  }
+  60% {
+    opacity: 1;
+    transform: rotate(-9deg) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-9deg) scale(1);
+  }
+}
+
+/* avião que cruza a tela no login bem-sucedido */
+.lg-flyby {
+  position: absolute;
+  z-index: 6;
+  top: 22%;
+  left: 0;
+  width: 100%;
+  height: 40px;
+  pointer-events: none;
+  color: var(--color-blue-600);
+}
+
+.lg-flyby::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 0;
+  border-top: 2px dashed color-mix(in srgb, var(--color-blue-600) 55%, transparent);
+  animation: lg-trail 1.3s var(--ease-inout) 0.25s forwards;
+}
+
+.lg-flyby svg {
+  position: absolute;
+  top: 3px;
+  left: -50px;
+  fill: currentColor;
+  transform: rotate(90deg);
+  animation: lg-flyby 1.3s var(--ease-inout) 0.25s forwards;
+}
+
+@keyframes lg-flyby {
+  to {
+    left: calc(100% + 20px);
+  }
+}
+
+@keyframes lg-trail {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.lg-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* canhoto: dados do passageiro + código de barras */
+.lg-stub__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.lg-stub__meta div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lg-stub__meta div:last-child {
+  text-align: right;
+}
+
+.lg-stub__meta span {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-slate);
+}
+
+.lg-stub__meta b {
+  font-size: 14px;
+  letter-spacing: 0.06em;
   color: var(--color-navy-900);
-  margin-bottom: 30px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
 }
 
-.auth__notice {
+/* rota de voo ao vivo (substitui o antigo código de barras) */
+.lg-route2 {
+  --rt-ink: var(--color-navy-900);
+  position: relative;
+  margin-bottom: 18px;
+  padding: 12px 14px 10px;
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 90% at 50% 120%, color-mix(in srgb, var(--color-blue-100) 70%, transparent), transparent 70%),
+    var(--color-white);
+  border: 1px solid var(--color-line-light);
+  overflow: hidden;
+}
+
+.lg-route2__ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lg-route2__ends span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--rt-ink);
+}
+
+.lg-route2__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: -2px 0 0;
+  overflow: visible;
+}
+
+.lg-route2__base {
+  fill: none;
+  stroke: var(--color-line);
+  stroke-width: 1.4;
+  stroke-dasharray: 2.5 4.5;
+  stroke-linecap: round;
+}
+
+.lg-route2__trail {
+  fill: none;
+  stroke: var(--color-blue-600);
+  stroke-width: 2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--color-blue-600) 55%, transparent));
+  transition: stroke 0.4s var(--ease);
+}
+
+.lg-route2__wp {
+  fill: var(--color-white);
+  stroke: var(--color-line);
+  stroke-width: 1.2;
+  transition: fill 0.4s var(--ease), stroke 0.4s var(--ease), r 0.4s var(--ease);
+}
+
+.lg-route2__wp.is-on {
+  fill: var(--color-blue-600);
+  stroke: var(--color-blue-600);
+}
+
+.lg-route2__origin {
+  fill: var(--rt-ink);
+}
+
+.lg-route2__target circle {
+  fill: var(--color-white);
+  stroke: var(--rt-ink);
+  stroke-width: 1.6;
+  transition: fill 0.4s var(--ease), stroke 0.4s var(--ease);
+}
+
+.lg-route2__target .lg-route2__ping {
+  fill: none;
+  stroke: var(--color-blue-600);
+  stroke-width: 1.2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.lg-route2__target.is-on circle:first-child {
+  fill: var(--color-blue-600);
+  stroke: var(--color-blue-600);
+}
+
+.lg-route2__target.is-on .lg-route2__ping {
+  animation: lg-rt-ping 1.6s var(--ease) infinite;
+}
+
+@keyframes lg-rt-ping {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3.4);
+  }
+}
+
+.lg-route2__plane {
+  fill: var(--rt-ink);
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 3px 2px rgba(7, 22, 39, 0.25));
+  animation: lg-rt-bob 2.8s ease-in-out infinite;
+}
+
+@keyframes lg-rt-bob {
+  50% {
+    transform: translateY(-1.5px) scale(1.06);
+  }
+}
+
+.lg-route2__cloud {
+  fill: var(--color-blue-100);
+  opacity: 0.85;
+  animation: lg-rt-cloud 14s linear infinite;
+}
+
+.lg-route2__cloud--b {
+  animation-duration: 20s;
+  animation-direction: reverse;
+  opacity: 0.6;
+}
+
+@keyframes lg-rt-cloud {
+  from {
+    transform: translateX(-14px);
+  }
+  50% {
+    transform: translateX(22px);
+  }
+  to {
+    transform: translateX(-14px);
+  }
+}
+
+.lg-route2__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--color-line);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.lg-route2__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-slate);
+}
+
+.lg-route2__status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-blue-600);
+  animation: lg-rt-blink 1.6s ease-in-out infinite;
+}
+
+@keyframes lg-rt-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.lg-route2__pct {
+  color: var(--rt-ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+}
+
+/* recusado: rota em vermelho e avião tremendo */
+.lg-route2.is-denied .lg-route2__trail {
+  stroke: #b3261e;
+  filter: none;
+}
+
+.lg-route2.is-denied .lg-route2__status,
+.lg-route2.is-denied .lg-route2__pct {
+  color: #b3261e;
+}
+
+.lg-route2.is-denied .lg-route2__status i {
+  background: #b3261e;
+}
+
+.lg-route2.is-denied .lg-route2__plane {
+  animation: lg-rt-shake 0.4s linear 3;
+}
+
+@keyframes lg-rt-shake {
+  25% {
+    transform: translateX(-2px) rotate(-8deg);
+  }
+  75% {
+    transform: translateX(2px) rotate(8deg);
+  }
+}
+
+/* decolando: avião cresce e brilha */
+.lg-route2.is-takeoff .lg-route2__plane {
+  animation: none;
+  transform: scale(1.35);
+  fill: var(--color-blue-600);
+  transition: transform 0.6s var(--ease);
+}
+
+/* entrada escalonada dos elementos do cartão */
+.lg-in {
+  animation: lg-up 0.9s var(--ease) both;
+  animation-delay: calc(0.25s + var(--i, 0) * 0.07s);
+}
+
+@keyframes lg-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.lg-pass h1 {
+  margin-bottom: 10px;
+  font-size: clamp(30px, 3.2vw, 40px);
+  font-weight: 340;
+  letter-spacing: -0.02em;
+  font-variation-settings: 'opsz' 144;
+}
+
+.lg-pass h1 em {
+  font-style: italic;
+  color: var(--color-blue-600);
+}
+
+.lg-pass .lg-eyebrow {
+  margin-bottom: 16px;
+}
+
+.lg-lead {
+  margin-bottom: 30px;
+  font-size: 15px;
+  color: var(--color-slate);
+}
+
+.lg-notice {
   padding: 12px 16px;
   margin-bottom: 24px;
   font-size: 14px;
   color: var(--color-navy-900);
   background: var(--color-blue-100);
   border: 1px solid var(--color-line);
+  border-left: 3px solid var(--color-blue-600);
   border-radius: var(--radius-sm);
+  animation: lg-up 0.7s var(--ease) 0.3s both;
 }
 
-.auth__form {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.auth__field {
+.lg-field {
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
 }
 
-.auth__field label {
+.lg-field label {
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--color-navy-900);
+  transition: color 0.25s var(--ease);
 }
 
-.auth__input-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.auth__input-wrap svg {
-  position: absolute;
-  left: 14px;
-  width: 17px;
-  height: 17px;
-  color: var(--color-navy-900);
-  opacity: 0.4;
-  pointer-events: none;
-  transition: opacity 0.2s var(--ease), color 0.2s var(--ease);
-}
-
-.auth__field input {
-  width: 100%;
-  padding: 12px 14px 12px 40px;
-  font-family: inherit;
-  font-size: 15px;
-  color: var(--color-ink);
-  background: var(--color-white);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
-}
-
-.auth__field input:hover {
-  border-color: var(--color-blue-600);
-}
-
-.auth__field input:focus {
-  outline: none;
-  border-color: var(--color-blue-600);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
-}
-
-.auth__field input:focus + svg,
-.auth__input-wrap:focus-within svg {
-  opacity: 0.9;
+.lg-field:focus-within label {
   color: var(--color-blue-600);
 }
 
-.auth__field input[aria-invalid='true'] {
-  border-color: #b3261e;
-}
-
-.auth__error {
-  font-size: 13px;
-  color: #b3261e;
-}
-
-.auth__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-  padding-top: 6px;
-}
-
-.auth__actions .btn {
-  width: 100%;
-  justify-content: center;
-}
-
-.auth__actions .btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.auth__error--form {
-  max-width: 42ch;
-}
-
-.auth__switch {
-  margin-top: 26px;
-  font-size: 14px;
-  text-align: center;
-  color: var(--color-navy-900);
-}
-
-.auth__switch a {
-  color: var(--color-blue-700);
-  font-weight: 600;
-  border-bottom: 1px solid currentColor;
-}
-
-@media (max-width: 960px) {
-  .auth-page__grid {
-    grid-template-columns: 1fr;
-  }
-
-  .auth-page__panel {
-    height: 46vh;
-    min-height: 320px;
-  }
-
-  .auth-page__navbar {
-    padding: 18px 24px;
-  }
-
-  .destinos__info {
-    left: 24px;
-    right: 76px;
-    bottom: 40px;
-  }
-
-  .destinos__nome {
-    font-size: 27px;
-  }
-
-  .destinos__indicadores {
-    left: 24px;
-    right: 76px;
-    bottom: 22px;
-  }
-
-  .destinos__seta {
-    width: 38px;
-    height: 38px;
-  }
-
-  .destinos__seta--voltar {
-    left: 16px;
-  }
-
-  .destinos__seta--avancar {
-    right: 16px;
-  }
-
-  .auth-page__form-side {
-    padding: 40px 20px 56px;
-  }
-}
-
-@media (max-width: 480px) {
-  .auth__card {
-    padding: 32px 24px;
-  }
-}
-
-/* ---------- Link "Esqueci minha senha" ---------- */
-
-.auth__label-row {
+.lg-label-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
 }
 
-.auth__forgot {
+.lg-forgot {
+  position: relative;
   font-size: 13px;
   font-weight: 600;
   color: var(--color-blue-700);
-  border-bottom: 1px solid transparent;
-  transition: border-color 0.2s var(--ease), color 0.2s var(--ease);
 }
 
-.auth__forgot:hover {
+.lg-forgot::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s var(--ease);
+}
+
+.lg-forgot:hover::after,
+.lg-forgot:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Campo */
+.lg-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.lg-input__icon {
+  position: absolute;
+  left: 15px;
+  width: 18px;
+  height: 18px;
   color: var(--color-navy-900);
-  border-bottom-color: currentColor;
+  opacity: 0.4;
+  pointer-events: none;
+  transition: opacity 0.25s var(--ease), color 0.25s var(--ease), transform 0.4s var(--ease);
+}
+
+.lg-input:focus-within .lg-input__icon {
+  opacity: 1;
+  color: var(--color-blue-600);
+  transform: scale(1.12);
+}
+
+.lg-field input {
+  width: 100%;
+  padding: 14px 16px 14px 44px;
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--color-ink);
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  transition: border-color 0.25s var(--ease), box-shadow 0.25s var(--ease), transform 0.25s var(--ease);
+}
+
+#senha {
+  padding-right: 50px;
+}
+
+.lg-field input::placeholder {
+  color: var(--color-slate);
+  opacity: 0.7;
+}
+
+.lg-field input:hover {
+  border-color: var(--color-blue-600);
+}
+
+.lg-field input:focus {
+  outline: none;
+  border-color: var(--color-blue-600);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-blue-600) 18%, transparent);
+}
+
+.lg-field input:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.lg-field input[aria-invalid='true'] {
+  border-color: #b3261e;
+  box-shadow: 0 0 0 4px color-mix(in srgb, #b3261e 12%, transparent);
+}
+
+.lg-input__toggle {
+  position: absolute;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-slate);
+  transition: background-color 0.25s var(--ease), color 0.25s var(--ease);
+}
+
+.lg-input__toggle:hover {
+  background: var(--color-blue-100);
+  color: var(--color-blue-600);
+}
+
+.lg-input__toggle svg {
+  width: 18px;
+  height: 18px;
+}
+
+.lg-error {
+  font-size: 13px;
+  color: #b3261e;
+  animation: lg-up 0.4s var(--ease) both;
+}
+
+.lg-hint {
+  font-size: 13px;
+  color: #8a5a00;
+  animation: lg-up 0.4s var(--ease) both;
+}
+
+/* Botão Entrar: círculo com avião; no hover tinge o botão e o avião decola */
+.lg-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lg-submit {
+  --badge: 48px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 7px 7px 7px 28px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--color-navy-900);
+  color: var(--color-white);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  transition: transform 0.3s var(--ease), box-shadow 0.4s var(--ease);
+}
+
+.lg-submit::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: 7px;
+  top: 50%;
+  width: var(--badge);
+  height: var(--badge);
+  margin-top: calc(var(--badge) / -2);
+  border-radius: 50%;
+  background: var(--color-blue-600);
+  transition: transform 0.8s var(--ease);
+}
+
+.lg-submit:hover:not(:disabled)::before,
+.lg-submit:focus-visible::before {
+  transform: scale(14);
+}
+
+.lg-submit:hover:not(:disabled) {
+  box-shadow: 0 14px 28px -14px color-mix(in srgb, var(--color-blue-600) 70%, transparent);
+}
+
+.lg-submit:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.lg-submit:disabled {
+  cursor: progress;
+}
+
+.lg-submit__badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--badge);
+  height: var(--badge);
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--color-blue-600);
+}
+
+.lg-submit__plane {
+  display: flex;
+  flex-direction: column;
+  height: 40px;
+  transition: transform 0.6s var(--ease);
+}
+
+.lg-submit__plane svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 10px 0;
+  fill: var(--color-white);
+  transform: rotate(45deg);
+}
+
+.lg-submit:hover:not(:disabled) .lg-submit__plane,
+.lg-submit:focus-visible .lg-submit__plane {
+  transform: translateY(-40px);
+}
+
+/* carregando: o avião decola em loop */
+.lg-submit.is-loading .lg-submit__plane {
+  animation: lg-takeoff 0.9s var(--ease) infinite;
+}
+
+@keyframes lg-takeoff {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-40px);
+  }
+}
+
+.lg-error--form {
+  max-width: 42ch;
+}
+
+.lg-switch {
+  margin-top: 28px;
+  font-size: 14px;
+  text-align: center;
+  color: var(--color-slate);
+}
+
+.lg-switch a {
+  position: relative;
+  font-weight: 600;
+  color: var(--color-blue-700);
+}
+
+.lg-switch a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background: currentColor;
+  transform-origin: left;
+  transition: transform 0.4s var(--ease);
+}
+
+.lg-switch a:hover::after {
+  transform: scaleX(0.3);
+}
+
+@keyframes lg-fade {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lg-rise {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Responsivo
+   --------------------------------------------------------------------- */
+
+@media (max-width: 960px) {
+  .lg-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lg-panel {
+    height: 52svh;
+    min-height: 400px;
+  }
+
+  .lg-arc {
+    display: none;
+  }
+
+  .lg-dest__name {
+    font-size: clamp(34px, 9vw, 52px);
+  }
+
+  .lg-side {
+    padding: 36px 20px 56px;
+  }
+
+  .lg-tilt {
+    margin-top: -64px;
+  }
+}
+
+@media (max-width: 480px) {
+  .lg-pass__main {
+    padding: 26px 24px 26px;
+  }
+
+  .lg-pass__stub {
+    padding: 22px 24px 24px;
+  }
+
+  .lg-stamp {
+    top: 72px;
+    right: 10px;
+    font-size: 12px;
+  }
+
+  .lg-brand span {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-arc__plane,
+  .lg-blob,
+  .lg-pass__bar,
+  .lg-route2__plane,
+  .lg-route2__cloud,
+  .lg-route2__status i,
+  .lg-route2__ping {
+    animation: none;
+  }
+
+  .lg-pass {
+    transform: none;
+  }
+
+  .lg-arc__plane {
+    display: none;
+  }
+
+  .lg-slide img,
+  .lg-slide.is-active img {
+    transform: none;
+  }
 }

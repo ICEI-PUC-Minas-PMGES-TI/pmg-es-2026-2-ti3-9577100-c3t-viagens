@@ -19,6 +19,52 @@ const SITUACAO = {
   VENCIDO: { label: 'Vencido', tone: 'atrasada' },
 }
 
+/** Ícone de traço (24x24) usado na tabela. */
+function Icone({ tamanho = 14, children }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={tamanho}
+      height={tamanho}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  )
+}
+
+/** Avião para modal aéreo, ônibus para rodoviário e uma rota genérica para os demais. */
+function IconeModal({ modal }) {
+  const chave = String(modal ?? '').toUpperCase()
+  if (chave.startsWith('AER')) {
+    return (
+      <Icone>
+        <path d="M21 4L3 11l7 2.5L12.5 21 21 4zM10 13.5L21 4" />
+      </Icone>
+    )
+  }
+  if (chave.startsWith('ROD')) {
+    return (
+      <Icone>
+        <rect x="5" y="4" width="14" height="13" rx="3" />
+        <path d="M5 11h14M8 20v-3M16 20v-3M8.5 14h.01M15.5 14h.01" />
+      </Icone>
+    )
+  }
+  return (
+    <Icone>
+      <circle cx="6" cy="18" r="2" />
+      <circle cx="18" cy="6" r="2" />
+      <path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6" />
+    </Icone>
+  )
+}
+
 /**
  * Tela do Administrador para cadastrar os pacotes de viagem prontos. O cliente vê os pacotes
  * ativos (e dentro da vigência) em /area/pacotes e solicita um deles; a solicitação cai em
@@ -135,18 +181,47 @@ function AdminPacotes() {
       key: 'nome',
       label: 'Pacote',
       render: (row) => (
-        <div className="admin-pacotes__nome">
-          <strong>{row.nome}</strong>
-          <span>{row.destino}</span>
+        <div className="admin-pacotes__celula">
+          <span className="admin-pacotes__avatar" aria-hidden="true">
+            <Icone tamanho={16}>
+              <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM4 7.5l8 4.5 8-4.5M12 12v9" />
+            </Icone>
+          </span>
+          <div className="admin-pacotes__nome">
+            <strong>{row.nome}</strong>
+            <span>
+              <Icone tamanho={12}>
+                <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" />
+                <circle cx="12" cy="9.5" r="2.5" />
+              </Icone>
+              {row.destino}
+            </span>
+          </div>
         </div>
       ),
     },
     {
       key: 'duracaoNoites',
       label: 'Duração',
-      render: (row) => `${row.duracaoNoites} ${row.duracaoNoites === 1 ? 'noite' : 'noites'}`,
+      render: (row) => (
+        <span className="admin-pacotes__info">
+          <Icone>
+            <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />
+          </Icone>
+          {row.duracaoNoites} {row.duracaoNoites === 1 ? 'noite' : 'noites'}
+        </span>
+      ),
     },
-    { key: 'modalTransporte', label: 'Modal', render: (row) => MODAL_LABEL[row.modalTransporte] ?? row.modalTransporte },
+    {
+      key: 'modalTransporte',
+      label: 'Modal',
+      render: (row) => (
+        <span className="admin-pacotes__info">
+          <IconeModal modal={row.modalTransporte} />
+          {MODAL_LABEL[row.modalTransporte] ?? row.modalTransporte}
+        </span>
+      ),
+    },
     {
       key: 'valorPorPessoa',
       label: 'Por pessoa',
@@ -158,7 +233,15 @@ function AdminPacotes() {
       label: 'Saídas',
       render: (row) => {
         const janela = descreverJanela(row)
-        return janela ? janela.replace('Saídas ', '') : 'Sem limite'
+        return (
+          <span className="admin-pacotes__info">
+            <Icone>
+              <rect x="3.5" y="5" width="17" height="15" rx="3" />
+              <path d="M3.5 10h17M8 3v4M16 3v4" />
+            </Icone>
+            {janela ? janela.replace('Saídas ', '') : 'Sem limite'}
+          </span>
+        )
       },
     },
     {
@@ -176,6 +259,9 @@ function AdminPacotes() {
       render: (row) => (
         <div className="admin-pacotes__row-actions">
           <button type="button" className="admin-pacotes__action" onClick={() => abrirEditar(row)}>
+            <Icone>
+              <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+            </Icone>
             Editar
           </button>
           <button
@@ -184,6 +270,17 @@ function AdminPacotes() {
             disabled={alterandoId === row.id}
             onClick={() => setAlternando(row)}
           >
+            {row.ativo ? (
+              <Icone>
+                <circle cx="12" cy="12" r="8.5" />
+                <path d="M10 9v6M14 9v6" />
+              </Icone>
+            ) : (
+              <Icone>
+                <circle cx="12" cy="12" r="8.5" />
+                <path d="M10.5 8.8l5 3.2-5 3.2z" />
+              </Icone>
+            )}
             {row.ativo ? 'Inativar' : 'Ativar'}
           </button>
           <button
@@ -194,6 +291,9 @@ function AdminPacotes() {
               setExcluindo(row)
             }}
           >
+            <Icone>
+              <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+            </Icone>
             Excluir
           </button>
         </div>

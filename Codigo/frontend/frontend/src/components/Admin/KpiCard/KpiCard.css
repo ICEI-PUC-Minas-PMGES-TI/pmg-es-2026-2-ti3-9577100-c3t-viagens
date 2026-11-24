@@ -1,27 +1,95 @@
 .kpi-card {
+  --kpi-accent: var(--chart-1);
+
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 22px 24px;
-  background: var(--color-white);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+  gap: 12px;
+  padding: 20px 22px 18px;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--surface);
+  border: 1px solid var(--admin-hairline, var(--color-line));
+  border-radius: var(--admin-radius, 16px);
+  box-shadow: var(--admin-shadow, var(--shadow-card));
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), border-color 0.25s var(--ease);
+}
+
+.kpi-card[data-accent='teal'] { --kpi-accent: var(--chart-3); }
+.kpi-card[data-accent='amber'] { --kpi-accent: var(--chart-4); }
+.kpi-card[data-accent='purple'] { --kpi-accent: var(--chart-5); }
+.kpi-card[data-accent='navy'] { --kpi-accent: var(--chart-2); }
+.kpi-card[data-accent='red'] { --kpi-accent: var(--chart-neg, #b3261e); }
+.kpi-card[data-accent='green'] { --kpi-accent: var(--chart-pos, #1c7a3e); }
+
+/* Brilho colorido no canto + filete de acento na base. */
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(180px 120px at 100% 0%, color-mix(in srgb, var(--kpi-accent) 15%, transparent), transparent 75%);
+  pointer-events: none;
+}
+
+.kpi-card::after {
+  content: '';
+  position: absolute;
+  left: 22px;
+  bottom: 0;
+  width: 44px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--kpi-accent);
+  opacity: 0.85;
+  transition: width 0.3s var(--ease);
 }
 
 .kpi-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 22px 44px -18px rgba(7, 22, 39, 0.4);
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--kpi-accent) 35%, var(--color-line));
+  box-shadow: var(--admin-shadow-hover, var(--shadow-card));
+}
+
+.kpi-card:hover::after {
+  width: 84px;
+}
+
+.kpi-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .kpi-card__label {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
-  font-size: 12.5px;
+  padding-top: 2px;
+  font-size: 13px;
   font-weight: 600;
+  line-height: 1.35;
   color: var(--color-slate);
+}
+
+.kpi-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  color: var(--kpi-accent);
+  background: color-mix(in srgb, var(--kpi-accent) 13%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--kpi-accent) 22%, transparent);
+  border-radius: 13px;
+  transition: transform 0.3s var(--ease);
+}
+
+.kpi-card:hover .kpi-card__icon {
+  transform: rotate(-6deg) scale(1.06);
 }
 
 .kpi-card__sample-tag {
@@ -31,44 +99,89 @@
   text-transform: uppercase;
   padding: 2px 6px;
   border-radius: 999px;
-  background: var(--color-blue-100);
-  color: var(--color-blue-700);
+  background: var(--surface-soft);
+  color: var(--text-link);
 }
 
 .kpi-card__value {
-  font-size: 26px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  color: var(--color-navy-900);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+
+.kpi-card__skeleton {
+  display: block;
+  width: 62%;
+  height: 32px;
+  border-radius: 8px;
+  background: linear-gradient(100deg, var(--surface-soft) 30%, color-mix(in srgb, var(--surface-soft) 40%, var(--surface)) 50%, var(--surface-soft) 70%);
+  background-size: 200% 100%;
+  animation: admin-shimmer 1.4s linear infinite;
 }
 
 .kpi-card__foot {
   display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 34px;
+  padding-bottom: 4px;
+}
+
+.kpi-card__foot-text {
+  display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px 8px;
+  min-width: 0;
   font-size: 12.5px;
 }
 
 .kpi-card__variation {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   font-weight: 700;
-  padding: 3px 8px;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 9px 3px 7px;
   border-radius: 999px;
 }
 
 .kpi-card__variation.is-positive {
-  color: var(--chart-positive);
-  background: #e1f3e7;
+  color: var(--success-text);
+  background: var(--success-bg);
 }
 
 .kpi-card__variation.is-negative {
-  color: var(--chart-negative);
-  background: #fbe5e3;
+  color: var(--danger-text);
+  background: var(--danger-bg);
 }
 
 .kpi-card__comparativo {
   color: var(--color-slate);
+  line-height: 1.35;
+}
+
+.kpi-card__spark {
+  flex-shrink: 0;
+  color: var(--kpi-accent);
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi-card,
+  .kpi-card::after,
+  .kpi-card__icon,
+  .kpi-card__skeleton {
+    transition: none;
+    animation: none;
+  }
+
+  .kpi-card:hover {
+    transform: none;
+  }
 }

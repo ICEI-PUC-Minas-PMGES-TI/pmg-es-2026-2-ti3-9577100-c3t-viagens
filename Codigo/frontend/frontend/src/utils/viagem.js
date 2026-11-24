@@ -19,6 +19,7 @@ export const FORM_INICIAL = {
   dataVolta: '',
   modalTransporte: '',
   companhia: '',
+  fornecedorId: '',
   fornecedorNome: '',
   valor: '',
 }
@@ -33,6 +34,11 @@ export function hoje(agora = new Date()) {
 }
 
 export const VALOR_MAXIMO = '9999999999.99'
+
+export function fornecedorIdDoForm(form) {
+  const id = Number(form?.fornecedorId)
+  return Number.isSafeInteger(id) && id > 0 ? id : null
+}
 
 export function dataValida(entrada) {
   if (typeof entrada !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(entrada)) return false
@@ -103,10 +109,12 @@ export function validar(form, clienteSelecionado, idaOriginal = null) {
     erros.companhia = 'A companhia deve ter no máximo 120 caracteres.'
   }
 
-  if (!String(form.fornecedorNome ?? '').trim()) {
-    erros.fornecedorNome = 'Informe o fornecedor/consolidadora.'
-  } else if (String(form.fornecedorNome ?? '').trim().length > 150) {
-    erros.fornecedorNome = 'O fornecedor deve ter no máximo 150 caracteres.'
+  if (!fornecedorIdDoForm(form)) {
+    if (!String(form.fornecedorNome ?? '').trim()) {
+      erros.fornecedorNome = 'Informe o fornecedor/consolidadora.'
+    } else if (String(form.fornecedorNome ?? '').trim().length > 150) {
+      erros.fornecedorNome = 'O fornecedor deve ter no máximo 150 caracteres.'
+    }
   }
 
   const erroValor = validarValor(form.valor)

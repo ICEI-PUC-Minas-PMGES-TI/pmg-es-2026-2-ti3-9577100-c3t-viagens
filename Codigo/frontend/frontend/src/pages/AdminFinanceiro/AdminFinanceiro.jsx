@@ -30,6 +30,79 @@ import './AdminFinanceiro.css'
 
 const CAMPOS_DO_FORMULARIO = ['valorFinal', 'formaPagamento', 'dataVencimento', 'status']
 
+/** Ícone de traço (24x24) usado na tabela. */
+function Icone({ tamanho = 14, children }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={tamanho}
+      height={tamanho}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  )
+}
+
+const ICONE_CALENDARIO = (
+  <>
+    <rect x="3.5" y="5" width="17" height="15" rx="3" />
+    <path d="M3.5 10h17M8 3v4M16 3v4" />
+  </>
+)
+
+/** Ícone da forma de pagamento, escolhido pelo código (PIX, cartão, boleto, dinheiro, transferência). */
+function IconeForma({ forma }) {
+  const chave = String(forma ?? '').toUpperCase()
+  if (chave.includes('CART') || chave.includes('CRED') || chave.includes('DEB')) {
+    return (
+      <Icone>
+        <rect x="3" y="5.5" width="18" height="13" rx="3" />
+        <path d="M3 10h18M7 15h3" />
+      </Icone>
+    )
+  }
+  if (chave.includes('BOLETO')) {
+    return (
+      <Icone>
+        <path d="M4 6v12M7.5 6v12M11 6v12M14 6v12M17 6v12M20 6v12" />
+      </Icone>
+    )
+  }
+  if (chave.includes('DINHEIRO')) {
+    return (
+      <Icone>
+        <rect x="3" y="6.5" width="18" height="11" rx="2.5" />
+        <circle cx="12" cy="12" r="2.5" />
+      </Icone>
+    )
+  }
+  if (chave.includes('TRANSF') || chave.includes('TED') || chave.includes('DOC')) {
+    return (
+      <Icone>
+        <path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4" />
+      </Icone>
+    )
+  }
+  if (chave.includes('PIX')) {
+    return (
+      <Icone>
+        <path d="M12 3l4.5 4.5L12 12 7.5 7.5 12 3zM12 12l4.5 4.5L12 21l-4.5-4.5L12 12zM3 12l3-3M21 12l-3-3M3 12l3 3M21 12l-3 3" />
+      </Icone>
+    )
+  }
+  return (
+    <Icone>
+      <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H19v3M4 7.5V17a2 2 0 0 0 2 2h13V8H6.5A2.5 2.5 0 0 1 4 7.5zM16 13.5h.01" />
+    </Icone>
+  )
+}
+
 function textoQuantidade(quantidade) {
   return `${quantidade} ${quantidade === 1 ? 'lançamento' : 'lançamentos'}`
 }
@@ -143,9 +216,44 @@ function AdminFinanceiro() {
   }
 
   const COLUNAS = [
-    { key: 'cliente', label: 'Cliente' },
-    { key: 'destino', label: 'Destino' },
-    { key: 'ida', label: 'Ida', render: (row) => formatDate(row.dataIda) },
+    {
+      key: 'cliente',
+      label: 'Cliente',
+      render: (row) => (
+        <div className="admin-financeiro__celula">
+          <span className="admin-financeiro__avatar" aria-hidden="true">
+            <Icone tamanho={16}>
+              <circle cx="12" cy="8" r="3.5" />
+              <path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" />
+            </Icone>
+          </span>
+          <strong>{row.cliente}</strong>
+        </div>
+      ),
+    },
+    {
+      key: 'destino',
+      label: 'Destino',
+      render: (row) => (
+        <span className="admin-financeiro__info">
+          <Icone>
+            <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" />
+            <circle cx="12" cy="9.5" r="2.5" />
+          </Icone>
+          {row.destino}
+        </span>
+      ),
+    },
+    {
+      key: 'ida',
+      label: 'Ida',
+      render: (row) => (
+        <span className="admin-financeiro__info">
+          <Icone>{ICONE_CALENDARIO}</Icone>
+          {formatDate(row.dataIda)}
+        </span>
+      ),
+    },
     {
       key: 'valorViagem',
       label: 'Valor da viagem',
@@ -161,12 +269,31 @@ function AdminFinanceiro() {
     {
       key: 'forma',
       label: 'Forma',
-      render: (row) => (row.pagamento ? (ROTULO_FORMA[row.pagamento.formaPagamento] ?? row.pagamento.formaPagamento) : '—'),
+      render: (row) =>
+        row.pagamento ? (
+          <span className="admin-financeiro__info">
+            <IconeForma forma={row.pagamento.formaPagamento} />
+            {ROTULO_FORMA[row.pagamento.formaPagamento] ?? row.pagamento.formaPagamento}
+          </span>
+        ) : (
+          '—'
+        ),
     },
     {
       key: 'vencimento',
       label: 'Vencimento',
-      render: (row) => (row.pagamento ? formatDate(row.pagamento.dataVencimento) : '—'),
+      render: (row) =>
+        row.pagamento ? (
+          <span className="admin-financeiro__info">
+            <Icone>
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="M12 7.5V12l3 2" />
+            </Icone>
+            {formatDate(row.pagamento.dataVencimento)}
+          </span>
+        ) : (
+          '—'
+        ),
     },
     {
       key: 'situacao',
@@ -182,6 +309,15 @@ function AdminFinanceiro() {
       align: 'right',
       render: (row) => (
         <button type="button" className="admin-financeiro__acao" onClick={() => abrirModal(row)}>
+          {row.pagamento ? (
+            <Icone>
+              <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+            </Icone>
+          ) : (
+            <Icone>
+              <path d="M12 5v14M5 12h14" />
+            </Icone>
+          )}
           {row.pagamento ? 'Editar' : 'Lançar'}
         </button>
       ),
@@ -196,10 +332,13 @@ function AdminFinanceiro() {
       actions={
         <button
           type="button"
-          className="btn btn--primary"
+          className="btn btn--primary admin-financeiro__btn-icone"
           onClick={exportarPdf}
           disabled={gerandoPdf || linhasFiltradas.length === 0}
         >
+          <Icone tamanho={16}>
+            <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14" />
+          </Icone>
           {gerandoPdf ? 'Gerando PDF...' : 'Exportar PDF'}
         </button>
       }
@@ -211,24 +350,32 @@ function AdminFinanceiro() {
       <section className="admin-financeiro__kpis">
         <KpiCard
           label="A receber (inclui vencido)"
+          icon="receipt"
+          accent="amber"
           value={centavosParaReais(resumoGeral.PENDENTE.centavos)}
           format="currencyCents"
           comparativo={textoQuantidade(resumoGeral.PENDENTE.quantidade)}
         />
         <KpiCard
           label="Recebido"
+          icon="check"
+          accent="green"
           value={centavosParaReais(resumoGeral.PAGO.centavos)}
           format="currencyCents"
           comparativo={textoQuantidade(resumoGeral.PAGO.quantidade)}
         />
         <KpiCard
           label="Vencido"
+          icon="alert"
+          accent="red"
           value={centavosParaReais(resumoGeral.VENCIDO.centavos)}
           format="currencyCents"
           comparativo={textoQuantidade(resumoGeral.VENCIDO.quantidade)}
         />
         <KpiCard
           label="Sem lançamento"
+          icon="clock"
+          accent="purple"
           value={centavosParaReais(resumoGeral.SEM_LANCAMENTO.centavos)}
           format="currencyCents"
           comparativo={`${resumoGeral.SEM_LANCAMENTO.quantidade} ${resumoGeral.SEM_LANCAMENTO.quantidade === 1 ? 'viagem' : 'viagens'} a lançar`}
@@ -270,6 +417,9 @@ function AdminFinanceiro() {
                 setSituacao('')
               }}
             >
+              <Icone>
+                <path d="M6 6l12 12M18 6L6 18" />
+              </Icone>
               Limpar filtros
             </button>
           )}

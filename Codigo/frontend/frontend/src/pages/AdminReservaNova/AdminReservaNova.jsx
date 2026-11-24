@@ -2,17 +2,29 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
 import Modal from '../../components/Admin/Modal/Modal'
+import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import DestinoAutocomplete from '../../components/BookingRequest/DestinoAutocomplete'
 import Wizard from '../../components/Wizard/Wizard'
 import Campo from '../../components/Wizard/Campo'
+import CampoFornecedor from '../../components/Admin/CampoFornecedor/CampoFornecedor'
 import { Destaque, Linha, ResumoLista } from '../../components/Wizard/Pecas'
 import { useWizard } from '../../components/Wizard/useWizard'
 import { listarClientes } from '../../services/clientes'
+import { listarFornecedores } from '../../services/fornecedores'
 import { buscarPacoteAdmin } from '../../services/pacotes'
 import { cadastrarViagem } from '../../services/viagens'
 import { buscarSolicitacaoReserva, confirmarSolicitacaoReserva } from '../../services/reservas'
 import { formatCurrencyCents } from '../../utils/format'
-import { FORM_INICIAL, MODALIDADES, MODAL_LABEL, VALOR_MAXIMO, hoje, validar } from '../../utils/viagem'
+import { acharFornecedorPorNome, opcoesDeFornecedor } from '../../utils/fornecedor'
+import {
+  FORM_INICIAL,
+  MODALIDADES,
+  MODAL_LABEL,
+  VALOR_MAXIMO,
+  fornecedorIdDoForm,
+  hoje,
+  validar,
+} from '../../utils/viagem'
 import './AdminReservaNova.css'
 
 /**
@@ -20,9 +32,9 @@ import './AdminReservaNova.css'
  * cadastrado (UC03 - Cadastrar Viagem/Reserva), diferente do formulário
  * público de triagem em /reserva (UC04), que qualquer visitante preenche.
  *
- * O cálculo automático de comissão (UC09) ainda depende de módulos que não existem
- * no backend (Fornecedores e Financeiro) — por isso "Fornecedor" aqui é só um
- * campo de texto livre, sem cadastro próprio (ver UC13). O voucher (UC06) é gerado
+ * O fornecedor é escolhido entre os cadastrados em /admin/fornecedores (UC13); a opção
+ * "Outro" mantém o nome em texto livre. O cálculo automático de comissão (UC09) ainda
+ * não existe no backend. O voucher (UC06) é gerado
  * automaticamente pelo backend ao cadastrar a viagem; ele é acompanhado em
  * /admin/reservas/vouchers (AdminVouchers).
  *
@@ -51,8 +63,8 @@ const ETAPAS = [
     resumo: 'Fornecedor e valor final',
     titulo: 'Fornecedor e valores',
     descricao: 'Consolidadora/fornecedor parceiro e o valor final da viagem.',
-    campos: ['fornecedorNome', 'valor'],
-    foco: 'fornecedorNome',
+    campos: ['fornecedorId', 'fornecedorNome', 'valor'],
+    foco: 'fornecedorId',
   },
 ]
 
@@ -84,6 +96,7 @@ function AdminReservaNova() {
   const [listaClienteAberta, setListaClienteAberta] = useState(false)
 
   const [form, setForm] = useState(FORM_INICIAL)
+  const [fornecedores, setFornecedores] = useState(null)
   // Resultado do cadastro, mostrado em modal: { tipo: 'sucesso', viagem } | { tipo: 'erro', mensagem }.
   const [resultado, setResultado] = useState(null)
 
@@ -102,6 +115,24 @@ function AdminReservaNova() {
     }
     carregar()
   }, [])
+
+  useEffect(() => {
+    let ativo = true
+    async function carregarFornecedores() {
+      try {
+        const lista = await listarFornecedores()
+        if (ativo) setFornecedores(lista ?? [])
+      } catch {
+        if (ativo) setFornecedores(null)
+      }
+    }
+    carregarFornecedores()
+    return () => {
+      ativo = false
+    }
+  }, [])
+
+  const opcoesFornecedor = useMemo(() => opcoesDeFornecedor(fornecedores), [fornecedores])
 
   // Busca os dados atuais na API; nao confia nos dados da lista nem na URL para confirmar.
   useEffect(() => {
@@ -135,14 +166,16 @@ function AdminReservaNova() {
         })
         if (dados.pacoteId != null) {
           // Pré-preenche modal, companhia e fornecedor com os do pacote, sem sobrescrever o que o atendente já digitou.
-          buscarPacoteAdmin(dados.pacoteId)
-            .then((pacote) => {
+          Promise.all([buscarPacoteAdmin(dados.pacoteId), listarFornecedores().catch(() => null)])
+            .then(([pacote, cadastrados]) => {
               if (!ativo) return
+              const achado = acharFornecedorPorNome(cadastrados, pacote.fornecedorNome)
               setForm((atual) => ({
                 ...atual,
                 modalTransporte: atual.modalTransporte || pacote.modalTransporte || '',
                 companhia: atual.companhia || pacote.companhia || '',
-                fornecedorNome: atual.fornecedorNome || pacote.fornecedorNome || '',
+                fornecedorId: atual.fornecedorId || (!atual.fornecedorNome && achado ? String(achado.id) : ''),
+                fornecedorNome: atual.fornecedorNome || achado?.nome || pacote.fornecedorNome || '',
               }))
             })
             // Pacote excluído depois do pedido: o atendente completa esses dados à mão.
@@ -195,6 +228,20 @@ function AdminReservaNova() {
     w.alterou('destino')
   }
 
+  const selecionarFornecedor = (id) => {
+    const escolhido = opcoesFornecedor.find((item) => String(item.id) === String(id))
+    setForm((atual) => ({
+      ...atual,
+      fornecedorId: escolhido ? String(escolhido.id) : '',
+      fornecedorNome: escolhido ? escolhido.nome : atual.fornecedorNome,
+    }))
+  }
+
+  const alterarNomeFornecedor = (valor) => {
+    setForm((atual) => ({ ...atual, fornecedorNome: valor }))
+    w.alterou('fornecedorNome')
+  }
+
   const erros = useMemo(() => validar(form, clienteSelecionado), [form, clienteSelecionado])
 
   async function enviar() {
@@ -209,6 +256,7 @@ function AdminReservaNova() {
         dataVolta: form.dataVolta || null,
         modalTransporte: form.modalTransporte,
         companhia: form.companhia.trim(),
+        fornecedorId: fornecedorIdDoForm(form),
         fornecedorNome: form.fornecedorNome.trim(),
         valor: Number(form.valor),
       }
@@ -237,7 +285,8 @@ function AdminReservaNova() {
     etapas: ETAPAS,
     erros,
     onEnviar: enviar,
-    idDe: (campo) => ID_DO_CAMPO[campo] ?? campo,
+    idDe: (campo) =>
+      campo === 'fornecedorId' && opcoesFornecedor.length === 0 ? 'fornecedorNome' : (ID_DO_CAMPO[campo] ?? campo),
   })
   useEffect(() => {
     reiniciarFluxo.current = w.reiniciar
@@ -401,16 +450,15 @@ function AdminReservaNova() {
     return (
       <>
         <Linha>
-          <Campo
-            id="fornecedorNome"
-            rotulo="Fornecedor/Consolidadora"
-            icone="tag"
-            type="text"
-            maxLength={150}
-            placeholder="Ex.: CVC, Schultz"
-            value={form.fornecedorNome}
-            onChange={alterarCampo('fornecedorNome')}
-            {...w.props('fornecedorNome', form.fornecedorNome)}
+          <CampoFornecedor
+            idSelecao="fornecedorId"
+            idNome="fornecedorNome"
+            opcoes={opcoesFornecedor}
+            fornecedorId={form.fornecedorId}
+            fornecedorNome={form.fornecedorNome}
+            onSelecionar={selecionarFornecedor}
+            onNome={alterarNomeFornecedor}
+            w={w}
           />
           <Campo
             id="valor"
@@ -478,33 +526,27 @@ function AdminReservaNova() {
       </div>
 
       {resultado?.tipo === 'sucesso' && (
-        <Modal
+        <SuccessModal
           title="Viagem cadastrada"
           onClose={fecharResultado}
+          message={
+            <>
+              A viagem para <strong>{resultado.viagem.destino}</strong> foi registrada com sucesso sob o número{' '}
+              <strong>#{resultado.viagem.id}</strong>. O voucher é gerado automaticamente; acompanhe em{' '}
+              <Link to="/admin/reservas/vouchers">Vouchers</Link>.
+            </>
+          }
           footer={
             <>
               <button type="button" className="btn btn--outline" onClick={fecharResultado}>
                 {solicitacaoId ? 'Voltar às solicitações' : 'Cadastrar outra'}
               </button>
-              <button type="button" className="btn btn--primary" onClick={() => navigate('/admin/reservas/viagens')}>
+              <button type="button" className="btn btn--primary" onClick={() => navigate('/admin/reservas/viagens')} autoFocus>
                 Ver viagens
               </button>
             </>
           }
-        >
-          <div className="reserva-nova__resultado reserva-nova__resultado--sucesso" role="status">
-            <span className="reserva-nova__resultado-icone" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22">
-                <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </span>
-            <p className="admin-modal__warning">
-              A viagem para <strong>{resultado.viagem.destino}</strong> foi registrada com sucesso sob o número{' '}
-              <strong>#{resultado.viagem.id}</strong>. O voucher é gerado automaticamente; acompanhe em{' '}
-              <Link to="/admin/reservas/vouchers">Vouchers</Link>.
-            </p>
-          </div>
-        </Modal>
+        />
       )}
 
       {resultado?.tipo === 'erro' && (

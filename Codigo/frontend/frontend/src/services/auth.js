@@ -10,6 +10,10 @@ export function loginAdmin(email, senha) {
   return request('/api/admin/auth/login', { method: 'POST', body: { email, senha } })
 }
 
+export function logoutAdmin() {
+  return request('/api/admin/auth/logout', { method: 'POST' })
+}
+
 /**
  * POST /api/auth/redefinir-senha (204, sem corpo).
  * "Esqueci minha senha" sem e-mail: o backend confere e-mail + CPF cadastrados e troca a senha.

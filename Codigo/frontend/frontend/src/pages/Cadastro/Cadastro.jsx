@@ -261,6 +261,106 @@ function Icone({ nome, tamanho = 20 }) {
   );
 }
 
+
+/* ---------- Passaporte ao vivo (decorativo) ---------- */
+
+const semAcento = (texto) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+function linhaMrz(texto, tamanho = 34) {
+  const limpo = semAcento(texto)
+    .toUpperCase()
+    .replace(/[^A-Z0-9<]/g, "<");
+  return limpo.slice(0, tamanho).padEnd(tamanho, "<");
+}
+
+function linhasMrz(form) {
+  const partes = semAcento(form.nome.trim()).toUpperCase().split(/\s+/).filter(Boolean);
+  const nome = partes[0] ?? "";
+  const sobrenome = partes.length > 1 ? partes[partes.length - 1] : "";
+  return [
+    linhaMrz(`P<BRA${sobrenome}<<${nome}`),
+    linhaMrz(`C3T<${apenasDigitos(form.documento)}<BRA<`),
+  ];
+}
+
+// Um carimbo por etapa concluída; posição e inclinação fixas, como carimbos "batidos à mão".
+const CARIMBOS = [
+  { rotulo: "Identificado", sub: "Etapa 1", forma: "redondo", direita: "6%", base: "30%", giro: -14 },
+  { rotulo: "Contato", sub: "Etapa 2", forma: "retangulo", direita: "17%", base: "24%", giro: 7 },
+  { rotulo: "Perfil", sub: "Etapa 3", forma: "retangulo", direita: "9%", base: "10%", giro: -6 },
+  { rotulo: "Acesso", sub: "Etapa 4", forma: "redondo", direita: "38%", base: "38%", giro: 11 },
+];
+
+function Passaporte({ form, etapa, concluido }) {
+  const [mrz1, mrz2] = linhasMrz(form);
+  const interesses = form.interesses.slice(0, 4);
+  const extras = form.interesses.length - interesses.length;
+  const campo = (valor, vazio) => (valor.trim() ? { texto: valor.trim(), vazio: false } : { texto: vazio, vazio: true });
+  const dados = [
+    ["Nome", campo(form.nome, "Seu nome aqui")],
+    ["CPF", campo(form.documento, "000.000.000-00")],
+    ["E-mail", campo(form.email, "voce@email.com")],
+    ["Telefone", campo(form.telefone, "(00) 00000-0000")],
+  ];
+
+  return (
+    <div className="cad-passport-wrap" aria-hidden="true">
+      <div className={`cad-passport${concluido ? " is-done" : ""}`}>
+        <div className="cad-pp__head">
+          <span>Passaporte de viagens</span>
+          <span>C3T · BRA</span>
+        </div>
+
+        <div className="cad-pp__body">
+          <div className={`cad-pp__photo${form.nome.trim() ? " is-filled" : ""}`}>
+            <span key={iniciais(form.nome)}>{iniciais(form.nome) || "?"}</span>
+          </div>
+          <dl className="cad-pp__data">
+            {dados.map(([rotulo, { texto, vazio }]) => (
+              <div key={rotulo}>
+                <dt>{rotulo}</dt>
+                <dd className={vazio ? "is-empty" : undefined}>{texto}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div className="cad-pp__interests">
+          {interesses.map((i) => (
+            <span key={i}>{i}</span>
+          ))}
+          {extras > 0 && <span>+{extras}</span>}
+          {form.interesses.length === 0 && <em>Destinos de interesse</em>}
+        </div>
+
+        <div className="cad-pp__mrz">
+          <span>{mrz1}</span>
+          <span>{mrz2}</span>
+        </div>
+
+        {CARIMBOS.map((c, i) => (
+          <span
+            key={c.rotulo}
+            className={`cad-stamp cad-stamp--${c.forma}${i < etapa || concluido ? " is-on" : ""}`}
+            style={{ right: c.direita, bottom: c.base, "--giro": `${c.giro}deg` }}
+          >
+            <b>{c.rotulo}</b>
+            <small>{c.sub}</small>
+          </span>
+        ))}
+
+        {concluido && <span className="cad-stamp-final">Bem-vindo a bordo</span>}
+      </div>
+    </div>
+  );
+}
+
+const Aviao = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+    <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" />
+  </svg>
+);
+
 /* ---------- Componentes ---------- */
 
 function Entrada({
@@ -331,6 +431,7 @@ function Cadastro() {
   const tituloRef = useRef(null);
   const focoPendente = useRef(null);
   const primeiraRenderizacao = useRef(true);
+  const asideRef = useRef(null);
 
   const etapaAtual = ETAPAS[etapa];
   const ultimaEtapa = etapa === ETAPAS.length - 1;
@@ -454,7 +555,7 @@ function Cadastro() {
       // Autentica automaticamente e leva o cliente direto para a área dele.
       const [resultado] = await Promise.allSettled([
         login(form.email.trim(), form.senha),
-        pausa(1700),
+        pausa(2300),
       ]);
       if (resultado.status === "fulfilled") {
         iniciarSessao(resultado.value);
@@ -696,6 +797,16 @@ function Cadastro() {
     );
   };
 
+  // Inclinação 3D do passaporte conforme o mouse (sem re-render; desligada com movimento reduzido).
+  const inclinar = (event) => {
+    const el = asideRef.current;
+    if (!el || event.pointerType !== "mouse") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const caixa = el.getBoundingClientRect();
+    el.style.setProperty("--mx", ((event.clientX - caixa.left) / caixa.width - 0.5).toFixed(3));
+    el.style.setProperty("--my", ((event.clientY - caixa.top) / caixa.height - 0.5).toFixed(3));
+  };
+
   const rotuloBotao = () => {
     if (ultimaEtapa) return enviando ? "Criando sua conta…" : "Criar minha conta";
     if (etapaAtual.opcional && semPreferencias) return "Pular por enquanto";
@@ -704,13 +815,21 @@ function Cadastro() {
 
   /* ---------- Render ---------- */
 
+  const total = ETAPAS.length;
+
   return (
     <main className="cad">
-      {/* Painel lateral (desktop) */}
-      <aside className="cad__aside">
+      {/* Painel lateral: passaporte ao vivo + rota das etapas */}
+      <aside
+        className="cad__aside"
+        ref={asideRef}
+        onPointerMove={inclinar}
+        aria-label="Seu passaporte C3T"
+      >
+        <div className="cad__glow" aria-hidden="true" />
         <div className="cad__aside-inner">
           <Link to="/" className="cad__brand">
-            <img src={logoC3T} alt="" className="brand-logo" />
+            <img src={logoC3T} alt="" width="40" height="44" className="brand-logo" />
             C3T <span>Viagens</span>
           </Link>
 
@@ -718,32 +837,38 @@ function Cadastro() {
             <h2>
               Sua próxima viagem
               <br />
-              começa por aqui.
+              começa <em>por aqui.</em>
             </h2>
             <p>
               Reservas, preferências e histórico organizados em um só lugar.
-              São {ETAPAS.length} passos rápidos.
+              São {total} passos rápidos e cada um rende um carimbo.
             </p>
           </div>
 
-          <ol className="cad__timeline" aria-label="Etapas do cadastro">
+          <Passaporte form={form} etapa={etapa} concluido={concluido} />
+
+          {/* Rota das etapas: o avião acompanha a etapa atual */}
+          <ol
+            className="cad-route"
+            aria-label="Etapas do cadastro"
+            style={{ "--n": total, "--i": concluido ? total - 1 : etapa }}
+          >
+            <span className="cad-route__track" aria-hidden="true" />
+            <span className="cad-route__done" aria-hidden="true" />
+            <span className="cad-route__plane" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22">
+                <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" />
+              </svg>
+            </span>
             {ETAPAS.map((item, i) => {
               const estado =
-                i < etapa || concluido
-                  ? "concluida"
-                  : i === etapa
-                    ? "atual"
-                    : "pendente";
+                i < etapa || concluido ? "concluida" : i === etapa ? "atual" : "pendente";
               const interno = (
                 <>
-                  <span className="cad__marker" aria-hidden="true">
-                    {estado === "concluida" ? (
-                      <Icone nome="check" tamanho={16} />
-                    ) : (
-                      i + 1
-                    )}
+                  <span className="cad-route__node" aria-hidden="true">
+                    {estado === "concluida" ? <Icone nome="check" tamanho={14} /> : i + 1}
                   </span>
-                  <span className="cad__step-text">
+                  <span className="cad-route__label">
                     <strong>{item.rotulo}</strong>
                     <small>{item.resumo}</small>
                   </span>
@@ -752,7 +877,7 @@ function Cadastro() {
               return (
                 <li
                   key={item.rotulo}
-                  className={`cad__step cad__step--${estado}`}
+                  className={`cad-route__step cad-route__step--${estado}`}
                   aria-current={estado === "atual" ? "step" : undefined}
                 >
                   {estado === "concluida" && !concluido ? (
@@ -770,126 +895,114 @@ function Cadastro() {
               );
             })}
           </ol>
-
-          <svg
-            className="cad__route"
-            viewBox="0 0 400 120"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              className="cad__route-line"
-              d="M8 100C80 100 90 30 170 40s110 60 160 20 50-40 62-48"
-            />
-            <circle cx="8" cy="100" r="5" className="cad__route-dot" />
-            <circle cx="170" cy="40" r="4" className="cad__route-dot" />
-            <circle cx="392" cy="12" r="6" className="cad__route-pin" />
-          </svg>
         </div>
       </aside>
 
       {/* Área principal */}
       <section className="cad__main">
-        {/* Barra superior (mobile) */}
-        <header className="cad__topbar">
-          <Link to="/" className="cad__topbar-back" aria-label="Voltar para a home">
-            <Icone nome="back" tamanho={20} />
-          </Link>
-          <div className="cad__topbar-info">
-            <span>
-              {concluido
-                ? "Cadastro concluído"
-                : `Etapa ${etapa + 1} de ${ETAPAS.length} · ${etapaAtual.rotulo}`}
-            </span>
-            <div className="cad__progress" aria-hidden="true">
-              {ETAPAS.map((item, i) => (
-                <span
-                  key={item.rotulo}
-                  className={i <= etapa || concluido ? "is-on" : ""}
-                />
-              ))}
-            </div>
-          </div>
-        </header>
+        <div className="cad-blob cad-blob--a" aria-hidden="true" />
+        <div className="cad-blob cad-blob--b" aria-hidden="true" />
 
         <div className="cad__content">
           <Link to="/" className="cad__home">
-            <Icone nome="back" tamanho={16} /> Voltar para a home
+            <span className="cad__home-dot" aria-hidden="true" />
+            Voltar para a home
           </Link>
 
-          {concluido ? (
-            <div className="cad-sucesso" role="status">
-              <span className="cad-sucesso__selo">
-                <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
-                  <circle cx="24" cy="24" r="22" />
-                  <path d="M14 25l7 7 13-15" />
-                </svg>
+          <div className="cad-card">
+            <span className="cad-card__bar" aria-hidden="true" />
+
+            <div className="cad-card__strip" aria-hidden="true">
+              <span></span>
+              <span>
+                {concluido ? "Concluído" : `Etapa ${etapa + 1} de ${total}`}
               </span>
-              <h1>Tudo certo, {form.nome.trim().split(/\s+/)[0]}!</h1>
-              <p>
-                Sua conta foi criada. Estamos preparando a sua área, só um
-                instante.
-              </p>
-              <span className="cad-sucesso__barra" aria-hidden="true" />
             </div>
-          ) : (
-            <>
-              <p className="cad__sr" role="status" aria-live="polite">
-                Etapa {etapa + 1} de {ETAPAS.length}: {etapaAtual.titulo}
-              </p>
+            <div className="cad__progress" aria-hidden="true">
+              {ETAPAS.map((item, i) => (
+                <span key={item.rotulo} className={i <= etapa || concluido ? "is-on" : ""} />
+              ))}
+            </div>
 
-              <form className="cad__form" onSubmit={enviar} noValidate>
-                <div className={`cad__panel cad__panel--${direcao}`} key={etapa}>
-                  <header className="cad__head">
-                    <span className="cad__eyebrow">
-                      Etapa {etapa + 1} de {ETAPAS.length}
-                      {etapaAtual.opcional && " · Opcional"}
-                    </span>
-                    <h1 ref={tituloRef} tabIndex={-1}>
-                      {etapaAtual.titulo}
-                    </h1>
-                    <p>{etapaAtual.descricao}</p>
-                  </header>
+            {concluido ? (
+              <div className="cad-sucesso" role="status">
+                <span className="cad-sucesso__selo">
+                  <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                    <circle cx="24" cy="24" r="22" />
+                    <path d="M14 25l7 7 13-15" />
+                  </svg>
+                </span>
+                <h1>Tudo certo, {form.nome.trim().split(/\s+/)[0]}!</h1>
+                <p>
+                  Seu passaporte foi emitido e sua conta está criada. Estamos
+                  preparando a sua área, só um instante.
+                </p>
+                <span className="cad-sucesso__barra" aria-hidden="true" />
+              </div>
+            ) : (
+              <>
+                <p className="cad__sr" role="status" aria-live="polite">
+                  Etapa {etapa + 1} de {total}: {etapaAtual.titulo}
+                </p>
 
-                  <div className="cad__fields">{conteudoEtapa()}</div>
-                </div>
+                <form className="cad__form" onSubmit={enviar} noValidate>
+                  <div className={`cad__panel cad__panel--${direcao}`} key={etapa}>
+                    <header className="cad__head">
+                      <span className="cad__eyebrow">
+                        {etapaAtual.rotulo}
+                        {etapaAtual.opcional && " · Opcional"}
+                      </span>
+                      <h1 ref={tituloRef} tabIndex={-1}>
+                        {etapaAtual.titulo}
+                      </h1>
+                      <p>{etapaAtual.descricao}</p>
+                    </header>
 
-                {erroEnvio && (
-                  <div className="cad__alert" role="alert">
-                    <Icone nome="alert" tamanho={18} />
-                    <span>{erroEnvio}</span>
+                    <div className="cad__fields">{conteudoEtapa()}</div>
                   </div>
-                )}
 
-                <div className="cad__actions">
-                  {etapa > 0 && (
-                    <button
-                      type="button"
-                      className="cad__back-btn"
-                      onClick={() => irPara(etapa - 1)}
-                      disabled={enviando}
-                      aria-label="Voltar para a etapa anterior"
-                    >
-                      <Icone nome="back" tamanho={18} />
-                      <span>Voltar</span>
-                    </button>
+                  {erroEnvio && (
+                    <div className="cad__alert" role="alert">
+                      <Icone nome="alert" tamanho={18} />
+                      <span>{erroEnvio}</span>
+                    </div>
                   )}
-                  <button
-                    type="submit"
-                    className={`btn btn--primary cad__next${enviando ? " is-loading" : ""}`}
-                    disabled={enviando}
-                  >
-                    {enviando && <span className="cad__spinner" aria-hidden="true" />}
-                    {rotuloBotao()}
-                    {!enviando && <Icone nome="arrow" tamanho={18} />}
-                  </button>
-                </div>
-              </form>
 
-              <p className="cad__switch">
-                Já tem uma conta? <Link to="/login">Entrar</Link>
-              </p>
-            </>
+                  <div className="cad__actions">
+                    {etapa > 0 && (
+                      <button
+                        type="button"
+                        className="cad__back-btn"
+                        onClick={() => irPara(etapa - 1)}
+                        disabled={enviando}
+                        aria-label="Voltar para a etapa anterior"
+                      >
+                        Voltar
+                      </button>
+                    )}
+                    <button
+                      type="submit"
+                      className={`cad-submit${enviando ? " is-loading" : ""}`}
+                      disabled={enviando}
+                    >
+                      <span className="cad-submit__label">{rotuloBotao()}</span>
+                      <span className="cad-submit__badge" aria-hidden="true">
+                        <span className="cad-submit__plane">
+                          <Aviao />
+                          <Aviao />
+                        </span>
+                      </span>
+                    </button>
+                  </div>
+                </form>
+              </>
+            )}
+          </div>
+
+          {!concluido && (
+            <p className="cad__switch">
+              Já tem uma conta? <Link to="/login">Entrar</Link>
+            </p>
           )}
         </div>
       </section>

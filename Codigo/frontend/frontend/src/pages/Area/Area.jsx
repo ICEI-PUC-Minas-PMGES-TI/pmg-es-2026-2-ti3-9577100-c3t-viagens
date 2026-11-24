@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import ClienteLayout from '../../components/Cliente/ClienteLayout/ClienteLayout'
-import KpiCard from '../../components/Admin/KpiCard/KpiCard'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
@@ -16,12 +15,37 @@ import {
 } from '../../services/reservas'
 import { encerrarSessao, getClienteId, getClienteNome } from '../../services/sessao'
 import { MAX_PASSAGEIROS, validarPassageiros, solicitacaoAberta } from '../../utils/solicitacao'
+import {
+  Aviso,
+  BarraFiltro,
+  CartaoAcao,
+  ErroComRetry,
+  EstadoVazio,
+  KpiFiltro,
+  ProximaViagem,
+  StatusAoVivo,
+  TabelaEsqueleto,
+} from '../../components/Cliente/Painel/Painel'
+import { Acoes, BotaoAcao, CelulaAvatar, CelulaIcone, Subtexto } from '../../components/Cliente/ListaCelulas/ListaCelulas'
+import { diasAte } from '../../utils/data'
 import './Area.css'
 
 /** De quanto em quanto tempo a lista do cliente consulta o backend para refletir mudanças de status do admin. */
 const INTERVALO_ATUALIZACAO_MS = 5000
 const MAX_OBSERVACOES = 500
 const CAMPOS_DO_FORM = ['destino', 'dataIda', 'dataVolta', 'numPassageiros', 'observacoes']
+
+/** Quanto tempo o aviso de "situação atualizada" fica na tela, e por quanto tempo a linha fica marcada. */
+const DURACAO_AVISO_MS = 7000
+const DURACAO_DESTAQUE_MS = 12000
+
+const MOTIVO_BLOQUEIO = 'Só é possível alterar solicitações pendentes ou em análise.'
+
+const FILTRO_LABEL = {
+  PENDENTE: 'Pendentes',
+  EM_ANALISE: 'Em análise',
+  CONFIRMADA: 'Confirmadas',
+}
 
 const STATUS_LABEL = {
   PENDENTE: 'Pendente',
@@ -42,6 +66,12 @@ function hoje() {
   const mes = String(agora.getMonth() + 1).padStart(2, '0')
   const dia = String(agora.getDate()).padStart(2, '0')
   return `${agora.getFullYear()}-${mes}-${dia}`
+}
+
+function periodoDe(solicitacao) {
+  return solicitacao.dataVolta
+    ? `${formatarData(solicitacao.dataIda)} a ${formatarData(solicitacao.dataVolta)}`
+    : `Ida em ${formatarData(solicitacao.dataIda)}`
 }
 
 function formDaSolicitacao(solicitacao) {
@@ -84,39 +114,99 @@ function validar(form) {
   return erros
 }
 
-const SOLICITACOES_COLUNAS = [
-  {
-    key: 'destino',
-    label: 'Destino',
-    render: (row) => (
-      <span className="area__destino">
-        {row.destino}
-        {row.pacoteNome && <span className="area__pacote">Pacote: {row.pacoteNome}</span>}
-      </span>
-    ),
-  },
-  { key: 'dataIda', label: 'Ida', render: (row) => formatarData(row.dataIda) },
-  { key: 'dataVolta', label: 'Volta', render: (row) => formatarData(row.dataVolta) },
-  { key: 'numPassageiros', label: 'Passageiros', align: 'right' },
-  { key: 'id', label: 'Protocolo', render: (row) => `#${row.id}` },
-  {
-    key: 'observacoes',
-    label: 'Observações',
-    render: (row) => (row.observacoes ? <span className="area__obs">{row.observacoes}</span> : '—'),
-  },
-  {
-    key: 'status',
-    label: 'Situação',
-    align: 'right',
-    render: (row) => <Badge tone={row.status.toLowerCase()}>{STATUS_LABEL[row.status] ?? row.status}</Badge>,
-  },
-]
+/**
+ * Colunas da lista, na mesma ordem e com o mesmo visual da lista de solicitações do admin
+ * (Nº, Destino, datas, Situação e Ações por último). As ações dependem de estado da página,
+ * por isso é uma função.
+ */
+function criarColunas({ recentes, aoEditar, aoExcluir }) {
+  return [
+    {
+      key: 'id',
+      label: 'Nº',
+      render: (row) => <CelulaIcone icone="documento">{row.id}</CelulaIcone>,
+    },
+    {
+      key: 'destino',
+      label: 'Destino',
+      render: (row) => (
+        <CelulaAvatar icone="pin" tom="verde">
+          {row.destino}
+          {recentes.has(row.id) && <span className="painel__updated">Atualizada agora</span>}
+          {row.pacoteNome && <Subtexto>Pacote: {row.pacoteNome}</Subtexto>}
+        </CelulaAvatar>
+      ),
+    },
+    {
+      key: 'dataIda',
+      label: 'Ida',
+      render: (row) => <CelulaIcone icone="calendario">{formatarData(row.dataIda)}</CelulaIcone>,
+    },
+    {
+      key: 'dataVolta',
+      label: 'Volta',
+      render: (row) => <CelulaIcone icone="calendario">{formatarData(row.dataVolta)}</CelulaIcone>,
+    },
+    {
+      key: 'numPassageiros',
+      label: 'Passageiros',
+      render: (row) => <CelulaIcone icone="pessoas">{row.numPassageiros}</CelulaIcone>,
+    },
+    {
+      key: 'observacoes',
+      label: 'Observações',
+      render: (row) => (row.observacoes ? <span className="area__obs">{row.observacoes}</span> : '—'),
+    },
+    {
+      key: 'status',
+      label: 'Situação',
+      render: (row) => (
+        <Badge tone={row.status.toLowerCase()}>
+          {solicitacaoAberta(row.status) && <i className="painel__pulse" aria-hidden="true" />}
+          {STATUS_LABEL[row.status] ?? row.status}
+        </Badge>
+      ),
+    },
+    {
+      key: 'acoes',
+      label: 'Ações',
+      align: 'right',
+      render: (row) => {
+        if (!solicitacaoAberta(row.status)) return <span title={MOTIVO_BLOQUEIO}>Encerrada</span>
+        return (
+          <Acoes>
+            <BotaoAcao icone="lapis" title="Editar esta solicitação" onClick={() => aoEditar(row)}>
+              Editar
+            </BotaoAcao>
+            <BotaoAcao icone="lixeira" tom="perigo" title="Excluir esta solicitação" onClick={() => aoExcluir(row)}>
+              Excluir
+            </BotaoAcao>
+          </Acoes>
+        )
+      },
+    },
+  ]
+}
 
 function Area() {
+  const navigate = useNavigate()
+  const location = useLocation()
+
   const [solicitacoes, setSolicitacoes] = useState([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
+  const [boasVindas, setBoasVindas] = useState(Boolean(location.state?.boasVindas))
+
+  // Estado do "ao vivo": última sincronização, falha de rede e atualização manual em andamento.
+  const [ultimaAtualizacao, setUltimaAtualizacao] = useState(null)
+  const [falhaAtualizacao, setFalhaAtualizacao] = useState(false)
+  const [atualizando, setAtualizando] = useState(false)
+
+  // Mudanças de situação feitas pelo admin enquanto o cliente está na tela.
+  const [recentes, setRecentes] = useState(() => new Set())
+  const [avisoMudanca, setAvisoMudanca] = useState('')
+  const [filtro, setFiltro] = useState(null)
 
   // Modal de edição
   const [solicitacaoEditando, setSolicitacaoEditando] = useState(null)
@@ -131,8 +221,9 @@ function Area() {
   const [excluindo, setExcluindo] = useState(false)
   const [erroExcluir, setErroExcluir] = useState('')
 
-  const navigate = useNavigate()
-  const location = useLocation()
+  const atualizarRef = useRef(null)
+  const statusAnterior = useRef(null)
+  const temporizadores = useRef({ aviso: null, destaque: null })
 
   const nome = getClienteNome()
   const clienteId = getClienteId()
@@ -149,10 +240,36 @@ function Area() {
 
     let ativo = true
 
+    // Compara a situação de cada solicitação com a última leitura. Se o admin mudou algo,
+    // avisa o cliente (status do sistema visível) e destaca as linhas afetadas por alguns segundos.
+    function registrarMudancas(dados) {
+      const anterior = statusAnterior.current
+      statusAnterior.current = new Map(dados.map((s) => [s.id, s.status]))
+      if (!anterior) return
+
+      const mudadas = dados.filter((s) => anterior.has(s.id) && anterior.get(s.id) !== s.status)
+      if (mudadas.length === 0) return
+
+      setAvisoMudanca(
+        mudadas.length === 1
+          ? `A solicitação #${mudadas[0].id} (${mudadas[0].destino}) agora está ${(STATUS_LABEL[mudadas[0].status] ?? mudadas[0].status).toLowerCase()}.`
+          : `${mudadas.length} solicitações tiveram a situação atualizada.`,
+      )
+      setRecentes(new Set(mudadas.map((s) => s.id)))
+
+      clearTimeout(temporizadores.current.aviso)
+      clearTimeout(temporizadores.current.destaque)
+      temporizadores.current.aviso = setTimeout(() => setAvisoMudanca(''), DURACAO_AVISO_MS)
+      temporizadores.current.destaque = setTimeout(() => setRecentes(new Set()), DURACAO_DESTAQUE_MS)
+    }
+
     async function carregar() {
       try {
         const dados = await listarSolicitacoesDoCliente(clienteId)
-        if (ativo) setSolicitacoes(dados)
+        if (!ativo) return
+        registrarMudancas(dados)
+        setSolicitacoes(dados)
+        setUltimaAtualizacao(Date.now())
       } catch (erroCarregar) {
         if (ativo) setErro(erroCarregar.message)
       } finally {
@@ -161,33 +278,54 @@ function Area() {
     }
 
     // Atualização em segundo plano: quando o admin muda o status de uma solicitação,
-    // ela muda aqui sozinha. Falhas pontuais são ignoradas (a próxima tentativa corrige)
-    // e a lista só é regravada se algo realmente mudou.
-    async function atualizarEmSegundoPlano() {
+    // ela muda aqui sozinha. Falhas pontuais não derrubam a lista (continua o que já está na tela),
+    // mas o indicador "ao vivo" avisa que a conexão falhou. A lista só é regravada se algo mudou.
+    async function atualizar({ manual = false } = {}) {
+      const inicio = Date.now()
+      if (manual) setAtualizando(true)
       try {
         const dados = await listarSolicitacoesDoCliente(clienteId)
         if (!ativo) return
+        registrarMudancas(dados)
         setSolicitacoes((atual) => (JSON.stringify(atual) === JSON.stringify(dados) ? atual : dados))
         setErro('')
+        setFalhaAtualizacao(false)
+        setUltimaAtualizacao(Date.now())
       } catch {
-        // mantém o que já está na tela
+        if (ativo) setFalhaAtualizacao(true)
+      } finally {
+        if (manual) {
+          // Mantém o "Atualizando" visível um instante, para o clique ter resposta perceptível.
+          await new Promise((resolve) => setTimeout(resolve, Math.max(0, 700 - (Date.now() - inicio))))
+          if (ativo) setAtualizando(false)
+        }
       }
     }
 
     function aoVoltarParaAba() {
-      if (document.visibilityState === 'visible') atualizarEmSegundoPlano()
+      if (document.visibilityState === 'visible') atualizar()
     }
 
+    atualizarRef.current = atualizar
     carregar()
-    const intervalo = setInterval(atualizarEmSegundoPlano, INTERVALO_ATUALIZACAO_MS)
+    const intervalo = setInterval(atualizar, INTERVALO_ATUALIZACAO_MS)
     document.addEventListener('visibilitychange', aoVoltarParaAba)
 
     return () => {
       ativo = false
+      atualizarRef.current = null
       clearInterval(intervalo)
       document.removeEventListener('visibilitychange', aoVoltarParaAba)
     }
   }, [clienteId])
+
+  useEffect(() => {
+    const timers = temporizadores.current
+    return () => {
+      clearTimeout(timers.aviso)
+      clearTimeout(timers.destaque)
+    }
+  }, [])
 
   const sair = () => {
     encerrarSessao()
@@ -309,24 +447,25 @@ function Area() {
     }
   }, [solicitacoes])
 
-  const colunas = [
-    ...SOLICITACOES_COLUNAS,
-    {
-      key: 'acoes',
-      label: 'Ações',
-      align: 'right',
-      render: (row) => (
-        <div className="area__row-actions">
-          <button type="button" className="area__action" disabled={!solicitacaoAberta(row.status)} onClick={() => abrirEditar(row)}>
-            Editar
-          </button>
-          <button type="button" className="area__action area__action--danger" disabled={!solicitacaoAberta(row.status)} onClick={() => abrirExcluir(row)}>
-            Excluir
-          </button>
-        </div>
-      ),
-    },
-  ]
+  const linhasVisiveis = useMemo(
+    () => (filtro ? solicitacoes.filter((s) => s.status === filtro) : solicitacoes),
+    [solicitacoes, filtro],
+  )
+
+  // Próxima viagem: a solicitação ativa (não cancelada) com a data de ida mais próxima.
+  const proxima = useMemo(() => {
+    const limite = hoje()
+    return (
+      solicitacoes
+        .filter((s) => s.status !== 'CANCELADA' && s.dataIda && s.dataIda >= limite)
+        .sort((a, b) => a.dataIda.localeCompare(b.dataIda))[0] ?? null
+    )
+  }, [solicitacoes])
+
+  const alternarFiltro = (status) => setFiltro((atual) => (atual === status ? null : status))
+  const atualizarAgora = () => atualizarRef.current?.({ manual: true })
+
+  const colunas = criarColunas({ recentes, aoEditar: abrirEditar, aoExcluir: abrirExcluir })
 
   return (
     <ClienteLayout
@@ -340,40 +479,121 @@ function Area() {
         </button>
       }
     >
-      {location.state?.boasVindas && <p className="area__notice">Cadastro concluído! Sua conta já está pronta.</p>}
+      {boasVindas && (
+        <p className="area__notice" role="status">
+          <span>Cadastro concluído! Sua conta já está pronta.</span>
+          <button type="button" className="area__notice-close" onClick={() => setBoasVindas(false)} aria-label="Fechar aviso">
+            &times;
+          </button>
+        </p>
+      )}
       {aviso && <SuccessModal title="Solicitação atualizada" message={aviso} onClose={() => setAviso('')} />}
+      {avisoMudanca && <Aviso mensagem={avisoMudanca} onClose={() => setAvisoMudanca('')} />}
 
-      <section className="area__kpis">
-        <KpiCard label="Solicitações" value={totais.total} format="number" comparativo="enviadas até agora" />
-        <KpiCard label="Pendentes" value={totais.pendentes} format="number" comparativo="aguardando nossa equipe" />
-        <KpiCard label="Em análise" value={totais.emAnalise} format="number" comparativo="sendo cotadas agora" />
-        <KpiCard label="Confirmadas" value={totais.confirmadas} format="number" comparativo="reservas fechadas" />
+      <section className="painel__kpis" aria-label="Resumo das solicitações">
+        <KpiFiltro
+          indice={0}
+          tom="total"
+          label="Solicitações"
+          valor={totais.total}
+          total={totais.total}
+          comparativo="enviadas até agora"
+          ativo={filtro === null}
+          onClick={() => setFiltro(null)}
+        />
+        <KpiFiltro
+          indice={1}
+          tom="pendente"
+          label="Pendentes"
+          valor={totais.pendentes}
+          total={totais.total}
+          comparativo="aguardando nossa equipe"
+          ativo={filtro === 'PENDENTE'}
+          onClick={() => alternarFiltro('PENDENTE')}
+        />
+        <KpiFiltro
+          indice={2}
+          tom="analise"
+          label="Em análise"
+          valor={totais.emAnalise}
+          total={totais.total}
+          comparativo="sendo cotadas agora"
+          ativo={filtro === 'EM_ANALISE'}
+          onClick={() => alternarFiltro('EM_ANALISE')}
+        />
+        <KpiFiltro
+          indice={3}
+          tom="confirmada"
+          label="Confirmadas"
+          valor={totais.confirmadas}
+          total={totais.total}
+          comparativo="reservas fechadas"
+          ativo={filtro === 'CONFIRMADA'}
+          onClick={() => alternarFiltro('CONFIRMADA')}
+        />
       </section>
+      <p className="painel__tip">Dica: clique em um cartão para filtrar a lista abaixo. Clique de novo para remover o filtro.</p>
 
-      <ChartCard
-        title="Nova solicitação de reserva"
-        subtitle="Preencha destino, datas e número de passageiros para receber uma cotação personalizada."
-      >
-        <Link to="/reserva" className="btn btn--primary cliente__btn">
-          Solicitar reserva
-        </Link>
-      </ChartCard>
+      <div className={`painel__hero${proxima ? ' has-next' : ''}`}>
+        {proxima && (
+          <ProximaViagem
+            eyebrow={`Próxima viagem · #${proxima.id}`}
+            titulo={proxima.destino}
+            detalhe={`${periodoDe(proxima)} · ${proxima.numPassageiros} passageiro${proxima.numPassageiros === 1 ? '' : 's'}`}
+            status={proxima.status}
+            dias={diasAte(proxima.dataIda)}
+          />
+        )}
+        <CartaoAcao
+          titulo={!carregando && totais.total === 0 ? 'Planeje a sua primeira viagem' : 'Para onde vamos agora?'}
+          texto="Informe destino, datas e passageiros e receba uma cotação personalizada da nossa equipe."
+          rotulo="Solicitar reserva"
+          to="/reserva"
+        />
+      </div>
 
-      <section className="area__section">
-        <div className="area__section-head">
+      <section className="painel__section painel-reveal" style={{ '--i': 6 }}>
+        <div className="painel__section-head">
           <h2>Minhas solicitações</h2>
           <p>Acompanhe o andamento de cada pedido de cotação e reserva.</p>
         </div>
 
-        <ChartCard title="Solicitações de reserva" subtitle={`${totais.total} registro(s)`}>
-          {!carregando && erro ? (
-            <p className="area__error">{erro}</p>
-          ) : (
-            <DataTable
-              columns={colunas}
-              rows={solicitacoes}
-              emptyMessage={carregando ? 'Carregando suas solicitações...' : 'Você ainda não fez nenhuma solicitação de reserva.'}
+        <ChartCard
+          title="Solicitações de reserva"
+          subtitle={`${linhasVisiveis.length} solicitação(ões) na lista`}
+          legend={
+            <StatusAoVivo
+              ultimaAtualizacao={ultimaAtualizacao}
+              falha={falhaAtualizacao}
+              atualizando={atualizando}
+              onAtualizar={atualizarAgora}
             />
+          }
+        >
+          {filtro && <BarraFiltro rotulo={FILTRO_LABEL[filtro]} onLimpar={() => setFiltro(null)} />}
+
+          {carregando ? (
+            <TabelaEsqueleto texto="Carregando suas solicitações..." />
+          ) : erro ? (
+            <ErroComRetry mensagem={erro} onRetry={atualizarAgora} tentando={atualizando} />
+          ) : linhasVisiveis.length === 0 ? (
+            filtro ? (
+              <EstadoVazio mensagem={`Nenhuma solicitação com a situação “${FILTRO_LABEL[filtro]}” no momento.`}>
+                <button type="button" className="btn btn--outline cliente__btn" onClick={() => setFiltro(null)}>
+                  Ver todas as solicitações
+                </button>
+              </EstadoVazio>
+            ) : (
+              <EstadoVazio mensagem="Você ainda não fez nenhuma solicitação de reserva.">
+                <Link to="/reserva" className="btn btn--primary cliente__btn">
+                  Fazer minha primeira solicitação
+                </Link>
+              </EstadoVazio>
+            )
+          ) : (
+            <div className="painel__table">
+              <DataTable columns={colunas} rows={linhasVisiveis} />
+            </div>
           )}
         </ChartCard>
       </section>

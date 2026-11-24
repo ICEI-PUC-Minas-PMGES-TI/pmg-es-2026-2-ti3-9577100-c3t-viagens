@@ -1,62 +1,56 @@
 .admin-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 11px;
+  gap: 6px;
+  font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  padding: 4px 9px;
+  letter-spacing: 0.01em;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
   border-radius: 999px;
   white-space: nowrap;
 }
 
-.admin-badge--alta {
-  background: #fbe5e3;
-  color: var(--chart-negative);
+.admin-badge--dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
-.admin-badge--media {
-  background: #fdf0d5;
-  color: #8a5a00;
+/* Urgência / vencimento */
+.admin-badge--alta,
+.admin-badge--atrasada,
+.admin-badge--cancelada {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.admin-badge--media,
+.admin-badge--a_vencer,
+.admin-badge--pendente {
+  background: var(--warning-bg);
+  color: var(--warning-text);
 }
 
 .admin-badge--baixa {
-  background: var(--color-blue-100);
-  color: var(--color-blue-700);
-}
-
-.admin-badge--atrasada {
-  background: #fbe5e3;
-  color: var(--chart-negative);
-}
-
-.admin-badge--a_vencer {
-  background: #fdf0d5;
-  color: #8a5a00;
+  background: var(--surface-soft);
+  color: var(--text-link);
 }
 
 .admin-badge--neutral {
-  background: var(--color-blue-100);
-  color: var(--color-navy-900);
+  background: var(--surface-soft);
+  color: var(--text-strong);
 }
 
-/* Situação de uma solicitação de reserva (área do cliente). */
-.admin-badge--pendente {
-  background: #fdf0d5;
-  color: #8a5a00;
-}
-
+/* Situação de uma solicitação de reserva */
 .admin-badge--em_analise {
-  background: #e3ecfb;
-  color: #1c4a9c;
+  background: var(--info-bg);
+  color: var(--info-text);
 }
 
 .admin-badge--confirmada {
-  background: #e1f3e7;
-  color: var(--chart-positive);
-}
-
-.admin-badge--cancelada {
-  background: #fbe5e3;
-  color: var(--chart-negative);
+  background: var(--success-bg);
+  color: var(--success-text);
 }
