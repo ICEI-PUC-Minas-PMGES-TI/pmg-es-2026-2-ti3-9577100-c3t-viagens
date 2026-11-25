@@ -310,7 +310,7 @@ function SidebarBrand({ to = '/', logo, name, suffix, tag }) {
     <Link to={to} className="ui-sidebar-brand" aria-label={tag ? `${name} ${suffix} — ${tag}` : `${name} ${suffix}`}>
       <img src={logo} alt="" className="brand-logo ui-sidebar-brand__logo" />
       <SidebarFade className="ui-sidebar-brand__text" values={{ maxWidth: [170, 0] }}>
-        <span className="ui-sidebar-brand__name">
+        <span className="ui-sidebar-brand__name" translate="no">
           {name} <span className="ui-sidebar-brand__suffix">{suffix}</span>
         </span>
         {tag && <span className="ui-sidebar-brand__tag">{tag}</span>}
