@@ -15,6 +15,7 @@ import {
   SidebarLogout,
 } from '../../ui/Sidebar/Sidebar'
 import BuscaFuncionalidades from '../../ui/BuscaFuncionalidades/BuscaFuncionalidades'
+import SeletorIdioma from '../../ui/SeletorIdioma/SeletorIdioma'
 import logoC3T from '../../../assets/logo-c3t.png'
 import './AdminLayout.css'
 
@@ -387,6 +388,7 @@ function AdminLayout({ eyebrow, title, subtitle, actions, children }) {
       <div className="admin__body">
         <header className="admin__topbar">
           <div className="admin__topbar-search">
+            <SeletorIdioma />
             <BuscaFuncionalidades perfil={perfilBusca} placeholder="Buscar funcionalidade do painel…" />
           </div>
 
