@@ -13,6 +13,7 @@ import {
   SidebarLogout,
 } from '../../ui/Sidebar/Sidebar'
 import BuscaFuncionalidades from '../../ui/BuscaFuncionalidades/BuscaFuncionalidades'
+import SeletorIdioma from '../../ui/SeletorIdioma/SeletorIdioma'
 import logoC3T from '../../../assets/logo-c3t.png'
 import '../../Admin/AdminLayout/AdminLayout.css'
 import './ClienteLayout.css'
@@ -283,6 +284,7 @@ function ClienteLayout({ nome, activeKey = 'solicitacoes', eyebrow, title, subti
       <div className="admin__body">
         <header className="admin__topbar">
           <div className="admin__topbar-search">
+            <SeletorIdioma />
             <BuscaFuncionalidades
               perfil={autenticado ? 'CLIENTE' : 'VISITANTE'}
               placeholder={autenticado ? 'Buscar na sua área…' : 'O que você procura?'}

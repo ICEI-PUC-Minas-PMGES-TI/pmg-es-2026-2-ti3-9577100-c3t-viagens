@@ -9,6 +9,7 @@ import {
   estaAutenticado,
   getClienteNome,
 } from '../../services/sessao'
+import SeletorIdioma from '../ui/SeletorIdioma/SeletorIdioma'
 import logoC3T from '../../assets/logo-c3t.png'
 import './Header.css'
 
@@ -133,7 +134,7 @@ function Header() {
       <div className="site-header__inner container container--wide">
         <Link to="/" className="site-header__brand" onClick={fecharMenu}>
           <img src={logoC3T} alt="" className="brand-logo" />
-          <b>
+          <b translate="no">
             C3T <span>Viagens</span>
           </b>
         </Link>
@@ -145,6 +146,7 @@ function Header() {
         </nav>
 
         <div className="site-header__auth">
+          <SeletorIdioma />
           {admin ? (
             <>
               <Link to="/admin" className="site-header__ghost">
@@ -207,6 +209,7 @@ function Header() {
         </div>
 
         <div className="site-header__mobile-auth" style={{ '--i': NAV_LINKS.length }}>
+          <SeletorIdioma />
           {admin ? (
             <>
               <Link to="/admin" onClick={fecharMenu}>

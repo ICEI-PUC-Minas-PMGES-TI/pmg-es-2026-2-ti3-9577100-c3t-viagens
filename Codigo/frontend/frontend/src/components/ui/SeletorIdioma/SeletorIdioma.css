@@ -1,0 +1,54 @@
+/*
+ * Seletor de idioma (topbar do painel/área do cliente e cabeçalho do site).
+ * Só usa tokens de styles/tokens.css, então acompanha modo escuro e alto contraste.
+ */
+.seletor-idioma {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 44px;
+  background: var(--surface);
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  color: var(--color-slate);
+  box-shadow: 0 1px 2px rgba(11, 37, 69, 0.05);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.seletor-idioma:hover {
+  border-color: color-mix(in srgb, var(--text-accent) 45%, var(--color-line));
+}
+
+.seletor-idioma:focus-within {
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 22%, transparent);
+}
+
+.seletor-idioma__icone {
+  position: absolute;
+  left: 14px;
+  display: inline-flex;
+  pointer-events: none;
+}
+
+.seletor-idioma__select {
+  height: 100%;
+  padding: 0 14px 0 40px;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  color: var(--text-strong);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+.seletor-idioma__select option {
+  color: #111c29;
+  background: #ffffff;
+}
