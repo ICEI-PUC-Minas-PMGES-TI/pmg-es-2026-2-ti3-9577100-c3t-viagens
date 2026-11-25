@@ -146,7 +146,15 @@
   flex: 0 0 100%;
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
   margin-bottom: -4px;
+}
+
+/* A busca divide a linha com o seletor de idioma: ocupa o que sobra, até 440px. */
+.admin__topbar-search .busca-func {
+  flex: 0 1 440px;
+  min-width: 0;
 }
 
 .admin__topbar-actions {

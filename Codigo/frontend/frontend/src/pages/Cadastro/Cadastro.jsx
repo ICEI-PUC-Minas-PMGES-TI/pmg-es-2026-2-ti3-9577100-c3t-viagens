@@ -828,7 +828,7 @@ function Cadastro() {
       >
         <div className="cad__glow" aria-hidden="true" />
         <div className="cad__aside-inner">
-          <Link to="/" className="cad__brand">
+          <Link to="/" className="cad__brand" translate="no">
             <img src={logoC3T} alt="" width="40" height="44" className="brand-logo" />
             C3T <span>Viagens</span>
           </Link>

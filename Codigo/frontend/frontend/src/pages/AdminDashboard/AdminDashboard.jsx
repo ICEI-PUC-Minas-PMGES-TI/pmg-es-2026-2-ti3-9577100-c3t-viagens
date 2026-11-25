@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
+import useIdioma from '../../hooks/useIdioma'
 import KpiCard from '../../components/Admin/KpiCard/KpiCard'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import AreaLineChart from '../../components/Admin/charts/AreaLineChart'
@@ -59,7 +60,8 @@ function SecaoCabecalho({ titulo, descricao }) {
 
 /** Faixa de boas-vindas com os atalhos do que precisa de atenção hoje. */
 function Boasvindas({ nome, mensagem, atalhos, carregando }) {
-  const dataExtenso = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const { locale } = useIdioma()
+  const dataExtenso = new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
     <section className="admin-hero" aria-label="Resumo do dia">

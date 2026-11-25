@@ -328,6 +328,11 @@ button.site-header__ghost {
     gap: 4px;
   }
 
+  .site-header__mobile-auth .seletor-idioma {
+    align-self: flex-start;
+    margin-bottom: 10px;
+  }
+
   .site-header__mobile-auth a,
   .site-header__mobile-auth button {
     color: rgba(255, 255, 255, 0.88);
