@@ -1,4 +1,8 @@
-/* Área do cliente: lista de vouchers. */
+/* =====================================================================
+   Área do cliente — Vouchers como CARTÕES DE EMBARQUE
+   Prefixo bp- (boarding pass). Cores só dos tokens do projeto, então
+   funciona nos temas claro, escuro e de alto contraste.
+   ===================================================================== */
 
 .vouchers__error {
   padding: 14px 18px;
@@ -9,22 +13,578 @@
   border-radius: var(--radius-sm);
 }
 
-.vouchers__codigo {
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--color-navy-900);
-  white-space: nowrap;
+.vouchers {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
 }
 
-.vouchers__enviado {
+.vouchers__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.vouchers__head h2 {
+  font-size: 19px;
+  font-weight: 650;
+  color: var(--color-navy-900);
+}
+
+.vouchers__head p {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+/* Selo redondo com a contagem de vouchers prontos (parece um carimbo de passaporte). */
+.vouchers__badge {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 74px;
+  height: 74px;
+  flex: none;
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--color-blue-700);
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  outline: 1.5px dashed currentColor;
+  outline-offset: 4px;
+  transform: rotate(-8deg);
+  animation: bp-stamp 0.7s var(--ease) 0.2s backwards;
+}
+
+.vouchers__badge small {
+  margin-top: 3px;
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.vouchers__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr));
+  gap: 26px 24px;
+}
+
+/* ---------------------------------------------------------------------
+   Cartão
+   --------------------------------------------------------------------- */
+
+.bp {
+  --stub: 220px;
+  --notch: 13px;
+  --on-dark: rgba(255, 255, 255, 0.62);
+  --accent: color-mix(in srgb, var(--color-blue-600) 55%, white 45%);
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 50%;
+  container-type: inline-size;
+  transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.3s var(--ease);
+  animation: bp-rise 0.7s var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 90ms);
+  will-change: transform;
+}
+
+.bp__shape {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--stub);
+  filter: drop-shadow(0 18px 22px rgba(7, 22, 39, 0.28));
+  transition: filter 0.3s var(--ease);
+}
+
+.bp:hover .bp__shape {
+  filter: drop-shadow(0 26px 30px rgba(7, 22, 39, 0.38));
+}
+
+/* ----- Corpo escuro ----- */
+
+.bp__main {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 26px 30px 26px 30px;
+  color: var(--color-white);
+  background:
+    radial-gradient(520px 240px at 0% 0%, color-mix(in srgb, var(--color-blue-600) 48%, transparent), transparent 72%),
+    radial-gradient(rgba(255, 255, 255, 0.075) 1px, transparent 1.3px) 0 0 / 14px 14px,
+    linear-gradient(135deg, var(--color-navy-950) 0%, color-mix(in srgb, var(--color-navy-950) 62%, var(--color-blue-700)) 100%);
+  border-radius: 18px 0 0 18px;
+  /* recortes semicirculares do picote, nos cantos do lado do canhoto */
+  --m: radial-gradient(circle var(--notch) at 100% 0, #0000 97%, #000);
+  --n: radial-gradient(circle var(--notch) at 100% 100%, #0000 97%, #000);
+  -webkit-mask: var(--m), var(--n);
+  -webkit-mask-composite: source-in;
+  mask: var(--m), var(--n);
+  mask-composite: intersect;
+}
+
+.bp__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bp__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bp__brand svg {
+  color: var(--accent);
+  transform: rotate(45deg);
+}
+
+.bp__kind {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--on-dark);
+}
+
+.bp__dest small,
+.bp__leg small,
+.bp__meta dt {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--on-dark);
+}
+
+.bp .bp__dest h3 {
+  margin-top: 6px;
+  font-family: var(--font-serif);
+  font-size: clamp(30px, 8cqi, 44px);
+  font-weight: 450;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--color-white);
+  text-wrap: balance;
+}
+
+/* ----- Ida · avião · volta ----- */
+
+.bp__legs {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.bp__leg {
+  display: flex;
+  flex-direction: column;
+  min-width: 78px;
+}
+
+.bp__leg--end {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.bp__leg strong {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 4px;
+  font-family: var(--font-serif);
+  font-size: 38px;
+  font-weight: 450;
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+  color: var(--color-white);
+}
+
+.bp__leg strong span {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+}
+
+.bp__leg em {
+  margin-top: 4px;
   font-size: 11.5px;
+  font-style: normal;
+  color: var(--on-dark);
+}
+
+.bp__flight {
+  position: relative;
+  flex: 1;
+  min-width: 40px;
+  height: 28px;
+}
+
+.bp__dash {
+  position: absolute;
+  inset: 50% 0 auto;
+  border-top: 2px dashed rgba(255, 255, 255, 0.32);
+}
+
+.bp__plane {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+  transform: translate(-50%, -50%) rotate(90deg);
+  animation: bp-fly 5.5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.bp__plane svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ----- Dados do passageiro ----- */
+
+.bp__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 30px;
+  margin: 0;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.bp__meta dd {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-white);
+}
+
+/* ----- Canhoto ----- */
+
+.bp__stub {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px 22px;
+  color: var(--color-navy-900);
+  background: var(--color-white);
+  border-radius: 0 18px 18px 0;
+  --m: radial-gradient(circle var(--notch) at 0 0, #0000 97%, #000);
+  --n: radial-gradient(circle var(--notch) at 0 100%, #0000 97%, #000);
+  -webkit-mask: var(--m), var(--n);
+  -webkit-mask-composite: source-in;
+  mask: var(--m), var(--n);
+  mask-composite: intersect;
+}
+
+/* linha de picote */
+.bp__stub::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--notch) + 4px) auto calc(var(--notch) + 4px) 0;
+  border-left: 2px dashed var(--color-line);
+}
+
+.bp__stub-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
   color: var(--color-slate);
 }
 
-/* Selo de situação com a data de envio por e-mail logo abaixo. */
-.vouchers__situacao {
+.bp__code {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color: var(--color-navy-900);
+}
+
+.bp__barcode {
+  display: block;
+  width: 100%;
+  height: 44px;
+  color: var(--color-navy-900);
+  opacity: 0.88;
+}
+
+.bp__status {
   display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
+  align-items: center;
+  align-self: flex-start;
+  gap: 7px;
+  padding: 5px 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+.bp__status i {
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 50%;
+  animation: bp-blink 1.8s ease-in-out infinite;
+}
+
+.bp__status--breve {
+  color: var(--warning-text);
+  background: var(--warning-bg);
+}
+
+.bp__status--futuro {
+  color: var(--info-text);
+  background: var(--info-bg);
+}
+
+.bp__status--passado {
+  color: var(--color-slate);
+  background: var(--color-blue-100);
+}
+
+.bp__status--passado i {
+  animation: none;
+}
+
+.bp__status--cancelada {
+  color: var(--danger-text);
+  background: var(--danger-bg);
+}
+
+.bp__download .voucher-pdf {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+}
+
+.bp__download .voucher-pdf__botao {
+  flex: 1;
+  justify-content: center;
+  padding: 11px 14px;
+  font-size: 13px;
+  color: var(--color-white);
+  background: var(--color-navy-900);
+  border-radius: var(--radius-sm);
+}
+
+.bp__download .voucher-pdf__botao:hover:not(:disabled) {
+  background: var(--color-blue-700);
+}
+
+.bp__sent {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--color-slate);
+}
+
+/* ----- Brilho holográfico que acompanha o mouse ----- */
+
+.bp__sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(360px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.2), transparent 55%);
+  mix-blend-mode: soft-light;
+  transition: opacity 0.3s var(--ease);
+}
+
+.bp:hover .bp__sheen {
+  opacity: 1;
+}
+
+/* ----- Cancelado ----- */
+
+.bp.is-cancelada .bp__main {
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1.3px) 0 0 / 14px 14px,
+    linear-gradient(135deg, #2a3039, #3a424d);
+}
+
+.bp.is-cancelada .bp__plane,
+.bp.is-cancelada .bp__brand svg {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.bp.is-cancelada .bp__plane {
+  animation: none;
+  left: 50%;
+}
+
+.bp.is-cancelada .bp__leg strong,
+.bp.is-cancelada .bp__dest h3 {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  text-decoration-color: rgba(255, 154, 146, 0.7);
+}
+
+/* Carimbo estilo marca d'água: grande, no centro do corpo e translúcido,
+   para não esconder as datas e o passageiro. */
+.bp__stamp {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  padding: 4px 18px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #ff9a92;
+  border: 3px solid #ff9a92;
+  border-radius: 6px;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  opacity: 0.5;
+  pointer-events: none;
+  animation: bp-stamp 0.6s var(--ease) 0.3s backwards;
+}
+
+/* ---------------------------------------------------------------------
+   Em cartões estreitos o canhoto desce para baixo do corpo
+   --------------------------------------------------------------------- */
+
+@container (max-width: 520px) {
+  .bp__shape {
+    grid-template-columns: 1fr;
+  }
+
+  .bp__main {
+    padding: 22px 22px 24px;
+    border-radius: 18px 18px 0 0;
+    --m: radial-gradient(circle var(--notch) at 0 100%, #0000 97%, #000);
+    --n: radial-gradient(circle var(--notch) at 100% 100%, #0000 97%, #000);
+  }
+
+  .bp__stub {
+    padding: 22px;
+    border-radius: 0 0 18px 18px;
+    --m: radial-gradient(circle var(--notch) at 0 0, #0000 97%, #000);
+    --n: radial-gradient(circle var(--notch) at 100% 0, #0000 97%, #000);
+  }
+
+  .bp__stub::before {
+    inset: 0 calc(var(--notch) + 4px) auto;
+    border-left: 0;
+    border-top: 2px dashed var(--color-line);
+  }
+
+  .bp__leg strong {
+    font-size: 32px;
+  }
+
+  .bp__stamp {
+    font-size: 22px;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Movimento
+   --------------------------------------------------------------------- */
+
+@keyframes bp-rise {
+  from {
+    opacity: 0;
+    translate: 0 26px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes bp-fly {
+  0% {
+    left: 0;
+    opacity: 0;
+    top: 60%;
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    top: 22%;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+    top: 60%;
+  }
+}
+
+@keyframes bp-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes bp-stamp {
+  0% {
+    opacity: 0;
+    scale: 1.8;
+  }
+  60% {
+    opacity: 1;
+    scale: 0.94;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp,
+  .vouchers__badge,
+  .bp__stamp,
+  .bp__plane,
+  .bp__status i {
+    animation: none;
+  }
+
+  .bp {
+    transform: none;
+    transition: none;
+  }
+
+  .bp__plane {
+    left: 50%;
+  }
+}
+
+:root[data-contrast='high'] .bp__shape {
+  filter: none;
+}
+
+:root[data-contrast='high'] .bp__main {
+  border: 2px solid var(--color-white);
 }

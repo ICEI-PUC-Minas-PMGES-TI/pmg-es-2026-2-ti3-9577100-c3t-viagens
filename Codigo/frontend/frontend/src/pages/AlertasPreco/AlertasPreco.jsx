@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import ClienteLayout from '../../components/Cliente/ClienteLayout/ClienteLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
-import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import Modal from '../../components/Admin/Modal/Modal'
 import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
+import { EstadoVazio, TabelaEsqueleto } from '../../components/Cliente/Painel/Painel'
 import Wizard from '../../components/Wizard/Wizard'
 import Campo from '../../components/Wizard/Campo'
 import { Destaque, Linha } from '../../components/Wizard/Pecas'
 import { useWizard } from '../../components/Wizard/useWizard'
 import { cancelarAlertaPreco, criarAlertaPreco, listarAlertasPreco } from '../../services/alertasPreco'
 import { getClienteId, getClienteNome } from '../../services/sessao'
+import { diasAte } from '../../utils/data'
 import { formatCurrencyCents, formatDate } from '../../utils/format'
 import { hoje } from '../../utils/viagem'
 import {
@@ -44,6 +45,107 @@ const ETAPAS = [
     foco: 'valorMeta',
   },
 ]
+
+/** "Belo Horizonte" -> "BEL": código decorativo de 3 letras, só para dar clima de cartão de embarque. */
+function codigoDoLugar(texto) {
+  const limpo = String(texto ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z]/g, '')
+    .toUpperCase()
+  return (limpo.slice(0, 3) || '---').padEnd(3, '-')
+}
+
+/** Quanto da validade já foi consumido (0 a 100), do dia da criação até o fim do dia de validade. */
+function progressoDaValidade(alerta) {
+  const inicio = new Date(alerta.criadoEm ?? Date.now()).getTime()
+  const [ano, mes, dia] = String(alerta.validade).split('-').map(Number)
+  const fim = new Date(ano, mes - 1, dia, 23, 59, 59).getTime()
+  if (!Number.isFinite(inicio) || !Number.isFinite(fim) || fim <= inicio) return 100
+  return Math.min(100, Math.max(0, Math.round(((Date.now() - inicio) / (fim - inicio)) * 100)))
+}
+
+function textoDaValidade(alerta) {
+  if (!alerta.validade) return ''
+  const dias = diasAte(alerta.validade)
+  if (alerta.status !== 'ATIVO') return `Válido até ${formatDate(alerta.validade)}`
+  if (dias < 0) return `Expirou em ${formatDate(alerta.validade)}`
+  if (dias === 0) return 'Vale só até hoje'
+  if (dias === 1) return 'Falta 1 dia'
+  return `Faltam ${dias} dias · até ${formatDate(alerta.validade)}`
+}
+
+/** Alerta como uma etiqueta de bagagem: trecho, meta de preço e barra de validade. */
+function EtiquetaAlerta({ alerta, indice, aoCancelar }) {
+  const ativo = alerta.status === 'ATIVO'
+  const atingido = alerta.status === 'ATINGIDO'
+  const progresso = progressoDaValidade(alerta)
+  const urgente = ativo && alerta.validade && diasAte(alerta.validade) <= 7
+
+  return (
+    <li className={`alt alt--${String(alerta.status ?? '').toLowerCase()}`} style={{ '--i': Math.min(indice, 8) }}>
+      <span className="alt__hole" aria-hidden="true" />
+
+      <header className="alt__top">
+        <Badge tone={tomDoAlerta(alerta.status)}>
+          {ativo && <i className="painel__pulse" aria-hidden="true" />}
+          {ROTULO_ALERTA[alerta.status] ?? alerta.status}
+        </Badge>
+        <span className="alt__n">Alerta nº {alerta.id}</span>
+      </header>
+
+      <div className="alt__trecho" aria-label={`${alerta.origem} para ${alerta.destino}`}>
+        <div className="alt__lugar">
+          <strong aria-hidden="true">{codigoDoLugar(alerta.origem)}</strong>
+          <span>{alerta.origem}</span>
+        </div>
+        <span className="alt__voo" aria-hidden="true">
+          <i />
+          <svg viewBox="0 0 24 24" width="20" height="20">
+            <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="currentColor" />
+          </svg>
+        </span>
+        <div className="alt__lugar alt__lugar--fim">
+          <strong aria-hidden="true">{codigoDoLugar(alerta.destino)}</strong>
+          <span>{alerta.destino}</span>
+        </div>
+      </div>
+
+      <div className="alt__meta">
+        <small>{atingido ? 'Meta atingida' : 'Quero pagar até'}</small>
+        <strong>{formatCurrencyCents(Number(alerta.valorMeta ?? 0))}</strong>
+      </div>
+
+      <div className="alt__validade">
+        <div
+          className={`alt__barra${urgente ? ' is-urgente' : ''}`}
+          role="img"
+          aria-label={`${progresso}% do prazo de validade já passou`}
+        >
+          <i style={{ width: `${progresso}%` }} />
+        </div>
+        <span>{textoDaValidade(alerta)}</span>
+      </div>
+
+      {podeCancelar(alerta) && (
+        <button
+          type="button"
+          className="alertas__acao alt__cancelar"
+          aria-label={`Cancelar alerta de ${alerta.origem} para ${alerta.destino}`}
+          onClick={() => aoCancelar(alerta)}
+        >
+          Cancelar alerta
+        </button>
+      )}
+
+      {atingido && (
+        <span className="alt__fita" aria-hidden="true">
+          Meta!
+        </span>
+      )}
+    </li>
+  )
+}
 
 function AlertasPreco() {
   const clienteId = getClienteId()
@@ -201,35 +303,6 @@ function AlertasPreco() {
     }
   }
 
-  const COLUNAS = [
-    { key: 'trecho', label: 'Trecho', render: (row) => `${row.origem} → ${row.destino}` },
-    { key: 'valorMeta', label: 'Valor desejado', align: 'right', render: (row) => formatCurrencyCents(Number(row.valorMeta ?? 0)) },
-    { key: 'validade', label: 'Válido até', render: (row) => formatDate(row.validade) },
-    {
-      key: 'status',
-      label: 'Situação',
-      render: (row) => <Badge tone={tomDoAlerta(row.status)}>{ROTULO_ALERTA[row.status] ?? row.status}</Badge>,
-    },
-    {
-      key: 'acoes',
-      label: 'Ações',
-      align: 'right',
-      render: (row) =>
-        podeCancelar(row) ? (
-          <button
-            type="button"
-            className="alertas__acao"
-            aria-label={`Cancelar alerta de ${row.origem} para ${row.destino}`}
-            onClick={() => abrirCancelamento(row)}
-          >
-            Cancelar
-          </button>
-        ) : (
-          '—'
-        ),
-    },
-  ]
-
   return (
     <ClienteLayout
       nome={nome}
@@ -262,11 +335,17 @@ function AlertasPreco() {
       />
 
       <ChartCard title="Meus alertas" subtitle={`${contarAtivos(alertas)} ativo(s) de ${alertas.length}`}>
-        <DataTable
-          columns={COLUNAS}
-          rows={alertas}
-          emptyMessage={carregando ? 'Carregando...' : 'Você ainda não criou nenhum alerta de preço.'}
-        />
+        {carregando && alertas.length === 0 ? (
+          <TabelaEsqueleto texto="Carregando seus alertas..." />
+        ) : alertas.length === 0 ? (
+          <EstadoVazio mensagem="Você ainda não criou nenhum alerta de preço. Use o formulário acima para criar o primeiro." />
+        ) : (
+          <ul className="alt-grid">
+            {alertas.map((alerta, indice) => (
+              <EtiquetaAlerta key={alerta.id} alerta={alerta} indice={indice} aoCancelar={abrirCancelamento} />
+            ))}
+          </ul>
+        )}
       </ChartCard>
 
       {cancelando && (

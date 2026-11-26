@@ -14,6 +14,7 @@ import {
 } from '../../ui/Sidebar/Sidebar'
 import BuscaFuncionalidades from '../../ui/BuscaFuncionalidades/BuscaFuncionalidades'
 import SeletorIdioma from '../../ui/SeletorIdioma/SeletorIdioma'
+import TopbarFlight from '../../ui/TopbarFlight/TopbarFlight'
 import logoC3T from '../../../assets/logo-c3t.png'
 import '../../Admin/AdminLayout/AdminLayout.css'
 import './ClienteLayout.css'
@@ -283,6 +284,7 @@ function ClienteLayout({ nome, activeKey = 'solicitacoes', eyebrow, title, subti
 
       <div className="admin__body">
         <header className="admin__topbar">
+          <TopbarFlight />
           <div className="admin__topbar-search">
             <SeletorIdioma />
             <BuscaFuncionalidades
