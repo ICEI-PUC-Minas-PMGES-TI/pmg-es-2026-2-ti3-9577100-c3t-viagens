@@ -18,16 +18,18 @@ import { MAX_PASSAGEIROS, validarPassageiros, solicitacaoAberta } from '../../ut
 import {
   Aviso,
   BarraFiltro,
-  CartaoAcao,
   ErroComRetry,
   EstadoVazio,
-  KpiFiltro,
-  ProximaViagem,
   StatusAoVivo,
   TabelaEsqueleto,
 } from '../../components/Cliente/Painel/Painel'
+import HeroCeu from '../../components/Cliente/Dashboard/HeroCeu'
+import AnelKpi from '../../components/Cliente/Dashboard/AnelKpi'
+import { BilheteViagem, BilheteVazio } from '../../components/Cliente/Dashboard/BilheteViagem'
+import CartaoSolicitacao, { AlternadorVista } from '../../components/Cliente/Dashboard/CartaoSolicitacao'
+import Confete from '../../components/Cliente/Dashboard/Confete'
 import { Acoes, BotaoAcao, CelulaAvatar, CelulaIcone, Subtexto } from '../../components/Cliente/ListaCelulas/ListaCelulas'
-import { diasAte } from '../../utils/data'
+import '../../components/Dashboard/dashboard.css'
 import './Area.css'
 
 /** De quanto em quanto tempo a lista do cliente consulta o backend para refletir mudanças de status do admin. */
@@ -38,6 +40,16 @@ const CAMPOS_DO_FORM = ['destino', 'dataIda', 'dataVolta', 'numPassageiros', 'ob
 /** Quanto tempo o aviso de "situação atualizada" fica na tela, e por quanto tempo a linha fica marcada. */
 const DURACAO_AVISO_MS = 7000
 const DURACAO_DESTAQUE_MS = 12000
+
+const CHAVE_VISTA = 'c3t:areaVista'
+
+function vistaSalva() {
+  try {
+    return localStorage.getItem(CHAVE_VISTA) === 'tabela' ? 'tabela' : 'cartoes'
+  } catch {
+    return 'cartoes'
+  }
+}
 
 const MOTIVO_BLOQUEIO = 'Só é possível alterar solicitações pendentes ou em análise.'
 
@@ -207,6 +219,8 @@ function Area() {
   const [recentes, setRecentes] = useState(() => new Set())
   const [avisoMudanca, setAvisoMudanca] = useState('')
   const [filtro, setFiltro] = useState(null)
+  const [vista, setVista] = useState(vistaSalva)
+  const [confete, setConfete] = useState(false)
 
   // Modal de edição
   const [solicitacaoEditando, setSolicitacaoEditando] = useState(null)
@@ -256,6 +270,7 @@ function Area() {
           : `${mudadas.length} solicitações tiveram a situação atualizada.`,
       )
       setRecentes(new Set(mudadas.map((s) => s.id)))
+      if (mudadas.some((s) => s.status === 'CONFIRMADA')) setConfete(true)
 
       clearTimeout(temporizadores.current.aviso)
       clearTimeout(temporizadores.current.destaque)
@@ -462,6 +477,15 @@ function Area() {
     )
   }, [solicitacoes])
 
+  const mudarVista = (nova) => {
+    setVista(nova)
+    try {
+      localStorage.setItem(CHAVE_VISTA, nova)
+    } catch {
+      // Sem armazenamento disponível: a escolha só vale nesta visita.
+    }
+  }
+
   const alternarFiltro = (status) => setFiltro((atual) => (atual === status ? null : status))
   const atualizarAgora = () => atualizarRef.current?.({ manual: true })
 
@@ -469,6 +493,7 @@ function Area() {
 
   return (
     <ClienteLayout
+      variant="dashboard"
       nome={nome}
       eyebrow="Área do cliente"
       title={`Olá, ${nome ?? 'viajante'}`}
@@ -488,45 +513,58 @@ function Area() {
         </p>
       )}
       {aviso && <SuccessModal title="Solicitação atualizada" message={aviso} onClose={() => setAviso('')} />}
+      {confete && <Confete aoTerminar={() => setConfete(false)} />}
       {avisoMudanca && <Aviso mensagem={avisoMudanca} onClose={() => setAvisoMudanca('')} />}
 
-      <section className="painel__kpis" aria-label="Resumo das solicitações">
-        <KpiFiltro
+      <HeroCeu nome={nome} totais={totais} carregando={carregando} />
+
+      <section className="area__kpis" aria-label="Resumo das solicitações">
+        <AnelKpi
           indice={0}
           tom="total"
           label="Solicitações"
           valor={totais.total}
           total={totais.total}
+          cor="#1c6a9c"
+          segmentos={[
+            { valor: totais.pendentes, cor: '#d98e2b' },
+            { valor: totais.emAnalise, cor: '#2a78b0' },
+            { valor: totais.confirmadas, cor: '#2f9e7d' },
+            { valor: Math.max(0, totais.total - totais.pendentes - totais.emAnalise - totais.confirmadas), cor: '#8a97a6' },
+          ]}
           comparativo="enviadas até agora"
           ativo={filtro === null}
           onClick={() => setFiltro(null)}
         />
-        <KpiFiltro
+        <AnelKpi
           indice={1}
           tom="pendente"
           label="Pendentes"
           valor={totais.pendentes}
           total={totais.total}
+          cor="#d98e2b"
           comparativo="aguardando nossa equipe"
           ativo={filtro === 'PENDENTE'}
           onClick={() => alternarFiltro('PENDENTE')}
         />
-        <KpiFiltro
+        <AnelKpi
           indice={2}
           tom="analise"
           label="Em análise"
           valor={totais.emAnalise}
           total={totais.total}
+          cor="#2a78b0"
           comparativo="sendo cotadas agora"
           ativo={filtro === 'EM_ANALISE'}
           onClick={() => alternarFiltro('EM_ANALISE')}
         />
-        <KpiFiltro
+        <AnelKpi
           indice={3}
           tom="confirmada"
           label="Confirmadas"
           valor={totais.confirmadas}
           total={totais.total}
+          cor="#2f9e7d"
           comparativo="reservas fechadas"
           ativo={filtro === 'CONFIRMADA'}
           onClick={() => alternarFiltro('CONFIRMADA')}
@@ -534,25 +572,17 @@ function Area() {
       </section>
       <p className="painel__tip">Dica: clique em um cartão para filtrar a lista abaixo. Clique de novo para remover o filtro.</p>
 
-      <div className={`painel__hero${proxima ? ' has-next' : ''}`}>
-        {proxima && (
-          <ProximaViagem
-            eyebrow={`Próxima viagem · #${proxima.id}`}
-            titulo={proxima.destino}
-            detalhe={`${periodoDe(proxima)} · ${proxima.numPassageiros} passageiro${proxima.numPassageiros === 1 ? '' : 's'}`}
-            status={proxima.status}
-            dias={diasAte(proxima.dataIda)}
-          />
-        )}
-        <CartaoAcao
-          titulo={!carregando && totais.total === 0 ? 'Planeje a sua primeira viagem' : 'Para onde vamos agora?'}
-          texto="Informe destino, datas e passageiros e receba uma cotação personalizada da nossa equipe."
-          rotulo="Solicitar reserva"
-          to="/reserva"
+      {proxima ? (
+        <BilheteViagem
+          solicitacao={proxima}
+          periodo={periodoDe(proxima)}
+          passageiros={`${proxima.numPassageiros} passageiro${proxima.numPassageiros === 1 ? '' : 's'}`}
         />
-      </div>
+      ) : (
+        <BilheteVazio primeira={!carregando && totais.total === 0} />
+      )}
 
-      <section className="painel__section painel-reveal" style={{ '--i': 6 }}>
+      <section className="painel__section dash-entra" style={{ '--i': 6 }}>
         <div className="painel__section-head">
           <h2>Minhas solicitações</h2>
           <p>Acompanhe o andamento de cada pedido de cotação e reserva.</p>
@@ -562,12 +592,15 @@ function Area() {
           title="Solicitações de reserva"
           subtitle={`${linhasVisiveis.length} solicitação(ões) na lista`}
           legend={
-            <StatusAoVivo
-              ultimaAtualizacao={ultimaAtualizacao}
-              falha={falhaAtualizacao}
-              atualizando={atualizando}
-              onAtualizar={atualizarAgora}
-            />
+            <>
+              <AlternadorVista valor={vista} aoMudar={mudarVista} />
+              <StatusAoVivo
+                ultimaAtualizacao={ultimaAtualizacao}
+                falha={falhaAtualizacao}
+                atualizando={atualizando}
+                onAtualizar={atualizarAgora}
+              />
+            </>
           }
         >
           {filtro && <BarraFiltro rotulo={FILTRO_LABEL[filtro]} onLimpar={() => setFiltro(null)} />}
@@ -590,6 +623,23 @@ function Area() {
                 </Link>
               </EstadoVazio>
             )
+          ) : vista === 'cartoes' ? (
+            <div className="cartoes">
+              {linhasVisiveis.map((solicitacao, indice) => (
+                <CartaoSolicitacao
+                  key={solicitacao.id}
+                  solicitacao={solicitacao}
+                  indice={indice}
+                  recente={recentes.has(solicitacao.id)}
+                  statusLabel={STATUS_LABEL[solicitacao.status] ?? solicitacao.status}
+                  dataIda={formatarData(solicitacao.dataIda)}
+                  dataVolta={formatarData(solicitacao.dataVolta)}
+                  motivoBloqueio={MOTIVO_BLOQUEIO}
+                  aoEditar={abrirEditar}
+                  aoExcluir={abrirExcluir}
+                />
+              ))}
+            </div>
           ) : (
             <div className="painel__table">
               <DataTable columns={colunas} rows={linhasVisiveis} />

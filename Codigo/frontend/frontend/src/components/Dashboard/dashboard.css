@@ -1,0 +1,290 @@
+/*
+ * Visual imersivo dos dashboards (cliente em /area e administrador em /admin).
+ *
+ * Tudo aqui é ESCOPADO em `.admin--dash`, classe que só entra quando a página usa
+ * <AdminLayout variant="dashboard"> ou <ClienteLayout variant="dashboard">. As outras telas
+ * (Vouchers, Perfil, Minhas viagens, demais telas do admin...) não são afetadas.
+ *
+ * Cores vêm dos tokens do tema (claro, escuro e alto contraste), então o dashboard
+ * acompanha o menu de acessibilidade automaticamente.
+ */
+
+@keyframes dash-aurora {
+  from {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(2.5%, 2%, 0) scale(1.06);
+  }
+}
+
+@keyframes dash-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Entrada escalonada SEM manter o estado final (fill-mode backwards): assim o :hover com
+   transform continua funcionando depois que a animação termina. Cada bloco define --i. */
+@keyframes dash-entra {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+.dash-entra {
+  animation: dash-entra 0.7s var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 80ms);
+}
+
+@keyframes dash-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dash-orbit {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+/* ---------- Fundo "aurora" ---------- */
+
+.admin--dash {
+  position: relative;
+  isolation: isolate;
+}
+
+.admin--dash::before {
+  content: '';
+  position: fixed;
+  inset: -10%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(620px 420px at 14% 10%, color-mix(in srgb, var(--chart-1) 17%, transparent), transparent 70%),
+    radial-gradient(560px 400px at 90% 24%, color-mix(in srgb, var(--chart-5) 14%, transparent), transparent 70%),
+    radial-gradient(640px 440px at 68% 94%, color-mix(in srgb, var(--chart-3) 13%, transparent), transparent 70%);
+  animation: dash-aurora 26s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* ---------- Cabeçalho compacto (o hero da página faz o papel de título) ---------- */
+
+.admin--dash .admin__topbar {
+  position: sticky;
+  top: 0;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 16px;
+  padding: 12px clamp(20px, 3vw, 44px);
+  background: color-mix(in srgb, var(--surface) 74%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+  border-bottom: 1px solid var(--admin-hairline);
+}
+
+.admin--dash .admin__topbar::before,
+.admin--dash .topbar-flight {
+  display: none;
+}
+
+/* O <h1> continua na página para leitores de tela, só não ocupa espaço visual. */
+.admin--dash .admin__topbar-titles {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.admin--dash .admin__topbar-search {
+  flex: 1 1 auto;
+  margin: 0;
+  justify-content: flex-end;
+}
+
+@media (max-width: 980px) {
+  .admin--dash .admin__topbar {
+    position: relative;
+    flex-wrap: wrap;
+  }
+
+  .admin--dash .admin__topbar-search {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    min-width: 0;
+    justify-content: stretch;
+  }
+
+  .admin--dash .admin__topbar-search .busca-func {
+    flex: 1 1 220px;
+  }
+}
+
+/* ---------- Cartões de KPI ---------- */
+
+.admin--dash .kpi-card {
+  gap: 14px;
+  padding: 22px 24px 20px;
+  background: linear-gradient(160deg, var(--surface) 40%, color-mix(in srgb, var(--kpi-accent) 7%, var(--surface)));
+  border-radius: 22px;
+}
+
+/* O brilho acompanha o ponteiro (ver hooks/useSpotlight). */
+.admin--dash .kpi-card::before {
+  background: radial-gradient(
+    280px circle at var(--mx, 100%) var(--my, 0%),
+    color-mix(in srgb, var(--kpi-accent) 24%, transparent),
+    transparent 70%
+  );
+  opacity: 0.5;
+  transition: opacity 0.35s var(--ease);
+}
+
+.admin--dash .kpi-card:hover::before {
+  opacity: 1;
+}
+
+.admin--dash .kpi-card::after {
+  left: 24px;
+  width: 56px;
+  height: 4px;
+  background: linear-gradient(90deg, var(--kpi-accent), color-mix(in srgb, var(--kpi-accent) 30%, transparent));
+}
+
+.admin--dash .kpi-card:hover::after {
+  width: 120px;
+}
+
+.admin--dash .kpi-card__value {
+  font-size: clamp(30px, 2.6vw, 38px);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  color: transparent;
+  background: linear-gradient(115deg, var(--text-strong) 35%, var(--kpi-accent) 130%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  padding-bottom: 2px;
+}
+
+.admin--dash .kpi-card__icon {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+}
+
+.admin--dash .kpi-card__icon::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 1.5px solid var(--kpi-accent);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.admin--dash .kpi-card:hover .kpi-card__icon::after {
+  animation: dash-orbit 1.2s ease-out infinite;
+}
+
+/* A curva de tendência "se desenha" ao carregar. */
+.admin--dash .kpi-card__spark-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: dash-draw 1.5s var(--ease) 0.35s forwards;
+}
+
+.admin--dash .kpi-card__spark path:first-of-type {
+  animation: dash-fade-in 1.2s ease 0.9s backwards;
+}
+
+.admin--dash .kpi-card__spark circle {
+  animation: dash-fade-in 0.4s ease 1.6s backwards;
+}
+
+/* ---------- Cartões de gráfico/lista ---------- */
+
+.admin--dash .chart-card {
+  gap: 22px;
+  padding: 26px 26px 24px;
+  overflow: hidden;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--chart-1) 5%, var(--surface)) 0, var(--surface) 150px);
+  border-radius: 24px;
+}
+
+.admin--dash .chart-card > * {
+  position: relative;
+}
+
+.admin--dash .chart-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    460px circle at var(--mx, 50%) var(--my, 0%),
+    color-mix(in srgb, var(--chart-1) 10%, transparent),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.4s var(--ease);
+}
+
+.admin--dash .chart-card:hover::before {
+  opacity: 1;
+}
+
+.admin--dash .chart-card__head h3 {
+  font-size: 17px;
+}
+
+/* ---------- Alto contraste / forçado: sem texto em degradê ---------- */
+
+:root[data-contrast='high'] .admin--dash .kpi-card__value {
+  color: var(--text-strong);
+  background: none;
+}
+
+@media (forced-colors: active) {
+  .admin--dash .kpi-card__value {
+    color: CanvasText;
+    background: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .admin--dash .chart-card {
+    padding: 22px 18px 20px;
+    border-radius: 20px;
+  }
+
+  .admin--dash .kpi-card {
+    border-radius: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-entra,
+  .admin--dash::before,
+  .admin--dash .kpi-card__spark-line,
+  .admin--dash .kpi-card__spark path,
+  .admin--dash .kpi-card__spark circle,
+  .admin--dash .kpi-card:hover .kpi-card__icon::after {
+    animation: none !important;
+  }
+
+  .admin--dash .kpi-card__spark-line {
+    stroke-dashoffset: 0;
+  }
+}

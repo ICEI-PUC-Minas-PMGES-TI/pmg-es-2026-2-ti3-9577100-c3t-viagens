@@ -372,12 +372,17 @@ function AdminSidebarContent() {
  * A barra superior traz a busca de funcionalidades (`BuscaFuncionalidades`), que
  * só sugere telas liberadas para o perfil logado (administrador ou atendente).
  */
-function AdminLayout({ eyebrow, title, subtitle, actions, children }) {
+/**
+ * Casca do painel administrativo. `variant="dashboard"` (opt-in) aplica o visual imersivo do dashboard:
+ * cabeçalho compacto (o título vira só texto para leitores de tela) e fundo animado. As demais
+ * telas não passam a prop e continuam exatamente como antes.
+ */
+function AdminLayout({ eyebrow, title, subtitle, actions, variant, children }) {
   // Perfil mínimo por padrão: se o tipo vier vazio, não mostra atalhos exclusivos do administrador.
   const perfilBusca = getAdminTipo() === 'ADMINISTRADOR' ? 'ADMINISTRADOR' : 'ATENDENTE'
 
   return (
-    <div className="admin">
+    <div className={`admin${variant === 'dashboard' ? ' admin--dash' : ''}`}>
       <Sidebar>
         <SidebarBody
           mobileBrand={<SidebarBrand logo={logoC3T} name="C3T" suffix="Viagens" />}
@@ -394,7 +399,7 @@ function AdminLayout({ eyebrow, title, subtitle, actions, children }) {
             <BuscaFuncionalidades perfil={perfilBusca} placeholder="Buscar funcionalidade do painel…" />
           </div>
 
-          <div>
+          <div className="admin__topbar-titles">
             <span className="admin__eyebrow">{eyebrow}</span>
             <h1>{title}</h1>
             {subtitle && <p>{subtitle}</p>}

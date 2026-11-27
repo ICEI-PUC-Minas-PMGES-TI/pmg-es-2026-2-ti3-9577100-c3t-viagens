@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { useContagem } from '../../../hooks/useContagem'
 import { formatCurrency, formatCurrencyCents, formatNumber, formatPercent, formatSignedPercent } from '../../../utils/format'
+import { useSpotlight } from '../../../hooks/useSpotlight'
 import { monotonePath } from '../charts/curve'
 import './KpiCard.css'
 
@@ -141,7 +142,7 @@ function Sparkline({ values }) {
         </linearGradient>
       </defs>
       <path d={`${line} L ${last.x} ${H} L ${points[0].x} ${H} Z`} fill={`url(#${gradientId})`} />
-      <path d={line} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path className="kpi-card__spark-line" pathLength="1" d={line} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       <circle cx={last.x} cy={last.y} r="2.6" fill="currentColor" stroke="var(--surface)" strokeWidth="1.5" />
     </svg>
   )
@@ -160,10 +161,11 @@ function KpiCard({ label, value, format, variation, comparativo, sample, icon, a
   const temVariacao = variation !== null && variation !== undefined
   const positiva = temVariacao && variation >= 0
   // A contagem trabalha com inteiros; multiplicamos por 100 para preservar os centavos.
+  const aoMover = useSpotlight()
   const animado = useContagem(Math.round((Number(value) || 0) * 100), 900) / 100
 
   return (
-    <article className="kpi-card" data-accent={accent} aria-busy={loading || undefined}>
+    <article className="kpi-card" data-accent={accent} aria-busy={loading || undefined} onPointerMove={aoMover}>
       <div className="kpi-card__top">
         <span className="kpi-card__label">
           {label}

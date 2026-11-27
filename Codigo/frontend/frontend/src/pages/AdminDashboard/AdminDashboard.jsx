@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import AdminLayout from '../../components/Admin/AdminLayout/AdminLayout'
-import useIdioma from '../../hooks/useIdioma'
 import KpiCard from '../../components/Admin/KpiCard/KpiCard'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
 import AreaLineChart from '../../components/Admin/charts/AreaLineChart'
@@ -13,7 +12,12 @@ import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import { buscarResumoDashboard } from '../../services/dashboard'
 import { getAdminNome } from '../../services/sessao'
+import CentroComando from '../../components/Admin/Dashboard/CentroComando'
+import LinhaEmbarques from '../../components/Admin/Dashboard/LinhaEmbarques'
+import AbasDeslizantes from '../../components/Admin/Dashboard/AbasDeslizantes'
+import { calcularPulso } from '../../utils/dashboard'
 import { formatCurrencyCents, formatDateShort, formatDate } from '../../utils/format'
+import '../../components/Dashboard/dashboard.css'
 import './AdminDashboard.css'
 
 const PERIODOS = [
@@ -28,13 +32,6 @@ const ABAS = [
   { key: 'vendas', label: 'Vendas e clientes', icon: 'M3.5 17 9.5 11l4 4 7-7.5M15 7.5h5.5V13' },
   { key: 'financeiro', label: 'Financeiro e operação', icon: 'M3 6h18v13H3zM3 10h18M16.6 14.5h.01' },
 ]
-
-function saudacaoDoDia(data = new Date()) {
-  const hora = data.getHours()
-  if (hora < 12) return 'Bom dia'
-  if (hora < 18) return 'Boa tarde'
-  return 'Boa noite'
-}
 
 function plural(n, singular, pluralTexto) {
   return `${n} ${n === 1 ? singular : pluralTexto}`
@@ -55,39 +52,6 @@ function SecaoCabecalho({ titulo, descricao }) {
       <h2>{titulo}</h2>
       {descricao && <p>{descricao}</p>}
     </div>
-  )
-}
-
-/** Faixa de boas-vindas com os atalhos do que precisa de atenção hoje. */
-function Boasvindas({ nome, mensagem, atalhos, carregando }) {
-  const { locale } = useIdioma()
-  const dataExtenso = new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })
-
-  return (
-    <section className="admin-hero" aria-label="Resumo do dia">
-      <svg className="admin-hero__route" viewBox="0 0 520 170" aria-hidden="true">
-        <path d="M6 150C110 20 250 190 372 66S498 28 512 14" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="2 9" strokeLinecap="round" />
-        <circle cx="6" cy="150" r="5" fill="currentColor" />
-        <path d="M512 14l-26 4 7 8-9 3 14 10 14-25z" fill="currentColor" />
-      </svg>
-
-      <div className="admin-hero__text">
-        <span className="admin-hero__date">{dataExtenso}</span>
-        <h2>
-          {saudacaoDoDia()}, {nome}!
-        </h2>
-        <p>{carregando ? 'Carregando o resumo da operação...' : mensagem}</p>
-      </div>
-
-      <div className="admin-hero__shortcuts">
-        {atalhos.map((atalho) => (
-          <Link key={atalho.label} to={atalho.to} className={`admin-hero__chip${atalho.alerta ? ' is-alert' : ''}`}>
-            <strong>{carregando ? '–' : atalho.valor}</strong>
-            <span>{atalho.label}</span>
-          </Link>
-        ))}
-      </div>
-    </section>
   )
 }
 
@@ -286,6 +250,45 @@ function AdminDashboard() {
     { label: 'Pagamentos vencidos', valor: pagamentosVencidosQtd, to: '/admin/financeiro', alerta: pagamentosVencidosQtd > 0 },
   ]
 
+  const pulso = resumo
+    ? calcularPulso({
+        pendentes: cotacoes.length,
+        urgentes: cotacoesUrgentes,
+        pagamentosAbertos: pagamentosPendentes.length,
+        pagamentosVencidos: pagamentosVencidosQtd,
+        conversao: funil && funil.cotacoesRecebidas > 0 ? kpisReais?.taxaConversaoPercentual ?? null : null,
+      })
+    : null
+
+  // Faixa "Radar": frases montadas só com dados reais do resumo.
+  const proximoEmbarque = [...(resumo?.proximasViagens ?? [])].sort((a, b) => a.diasRestantes - b.diasRestantes)[0]
+  const eventos = [
+    cotacoes.length > 0 && {
+      tom: cotacoesUrgentes > 0 ? 'alerta' : 'aviso',
+      texto:
+        cotacoesUrgentes > 0
+          ? `${plural(cotacoesUrgentes, 'cotação espera', 'cotações esperam')} resposta há 5 dias ou mais`
+          : `${plural(cotacoes.length, 'cotação aguarda', 'cotações aguardam')} retorno`,
+    },
+    proximoEmbarque && {
+      tom: 'neutro',
+      texto: `Próximo embarque: ${proximoEmbarque.destino} (${proximoEmbarque.cliente}) ${
+        proximoEmbarque.diasRestantes === 0 ? 'hoje' : proximoEmbarque.diasRestantes === 1 ? 'amanhã' : `em ${proximoEmbarque.diasRestantes} dias`
+      }`,
+    },
+    embarquesEm7Dias > 0 && { tom: 'neutro', texto: `${plural(embarquesEm7Dias, 'embarque', 'embarques')} nos próximos 7 dias` },
+    pagamentosVencidosQtd > 0 && {
+      tom: 'alerta',
+      texto: `${plural(pagamentosVencidosQtd, 'pagamento vencido', 'pagamentos vencidos')} (${formatCurrencyCents(financeiro?.pagamentosVencidos)})`,
+    },
+    kpisReais && {
+      tom: 'ok',
+      texto: `${plural(kpisReais.reservasNoPeriodo, 'reserva fechada', 'reservas fechadas')} nos últimos ${periodo.months} meses`,
+    },
+    kpisReais && { tom: 'ok', texto: `Conversão de cotações em ${kpisReais.taxaConversaoPercentual.toFixed(1).replace('.', ',')}%` },
+    kpisReais && { tom: 'neutro', texto: `${plural(kpisReais.totalClientes, 'cliente na base', 'clientes na base')}` },
+  ].filter(Boolean)
+
   const vazio = (mensagem) =>
     carregando ? (
       <div className="chart-skeleton" aria-hidden="true">
@@ -304,6 +307,7 @@ function AdminDashboard() {
 
   return (
     <AdminLayout
+      variant="dashboard"
       eyebrow="Painel administrativo"
       title="Visão geral"
       subtitle="Acompanhe a operação da C3T Viagens."
@@ -319,25 +323,16 @@ function AdminDashboard() {
     >
       {erro && <p className="admin-dashboard__error">Não foi possível carregar os dados do banco: {erro}</p>}
 
-      <Boasvindas nome={nomeAdmin} mensagem={mensagemBoasVindas} atalhos={atalhosHoje} carregando={primeiraCarga} />
+      <CentroComando
+        nome={nomeAdmin}
+        mensagem={mensagemBoasVindas}
+        atalhos={atalhosHoje}
+        carregando={primeiraCarga}
+        pulso={pulso}
+        eventos={eventos}
+      />
 
-      <div className="admin-tabs" role="tablist" aria-label="Seções do dashboard">
-        {ABAS.map((aba) => (
-          <button
-            key={aba.key}
-            id={`aba-${aba.key}`}
-            type="button"
-            role="tab"
-            aria-selected={abaAtiva === aba.key}
-            aria-controls={`painel-${aba.key}`}
-            className={`admin-tabs__tab${abaAtiva === aba.key ? ' is-active' : ''}`}
-            onClick={() => selecionarAba(aba.key)}
-          >
-            <IconeTraco d={aba.icon} size={16} />
-            {aba.label}
-          </button>
-        ))}
-      </div>
+      <AbasDeslizantes abas={ABAS} ativa={abaAtiva} aoSelecionar={selecionarAba} rotulo="Seções do dashboard" />
 
       {/* ---------------- VISÃO GERAL ---------------- */}
       {abaAtiva === 'visao-geral' && (
@@ -427,6 +422,7 @@ function AdminDashboard() {
                   </>
                 }
               >
+                {!carregando && <LinhaEmbarques viagens={viagensNaJanela} janela={janelaViagens} />}
                 <DataTable
                   emphasis
                   columns={VIAGENS_COLUNAS}
