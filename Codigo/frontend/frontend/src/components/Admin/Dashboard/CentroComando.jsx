@@ -1,14 +1,14 @@
+import { memo } from 'react'
 import { Link } from 'react-router-dom'
 import useIdioma from '../../../hooks/useIdioma'
-import { useContagem } from '../../../hooks/useContagem'
 import { useRelogio } from '../../../hooks/useRelogio'
 import { saudacaoDoDia } from '../../../utils/dashboard'
 import './CentroComando.css'
 
 /*
  * Cabeçalho do dashboard administrativo: um "centro de comando" com globo animado (rotas de voo),
- * relógio ao vivo, atalhos do que precisa de atenção, o "Pulso da operação" (nota 0–100 calculada
- * com dados reais, ver utils/dashboard.js) e uma faixa de eventos rolando.
+ * relógio ao vivo, atalhos do que precisa de atenção, uma cena animada de avião voando entre dois
+ * aeroportos (no lugar do antigo "Pulso da operação") e uma faixa de eventos rolando.
  * Tudo é decorativo ou derivado de props: nenhum dado novo é buscado aqui.
  */
 
@@ -97,93 +97,263 @@ function Globo() {
   )
 }
 
-const COR_POR_FAIXA = { otimo: '#5fe0a3', estavel: '#9fe0ff', atencao: '#ffcf70', critico: '#ff9a92' }
+/* ---------- Cena do avião ---------- */
 
-/** Arco de 180° que se preenche até a nota. */
-function MedidorPulso({ pulso, carregando }) {
-  const alvo = carregando || !pulso ? 0 : pulso.nota
-  const exibida = useContagem(alvo, 1400)
-  const cor = pulso ? COR_POR_FAIXA[pulso.faixa] : '#9fe0ff'
+const ESTRELAS = [
+  { x: 24, y: 18, r: 1.2, d: 0 },
+  { x: 62, y: 38, r: 0.9, d: 0.8 },
+  { x: 104, y: 14, r: 1.3, d: 1.5 },
+  { x: 150, y: 30, r: 0.9, d: 0.4 },
+  { x: 188, y: 12, r: 1.2, d: 1.1 },
+  { x: 236, y: 26, r: 1, d: 1.9 },
+  { x: 276, y: 14, r: 1.3, d: 2.3 },
+  { x: 284, y: 48, r: 0.9, d: 0.6 },
+]
 
-  // Ponta do arco: ângulo de 180° (esquerda) a 0° (direita).
-  const angulo = Math.PI * (1 - Math.min(100, Math.max(0, exibida)) / 100)
-  const ponta = { x: 110 + 90 * Math.cos(angulo), y: 110 - 90 * Math.sin(angulo) }
+const NUVENS = [
+  { y: 22, escala: 0.9, dur: 34, atraso: -6, opacidade: 0.3, cor: '#ffd3c4' },
+  { y: 58, escala: 1.2, dur: 24, atraso: -15, opacidade: 0.4, cor: '#ffc1b0' },
+  { y: 118, escala: 1.6, dur: 15, atraso: -4, opacidade: 0.5, cor: '#ffffff' },
+]
 
+const RISCOS_DE_VELOCIDADE = [
+  { y: 52, l: 26, dur: 1.6, atraso: 0 },
+  { y: 76, l: 18, dur: 2.1, atraso: 0.6 },
+  { y: 104, l: 34, dur: 1.3, atraso: 1.1 },
+  { y: 124, l: 22, dur: 1.8, atraso: 0.3 },
+  { y: 40, l: 20, dur: 2.4, atraso: 1.4 },
+]
+
+const PUFFS = Array.from({ length: 12 }, (_, i) => ({ i, dy: ((i * 7) % 5) - 2 }))
+
+/** Perfil de montanhas que se repete a cada 300px (primeira e última altura iguais para emendar). */
+function perfil(alturas, suave) {
+  const passo = 300 / (alturas.length - 1)
+  const pts = alturas.map((y, i) => [i * passo, y])
+  let d = `M0 200 L0 ${pts[0][1]}`
+  if (suave) {
+    for (let i = 1; i < pts.length - 1; i += 1) {
+      const [x, y] = pts[i]
+      const [nx, ny] = pts[i + 1]
+      d += ` Q${x.toFixed(1)} ${y} ${((x + nx) / 2).toFixed(1)} ${((y + ny) / 2).toFixed(1)}`
+    }
+    d += ` L300 ${pts[pts.length - 1][1]}`
+  } else {
+    for (let i = 1; i < pts.length; i += 1) d += ` L${pts[i][0].toFixed(1)} ${pts[i][1]}`
+  }
+  return `${d} L300 200 Z`
+}
+
+const MONTANHAS_LONGE = perfil([152, 136, 148, 124, 142, 130, 150, 138, 122, 144, 152], true)
+const MONTANHAS_PERTO = perfil([176, 162, 172, 152, 170, 158, 178, 164, 154, 168, 176], false)
+
+function usaMovimentoReduzido() {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+/* Com "reduzir movimento" estes helpers não renderizam a animação (o SMIL ignora o CSS). */
+function Mov({ parado, ...props }) {
+  return parado ? null : <animate {...props} />
+}
+
+function MovT({ parado, ...props }) {
+  return parado ? null : <animateTransform {...props} />
+}
+
+const SUAVE = '.45 .05 .55 .95;.45 .05 .55 .95;.45 .05 .55 .95;.45 .05 .55 .95'
+
+/** Jato de lado, apontando para a direita, desenhado em torno da origem (~90px de comprimento). */
+function Aviao({ parado }) {
   return (
-    <div className={`cc-pulso${pulso ? ` cc-pulso--${pulso.faixa}` : ''}`} title="Nota de 0 a 100: Atendimento (40 pts), Cobrança (30 pts) e Conversão (30 pts, meta de 40%).">
-      <span className="cc-pulso__titulo">Pulso da operação</span>
+    <g>
+      <defs>
+        <linearGradient id="cc-voo-corpo" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="100%" stopColor="#c9dff0" />
+        </linearGradient>
+        <path id="cc-voo-fuselagem" d="M-40 -5 C-40 -9 -34 -9 -26 -9 L22 -9 C34 -9 44 -4 47 1 C44 6 36 8 26 8 L-20 8 C-30 8 -38 4 -40 -5Z" />
+        <clipPath id="cc-voo-recorte-fuselagem">
+          <use href="#cc-voo-fuselagem" />
+        </clipPath>
+      </defs>
 
-      <div
-        className="cc-pulso__medidor"
-        role="img"
-        aria-label={pulso && !carregando ? `Pulso da operação: ${pulso.nota} de 100. ${pulso.rotulo}.` : 'Calculando o pulso da operação'}
-      >
-        <svg viewBox="0 0 220 128" focusable="false" aria-hidden="true">
-          <defs>
-            <linearGradient id="cc-gradiente-pulso" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#ff9a92" />
-              <stop offset="50%" stopColor="#ffcf70" />
-              <stop offset="100%" stopColor="#5fe0a3" />
-            </linearGradient>
-          </defs>
-          {[0, 25, 50, 75, 100].map((marca) => {
-            const a = Math.PI * (1 - marca / 100)
-            return (
-              <line
-                key={marca}
-                x1={110 + 102 * Math.cos(a)}
-                y1={110 - 102 * Math.sin(a)}
-                x2={110 + 108 * Math.cos(a)}
-                y2={110 - 108 * Math.sin(a)}
-                stroke="#ffffff"
-                strokeOpacity="0.35"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-              />
-            )
-          })}
-          <path d="M20 110 A90 90 0 0 1 200 110" fill="none" stroke="#ffffff" strokeOpacity="0.12" strokeWidth="14" strokeLinecap="round" />
-          <path
-            className="cc-pulso__arco"
-            d="M20 110 A90 90 0 0 1 200 110"
-            fill="none"
-            stroke="url(#cc-gradiente-pulso)"
-            strokeWidth="14"
-            strokeLinecap="round"
-            pathLength="100"
-            strokeDasharray="100"
-            strokeDashoffset={100 - exibida}
-          />
-          <circle cx={ponta.x} cy={ponta.y} r="9" fill={cor} fillOpacity="0.28" />
-          <circle cx={ponta.x} cy={ponta.y} r="5" fill="#ffffff" />
-        </svg>
+      {/* asa e estabilizador do lado de lá */}
+      <path d="M2 -2 L-12 -11 L-5 -11 L16 -2Z" fill="#7fa9c7" />
+      <path d="M-34 -4 L-47 -10 L-41 -10 L-27 -4Z" fill="#8db5d0" />
 
-        <div className="cc-pulso__centro">
-          <strong>{carregando || !pulso ? '–' : exibida}</strong>
-          <span>de 100</span>
-        </div>
-      </div>
+      {/* deriva (leme) */}
+      <path d="M-37 -7 L-49 -28 L-39 -28 L-21 -9Z" fill="#2fb58a" />
+      <path d="M-40 -14 L-46 -26 L-42 -26 L-34 -12Z" fill="#5fe0a3" opacity="0.7" />
 
-      <span className="cc-pulso__rotulo">{carregando || !pulso ? 'Calculando…' : pulso.rotulo}</span>
+      {/* fuselagem */}
+      <use href="#cc-voo-fuselagem" fill="url(#cc-voo-corpo)" />
+      <g clipPath="url(#cc-voo-recorte-fuselagem)">
+        <rect x="-45" y="3" width="95" height="2.4" fill="#7cc4f0" />
+        <rect x="-45" y="5.4" width="95" height="4" fill="#2f9e7d" opacity="0.9" />
+      </g>
 
-      {!carregando && pulso && (
-        <ul className="cc-pulso__partes" aria-label="Como a nota é composta">
-          {pulso.partes.map((parte) => (
-            <li key={parte.chave}>
-              <span>{parte.rotulo}</span>
-              <span className="cc-pulso__barra" aria-hidden="true">
-                <i style={{ width: `${(parte.pontos / parte.maximo) * 100}%` }} />
-              </span>
-              <b>
-                {parte.pontos}/{parte.maximo}
-              </b>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+      {/* cabine e janelas */}
+      <path d="M31 -6.5 C37 -6 42 -3.6 44 -0.6 L31 -0.6Z" fill="#245f8e" />
+      {Array.from({ length: 9 }, (_, i) => (
+        <circle key={i} cx={-18 + i * 5.6} cy="-3" r="1.35" fill="#3b86b8" />
+      ))}
+
+      {/* asa do lado de cá + motor */}
+      <path d="M-4 4 L-28 24 L-17 24 L14 4Z" fill="#e4f2fb" />
+      <path d="M-4 4 L-28 24 L-24 24 L2 4Z" fill="#b6d5ea" />
+      <ellipse cx="-3" cy="18.5" rx="9" ry="3.8" fill="#dbeaf5" />
+      <ellipse cx="3.5" cy="18.5" rx="2.2" ry="3.2" fill="#2d6d99" />
+      <circle cx="-24" cy="23.6" r="1.5" fill="#5fe0a3">
+        <Mov parado={parado} attributeName="opacity" values="1;0.35;1" dur="1.6s" repeatCount="indefinite" />
+      </circle>
+
+      {/* luz de anticolisão */}
+      <circle cx="-22" cy="-9.4" r="1.7" fill="#ff5a4d">
+        <Mov parado={parado} attributeName="opacity" values="1;0;0;1" keyTimes="0;0.15;0.85;1" dur="1.5s" repeatCount="indefinite" />
+      </circle>
+    </g>
   )
 }
+
+/**
+ * Cena animada no lugar do antigo medidor: um jato cruza o céu de fim de tarde com parallax
+ * (nuvens e montanhas passam em velocidades diferentes), rastro de vapor, estrelas piscando e um
+ * mini mapa de progresso BHZ → LIS. Tudo é SVG nativo (SMIL), sem dependências. É memoizada para
+ * não reiniciar a animação a cada tick do relógio do cabeçalho.
+ */
+const CenaVoo = memo(function CenaVoo() {
+  const parado = usaMovimentoReduzido()
+
+  return (
+    <div className="cc-pulso cc-voo" role="img" aria-label="Animação decorativa: um avião voando ao entardecer de Belo Horizonte a Lisboa.">
+      <span className="cc-pulso__titulo">Rota ao vivo</span>
+
+      <svg viewBox="0 0 300 200" width="100%" focusable="false" aria-hidden="true" style={{ display: 'block', marginTop: 8 }}>
+        <defs>
+          <linearGradient id="cc-voo-ceu" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#0a1433" />
+            <stop offset="42%" stopColor="#2b3a86" />
+            <stop offset="68%" stopColor="#b4577a" />
+            <stop offset="86%" stopColor="#ff9a62" />
+            <stop offset="100%" stopColor="#ffd08a" />
+          </linearGradient>
+          <radialGradient id="cc-voo-sol-brilho" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#ffe9a8" stopOpacity="0.9" />
+            <stop offset="45%" stopColor="#ffa56b" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#ff7a5c" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="cc-voo-longe" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#7a4a8f" />
+            <stop offset="100%" stopColor="#4a2f78" />
+          </linearGradient>
+          <linearGradient id="cc-voo-perto" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#1f2f66" />
+            <stop offset="100%" stopColor="#0b1530" />
+          </linearGradient>
+          <clipPath id="cc-voo-moldura">
+            <rect x="0" y="0" width="300" height="200" rx="20" />
+          </clipPath>
+          <symbol id="cc-voo-nuvem" viewBox="0 0 80 30" overflow="visible">
+            <path d="M10 28 C-4 28 -3 12 11 12 C13 1 31 -2 37 10 C46 1 62 6 61 17 C74 14 80 28 64 28Z" />
+          </symbol>
+        </defs>
+
+        <g clipPath="url(#cc-voo-moldura)">
+          <rect width="300" height="200" fill="url(#cc-voo-ceu)" />
+
+          {ESTRELAS.map((e) => (
+            <circle key={`${e.x}-${e.y}`} cx={e.x} cy={e.y} r={e.r} fill="#ffffff">
+              <Mov parado={parado} attributeName="opacity" values="0.1;0.95;0.1" dur="3s" begin={`${e.d}s`} repeatCount="indefinite" />
+            </circle>
+          ))}
+
+          {/* sol se pondo atrás das montanhas */}
+          <circle cx="206" cy="130" r="46" fill="url(#cc-voo-sol-brilho)">
+            <Mov parado={parado} attributeName="r" values="42;50;42" dur="5s" repeatCount="indefinite" />
+          </circle>
+          <circle cx="206" cy="130" r="17" fill="#ffe6a0" />
+
+          {/* nuvens (parallax) */}
+          {NUVENS.map((n) => (
+            <use key={n.y} href="#cc-voo-nuvem" width={80 * n.escala} height={30 * n.escala} y={n.y} fill={n.cor} opacity={n.opacidade}>
+              <Mov parado={parado} attributeName="x" from={330} to={-130} dur={`${n.dur}s`} begin={`${n.atraso}s`} repeatCount="indefinite" />
+            </use>
+          ))}
+
+          {/* montanhas de Minas, em duas camadas */}
+          <g>
+            <path d={MONTANHAS_LONGE} fill="url(#cc-voo-longe)" />
+            <path d={MONTANHAS_LONGE} fill="url(#cc-voo-longe)" transform="translate(300 0)" />
+            <MovT parado={parado} attributeName="transform" type="translate" from="0 0" to="-300 0" dur="40s" repeatCount="indefinite" />
+          </g>
+          <g>
+            <path d={MONTANHAS_PERTO} fill="url(#cc-voo-perto)" />
+            <path d={MONTANHAS_PERTO} fill="url(#cc-voo-perto)" transform="translate(300 0)" />
+            <MovT parado={parado} attributeName="transform" type="translate" from="0 0" to="-300 0" dur="18s" repeatCount="indefinite" />
+          </g>
+
+          {/* riscos de velocidade */}
+          {RISCOS_DE_VELOCIDADE.map((r) => (
+            <g key={r.y}>
+              <line x1="0" y1={r.y} x2={r.l} y2={r.y} stroke="#ffffff" strokeOpacity="0.28" strokeWidth="1.1" strokeLinecap="round" />
+              <MovT parado={parado} attributeName="transform" type="translate" from="330 0" to="-60 0" dur={`${r.dur}s`} begin={`${r.atraso}s`} repeatCount="indefinite" />
+            </g>
+          ))}
+
+          {/* avião, com rastro de vapor e balanço de voo */}
+          <g transform="translate(150 84) scale(1.12)">
+            <g>
+              <MovT parado={parado} attributeName="transform" type="translate" values="0 0;0 -5;0 1;0 5;0 0" keyTimes="0;0.25;0.5;0.75;1" calcMode="spline" keySplines={SUAVE} dur="6s" repeatCount="indefinite" />
+
+              {!parado &&
+                PUFFS.map((p) => (
+                  <circle key={p.i} cx="-12" cy="18.5" r="1.5" fill="#ffffff" opacity="0">
+                    <animate attributeName="cx" from="-12" to="-170" dur="3.4s" begin={`${-p.i * 0.283}s`} repeatCount="indefinite" />
+                    <animate attributeName="cy" from="18.5" to={18.5 + p.dy * 3} dur="3.4s" begin={`${-p.i * 0.283}s`} repeatCount="indefinite" />
+                    <animate attributeName="r" from="1.6" to="7" dur="3.4s" begin={`${-p.i * 0.283}s`} repeatCount="indefinite" />
+                    <animate attributeName="opacity" values="0;0.8;0.35;0" keyTimes="0;0.08;0.5;1" dur="3.4s" begin={`${-p.i * 0.283}s`} repeatCount="indefinite" />
+                  </circle>
+                ))}
+
+              <g>
+                <MovT parado={parado} attributeName="transform" type="rotate" values="0;-2.4;0;2;0" keyTimes="0;0.25;0.5;0.75;1" calcMode="spline" keySplines={SUAVE} dur="6s" repeatCount="indefinite" />
+                <Aviao parado={parado} />
+              </g>
+            </g>
+          </g>
+        </g>
+
+        <rect x="0.5" y="0.5" width="299" height="199" rx="19.5" fill="none" stroke="#ffffff" strokeOpacity="0.18" />
+      </svg>
+
+      {/* mini mapa de progresso da viagem */}
+      <div style={{ width: '100%', marginTop: 12 }}>
+        <svg viewBox="0 0 260 16" width="100%" focusable="false" aria-hidden="true" style={{ display: 'block', overflow: 'visible' }}>
+          <line x1="6" y1="8" x2="254" y2="8" stroke="#ffffff" strokeOpacity="0.3" strokeWidth="1.4" strokeDasharray="2 5" strokeLinecap="round" />
+          <line x1="6" y1="8" x2="6" y2="8" stroke="#9fe0ff" strokeWidth="2.4" strokeLinecap="round">
+            <Mov parado={parado} attributeName="x2" from="6" to="254" dur="14s" repeatCount="indefinite" />
+          </line>
+          <circle cx="6" cy="8" r="4" fill="#ffffff" />
+          <circle cx="254" cy="8" r="4" fill="#ffffff" />
+          <g transform={parado ? 'translate(130 8)' : undefined}>
+            <MovT parado={parado} attributeName="transform" type="translate" from="6 8" to="254 8" dur="14s" repeatCount="indefinite" />
+            <path d="M9 0 L-5 -6 L-2 0 L-5 6Z" fill="#9fe0ff" />
+          </g>
+        </svg>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, color: '#ffffff' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
+            <b style={{ fontSize: 13, letterSpacing: '0.08em' }}>BHZ</b>
+            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.72)' }}>Belo Horizonte</span>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1.2 }}>
+            <b style={{ fontSize: 13, letterSpacing: '0.08em' }}>LIS</b>
+            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.72)' }}>Lisboa</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+})
 
 /** Faixa de eventos rolando. A cópia que repete o conteúdo (para o loop sem emendas) fica oculta dos leitores de tela. */
 function Faixa({ itens }) {
@@ -213,7 +383,7 @@ function Faixa({ itens }) {
   )
 }
 
-function CentroComando({ nome, mensagem, atalhos, carregando, pulso, eventos }) {
+function CentroComando({ nome, mensagem, atalhos, carregando, eventos }) {
   const { locale } = useIdioma()
   const agora = useRelogio()
 
@@ -260,7 +430,7 @@ function CentroComando({ nome, mensagem, atalhos, carregando, pulso, eventos }) 
           </div>
         </div>
 
-        <MedidorPulso pulso={pulso} carregando={carregando} />
+        <CenaVoo />
       </div>
 
       <Faixa itens={carregando ? [] : eventos} />
