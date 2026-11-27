@@ -14,6 +14,7 @@ import {
 } from '../../ui/Sidebar/Sidebar'
 import BuscaFuncionalidades from '../../ui/BuscaFuncionalidades/BuscaFuncionalidades'
 import SeletorIdioma from '../../ui/SeletorIdioma/SeletorIdioma'
+import TopbarFlight from '../../ui/TopbarFlight/TopbarFlight'
 import logoC3T from '../../../assets/logo-c3t.png'
 import '../../Admin/AdminLayout/AdminLayout.css'
 import './ClienteLayout.css'
@@ -257,16 +258,18 @@ function ClienteSidebarContent({ secoes, activeKey, tagText, inicial, nome, pape
  * cliente logado e visitante enxergam atalhos diferentes.
  *
  * Diferente do admin, todos os itens de navegação têm rota implementada.
+ * `variant="dashboard"` (opt-in, usado só em /area) troca o cabeçalho por uma versão compacta e
+ * liga o fundo animado; sem a prop o layout é idêntico ao de sempre (Vouchers, Perfil etc.).
  * `activeKey` indica o item de menu da página atual ('solicitacoes', 'viagens', 'vouchers', 'perfil', 'pacotes', 'reserva' ou 'destinos').
  */
-function ClienteLayout({ nome, activeKey = 'solicitacoes', eyebrow, title, subtitle, actions, children }) {
+function ClienteLayout({ nome, activeKey = 'solicitacoes', eyebrow, title, subtitle, actions, variant, children }) {
   const autenticado = estaAutenticado()
   const secoes = autenticado ? SECOES_CLIENTE : SECOES_VISITANTE
   const primeiroNome = nome ? nome.trim().split(' ')[0] : ''
   const inicial = primeiroNome ? primeiroNome.charAt(0).toUpperCase() : autenticado ? 'C' : 'V'
 
   return (
-    <div className="admin cliente">
+    <div className={`admin cliente${variant === 'dashboard' ? ' admin--dash' : ''}`}>
       <Sidebar>
         <SidebarBody mobileBrand={<SidebarBrand logo={logoC3T} name="C3T" suffix="Viagens" />}>
           <ClienteSidebarContent
@@ -283,6 +286,7 @@ function ClienteLayout({ nome, activeKey = 'solicitacoes', eyebrow, title, subti
 
       <div className="admin__body">
         <header className="admin__topbar">
+          <TopbarFlight />
           <div className="admin__topbar-search">
             <SeletorIdioma />
             <BuscaFuncionalidades
@@ -291,7 +295,7 @@ function ClienteLayout({ nome, activeKey = 'solicitacoes', eyebrow, title, subti
             />
           </div>
 
-          <div>
+          <div className="admin__topbar-titles">
             <span className="admin__eyebrow">{eyebrow}</span>
             <h1>{title}</h1>
             {subtitle && <p>{subtitle}</p>}

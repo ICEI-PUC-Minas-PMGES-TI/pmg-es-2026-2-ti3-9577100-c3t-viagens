@@ -332,6 +332,53 @@
   outline-offset: 5px;
 }
 
+/* Borda holográfica do cartão em foco: um arco de luz que gira devagar (só o contorno aparece). */
+@property --dc-ang {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.dc__slide.is-centro .dc__card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  padding: 2px;
+  background: conic-gradient(from var(--dc-ang), rgba(155, 208, 240, 0) 0%, #9bd0f0 18%, #f6c283 34%, #e58a5b 44%, rgba(229, 138, 91, 0) 60%);
+  border-radius: inherit;
+  opacity: 0.95;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: dc-gira-aro 7s linear infinite;
+}
+
+/* Carimbo de passaporte sobre o canto da foto em foco (reinicia a cada troca, pela `key`). */
+.dc__carimbo-area {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + var(--w) / 2 - 56px);
+  z-index: 60;
+  width: 80px;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+
+.dc__carimbo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  color: rgba(255, 255, 255, 0.92);
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.45));
+  opacity: 0.9;
+  transform: rotate(-14deg);
+  animation: dc-carimbar 0.85s cubic-bezier(0.3, 1.2, 0.5, 1) 0.55s both;
+}
+
 /* Inicial do destino como marca d'água (aparece nos cartões sem foto). */
 .dc__inicial {
   position: absolute;
@@ -718,6 +765,31 @@
 
 /* ---------- Animações ---------- */
 
+@keyframes dc-gira-aro {
+  to {
+    --dc-ang: 360deg;
+  }
+}
+
+/* O carimbo chega grande e inclinado, "bate" na foto (encolhe um pouco além) e assenta. */
+@keyframes dc-carimbar {
+  0% {
+    opacity: 0;
+    transform: scale(2.1) rotate(-36deg);
+  }
+  50% {
+    opacity: 0.96;
+    transform: scale(0.93) rotate(-12deg);
+  }
+  75% {
+    transform: scale(1.03) rotate(-14.5deg);
+  }
+  100% {
+    opacity: 0.9;
+    transform: scale(1) rotate(-14deg);
+  }
+}
+
 @keyframes dc-sobe {
   from {
     opacity: 0;
@@ -855,6 +927,12 @@
       rotateY(calc((var(--off) + var(--arrasto)) * -20deg)) scale(calc(1 - var(--abs) * 0.05));
   }
 
+  .dc__carimbo-area {
+    top: 2px;
+    left: calc(50% + var(--w) / 2 - 40px);
+    width: 62px;
+  }
+
   .dc__seta {
     width: 36px;
     height: 36px;
@@ -924,7 +1002,9 @@
   .dc__bg-item.is-on,
   .dc__aurora,
   .dc__eyebrow-ponto::after,
-  .dc__cta::before {
+  .dc__cta::before,
+  .dc__carimbo,
+  .dc__slide.is-centro .dc__card::before {
     animation: none;
   }
 

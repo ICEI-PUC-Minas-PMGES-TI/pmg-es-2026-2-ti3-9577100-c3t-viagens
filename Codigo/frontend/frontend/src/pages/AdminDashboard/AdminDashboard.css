@@ -419,3 +419,130 @@
     transition: none;
   }
 }
+/* =====================================================================
+   Visual imersivo do dashboard (só vale dentro de .admin--dash, ver
+   components/Dashboard/dashboard.css). As regras acima continuam valendo
+   para as outras telas do admin que reaproveitam estas classes.
+   ===================================================================== */
+
+.admin--dash .admin-dashboard__panel {
+  counter-reset: secao;
+}
+
+/* A animação de entrada original mantém o estado final (fill-mode both) e anularia o
+   "levantar" do :hover; aqui ela passa a valer só até terminar. */
+.admin--dash .admin-dashboard__kpis > *,
+.admin--dash .admin-dashboard__grid > *,
+.admin--dash .admin-dashboard__panel > .chart-card {
+  animation-fill-mode: backwards;
+}
+
+/* Cabeçalho de seção numerado, com filete que se estende até o fim da linha. */
+.admin--dash .admin-dashboard__section-head {
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.admin--dash .admin-dashboard__section-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 0;
+  font-size: 20px;
+  font-weight: 750;
+  counter-increment: secao;
+}
+
+.admin--dash .admin-dashboard__section-head h2::before {
+  position: static;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  content: counter(secao, decimal-leading-zero);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--chart-2), var(--chart-1));
+  border-radius: 11px;
+  box-shadow: 0 8px 16px -8px color-mix(in srgb, var(--chart-1) 80%, transparent);
+  transform: none;
+}
+
+.admin--dash .admin-dashboard__section-head::after {
+  content: '';
+  flex: 1 1 40px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--color-line), transparent);
+}
+
+.admin--dash .admin-dashboard__section-head p {
+  order: 2;
+}
+
+.admin--dash .admin-dashboard__section-head::after {
+  order: 3;
+}
+
+.admin--dash .admin-dashboard__section {
+  gap: 20px;
+}
+
+.admin--dash .admin-dashboard__panel {
+  gap: 34px;
+  animation: admin-rise 0.5s var(--ease) both;
+}
+
+.admin--dash .admin-dashboard__info {
+  border-left-width: 5px;
+  border-radius: 6px 20px 20px 6px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--chart-1) 9%, var(--surface)), var(--surface-soft));
+}
+
+.admin--dash .admin-dashboard__link {
+  position: relative;
+  overflow: hidden;
+  padding: 7px 14px;
+}
+
+.admin--dash .admin-dashboard__error {
+  border-radius: 16px;
+}
+
+/* A pílula de período do cabeçalho compacto ganha o mesmo marcador azul das abas. */
+.admin--dash .admin-toggle button.is-active {
+  color: #ffffff;
+  background: linear-gradient(135deg, #0b2545, #14547e);
+  box-shadow: 0 8px 16px -8px rgba(11, 37, 69, 0.7);
+}
+
+.admin--dash .admin-toggle--sm button.is-active {
+  box-shadow: 0 6px 12px -6px rgba(11, 37, 69, 0.7);
+}
+
+/* Linhas das tabelas dentro dos cartões: realce suave ao passar o mouse. */
+.admin--dash .data-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--chart-1) 6%, transparent);
+}
+
+.admin--dash .data-table tbody tr:last-child td {
+  border-bottom-color: transparent;
+}
+
+@media (max-width: 720px) {
+  .admin--dash .admin-dashboard__panel {
+    gap: 26px;
+  }
+
+  .admin--dash .admin-dashboard__section-head::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin--dash .admin-dashboard__panel {
+    animation: none;
+  }
+}

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import ClienteLayout from '../../components/Cliente/ClienteLayout/ClienteLayout'
 import ChartCard from '../../components/Admin/ChartCard/ChartCard'
-import DataTable from '../../components/Admin/DataTable/DataTable'
 import Badge from '../../components/Admin/Badge/Badge'
 import {
   Aviso,
@@ -53,6 +52,138 @@ function textoProximidade(viagem) {
   if (dias === 0) return 'Hoje'
   return dias === 1 ? 'Amanhã' : `Em ${dias} dias`
 }
+
+const MESES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ']
+
+/** "2026-12-08" -> { dia, mes, ano } sem passar por Date (evita erro de fuso). */
+function partesDaData(iso) {
+  if (!iso) return null
+  const [ano, mes, dia] = iso.split('-')
+  return { dia, mes: MESES[Number(mes) - 1] ?? '', ano }
+}
+
+/** Quantidade de noites entre a ida e a volta (ou null se for só ida). */
+function noitesDaViagem(viagem) {
+  if (!viagem.dataIda || !viagem.dataVolta) return null
+  const [a1, m1, d1] = viagem.dataIda.split('-').map(Number)
+  const [a2, m2, d2] = viagem.dataVolta.split('-').map(Number)
+  const noites = Math.round((Date.UTC(a2, m2 - 1, d2) - Date.UTC(a1, m1 - 1, d1)) / 86_400_000)
+  return noites > 0 ? noites : null
+}
+
+/**
+ * Histórico em linha do tempo: viagens agrupadas por ano, com um "nó" de transporte na trilha,
+ * data em destaque, rota ida → volta e as ações (voucher) à direita.
+ */
+function LinhaDoTempo({ viagens, recentes, vouchersIndisponiveis, nome }) {
+  const itens = []
+  let anoAtual = null
+  viagens.forEach((viagem) => {
+    const ano = viagem.dataIda ? viagem.dataIda.slice(0, 4) : 'Sem data'
+    if (ano !== anoAtual) {
+      anoAtual = ano
+      itens.push({ tipo: 'ano', ano })
+    }
+    itens.push({ tipo: 'viagem', viagem })
+  })
+
+  let contador = 0
+
+  return (
+    <ol className="tl" aria-label="Linha do tempo das viagens">
+      {itens.map((item) => {
+        if (item.tipo === 'ano') {
+          return (
+            <li key={`ano-${item.ano}`} className="tl__year">
+              <span>{item.ano}</span>
+            </li>
+          )
+        }
+
+        const viagem = item.viagem
+        const indice = contador
+        contador += 1
+        const cancelada = viagem.status === 'CANCELADA'
+        const dias = viagem.dataIda ? diasAte(viagem.dataIda) : null
+        const passada = !cancelada && dias !== null && dias < 0
+        const ida = partesDaData(viagem.dataIda)
+        const volta = partesDaData(viagem.dataVolta)
+        const noites = noitesDaViagem(viagem)
+        const proximidade = textoProximidade(viagem)
+
+        const classes = ['tl__item']
+        if (cancelada) classes.push('is-cancelada')
+        if (passada) classes.push('is-passada')
+        if (recentes.has(viagem.id)) classes.push('is-novo')
+
+        return (
+          <li key={viagem.id} className={classes.join(' ')} style={{ '--i': Math.min(indice, 8) }}>
+            <span className="tl__node" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d={MODAL_ICONE[viagem.modalTransporte] ?? MODAL_ICONE.OUTRO} />
+              </svg>
+            </span>
+
+            <article className="tl__card">
+              <div className="tl__date" aria-label={`Ida em ${formatDate(viagem.dataIda)}`}>
+                <strong>{ida?.dia ?? '—'}</strong>
+                <span>{ida?.mes}</span>
+                <em>{ida?.ano}</em>
+              </div>
+
+              <div className="tl__body">
+                <header className="tl__title">
+                  <h3>{viagem.destino}</h3>
+                  {recentes.has(viagem.id) && <span className="painel__updated">Novidade</span>}
+                  {proximidade && <span className="tl__chip">{proximidade}</span>}
+                  {passada && <span className="tl__chip tl__chip--quiet">Realizada</span>}
+                </header>
+
+                <p className="tl__sub">
+                  {MODAL_LABEL[viagem.modalTransporte] ?? viagem.modalTransporte} · {viagem.companhia}
+                </p>
+
+                <div className="tl__route" aria-label={`Período: ${formatarPeriodo(viagem)}`}>
+                  <span className="tl__stop">
+                    <b>{ida ? `${ida.dia} ${ida.mes}` : '—'}</b>
+                    <small>ida</small>
+                  </span>
+                  <span className="tl__line" aria-hidden="true">
+                    <i />
+                    {noites && <em>{noites} noite{noites > 1 ? 's' : ''}</em>}
+                  </span>
+                  <span className="tl__stop tl__stop--end">
+                    <b>{volta ? `${volta.dia} ${volta.mes}` : 'só ida'}</b>
+                    <small>{volta ? 'volta' : ' '}</small>
+                  </span>
+                </div>
+              </div>
+
+              <div className="tl__side">
+                <strong className={`tl__valor${cancelada ? ' is-cancelada' : ''}`}>{formatCurrencyCents(viagem.valor)}</strong>
+                {cancelada ? <Badge tone="cancelada">Cancelada</Badge> : <Badge tone="confirmada">Confirmada</Badge>}
+
+                <div className="tl__voucher">
+                  {cancelada ? null : viagem.voucher ? (
+                    <BotaoVoucherPdf voucher={viagem.voucher} viagem={viagem} passageiro={nome} />
+                  ) : vouchersIndisponiveis ? (
+                    <span className="minhas-viagens__preparo">Voucher indisponível no momento</span>
+                  ) : (
+                    <span className="minhas-viagens__preparo">
+                      <i className="painel__pulse" aria-hidden="true" />
+                      Voucher em preparação
+                    </span>
+                  )}
+                </div>
+              </div>
+            </article>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
 
 /**
  * Área do cliente: viagens que a agência cadastrou para o cliente logado (UC03). É só consulta.
@@ -236,95 +367,13 @@ function MinhasViagens() {
   const alternarFiltro = (status) => setFiltro((atual) => (atual === status ? null : status))
   const atualizarAgora = () => atualizarRef.current?.({ manual: true })
 
-  const colunas = [
-    {
-      key: 'destino',
-      label: 'Destino',
-      render: (row) => (
-        <span className="minhas-viagens__destino-cell">
-          <span className={`minhas-viagens__modal${row.status === 'CANCELADA' ? ' is-cancelada' : ''}`} aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-              <path d={MODAL_ICONE[row.modalTransporte] ?? MODAL_ICONE.OUTRO} />
-            </svg>
-          </span>
-          <span className="minhas-viagens__destino">
-            {row.destino}
-            {recentes.has(row.id) && <span className="painel__updated">Novidade</span>}
-          </span>
-        </span>
-      ),
-    },
-    {
-      key: 'periodo',
-      label: 'Período',
-      render: (row) => {
-        const proximidade = textoProximidade(row)
-        return (
-          <span className="minhas-viagens__periodo">
-            {formatarPeriodo(row)}
-            {proximidade && <span className="minhas-viagens__chip">{proximidade}</span>}
-          </span>
-        )
-      },
-    },
-    {
-      key: 'transporte',
-      label: 'Transporte',
-      render: (row) => (
-        <span>
-          {MODAL_LABEL[row.modalTransporte] ?? row.modalTransporte} · {row.companhia}
-        </span>
-      ),
-    },
-    {
-      key: 'valor',
-      label: 'Valor',
-      align: 'right',
-      render: (row) => (
-        <span className={row.status === 'CANCELADA' ? 'minhas-viagens__valor is-cancelada' : 'minhas-viagens__valor'}>
-          {formatCurrencyCents(row.valor)}
-        </span>
-      ),
-    },
-    {
-      key: 'situacao',
-      label: 'Situação',
-      render: (row) =>
-        row.status === 'CANCELADA' ? (
-          <Badge tone="cancelada">Cancelada</Badge>
-        ) : (
-          <Badge tone="confirmada">Confirmada</Badge>
-        ),
-    },
-    {
-      key: 'voucher',
-      label: 'Voucher',
-      align: 'right',
-      render: (row) => {
-        if (row.status === 'CANCELADA') return '—'
-        if (!row.voucher) {
-          // Se a lista de vouchers falhou, não dá para dizer que o voucher está "em preparação".
-          return vouchersIndisponiveis ? (
-            <span className="minhas-viagens__preparo">Indisponível no momento</span>
-          ) : (
-            <span className="minhas-viagens__preparo">
-              <i className="painel__pulse" aria-hidden="true" />
-              Em preparação
-            </span>
-          )
-        }
-        return <BotaoVoucherPdf voucher={row.voucher} viagem={row} passageiro={nome} />
-      },
-    },
-  ]
-
   return (
     <ClienteLayout
       nome={nome}
       activeKey="viagens"
       eyebrow="Área do cliente"
       title="Minhas viagens"
-      subtitle="Veja as viagens que a agência registrou para você e baixe os vouchers."
+      subtitle="Sua linha do tempo de viagens: o que já passou, o que vem aí e os vouchers de cada uma."
     >
       {avisoMudanca && <Aviso mensagem={avisoMudanca} onClose={() => setAvisoMudanca('')} />}
 
@@ -426,9 +475,12 @@ function MinhasViagens() {
               <EstadoVazio mensagem="Você ainda não tem viagens cadastradas. Quando a agência registrar uma viagem para você, ela aparece aqui." />
             )
           ) : (
-            <div className="painel__table">
-              <DataTable columns={colunas} rows={linhasVisiveis} />
-            </div>
+            <LinhaDoTempo
+              viagens={linhasVisiveis}
+              recentes={recentes}
+              vouchersIndisponiveis={vouchersIndisponiveis}
+              nome={nome}
+            />
           )}
         </ChartCard>
       </section>

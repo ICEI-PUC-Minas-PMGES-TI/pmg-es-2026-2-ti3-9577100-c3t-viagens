@@ -154,3 +154,54 @@
     animation: none;
   }
 }
+/* =====================================================================
+   Dashboard imersivo (escopo .admin--dash; ver components/Dashboard).
+   ===================================================================== */
+
+.area__kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 18px;
+}
+
+@media (max-width: 560px) {
+  .area__kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+.admin--dash .painel__tip {
+  margin-top: -14px;
+  padding-left: 4px;
+}
+
+.admin--dash .painel__section-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-serif);
+  font-size: 30px;
+  font-weight: 460;
+  letter-spacing: -0.02em;
+}
+
+.admin--dash .painel__section-head h2::before {
+  content: '';
+  width: 6px;
+  height: 28px;
+  background: linear-gradient(180deg, var(--chart-1), var(--chart-3));
+  border-radius: 6px;
+}
+
+.admin--dash .painel__section-head p {
+  margin-left: 18px;
+}
+
+.admin--dash .chart-card__legend {
+  gap: 10px 14px;
+}
+
+.admin--dash .area__notice {
+  border-radius: 16px;
+}
