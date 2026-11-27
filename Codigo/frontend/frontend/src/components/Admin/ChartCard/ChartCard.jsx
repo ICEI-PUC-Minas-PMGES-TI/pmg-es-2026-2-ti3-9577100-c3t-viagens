@@ -1,3 +1,4 @@
+import { useSpotlight } from '../../../hooks/useSpotlight'
 import './ChartCard.css'
 
 /**
@@ -7,8 +8,9 @@ import './ChartCard.css'
  * para não passar informação inventada por dado real.
  */
 function ChartCard({ title, subtitle, legend, span, sample, footer, children }) {
+  const aoMover = useSpotlight()
   return (
-    <section className={`chart-card${span ? ` chart-card--${span}` : ''}`}>
+    <section className={`chart-card${span ? ` chart-card--${span}` : ''}`} onPointerMove={aoMover}>
       <header className="chart-card__head">
         <div className="chart-card__titles">
           <h3>

@@ -1,0 +1,450 @@
+/* Cartão de embarque da próxima viagem (ver BilheteViagem.jsx). */
+
+@keyframes bilhete-voo-livre {
+  0% {
+    left: -2%;
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    left: 98%;
+    opacity: 0;
+  }
+}
+
+@keyframes bilhete-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.6);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgba(255, 255, 255, 0);
+  }
+}
+
+@keyframes bilhete-saltar {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.bilhete {
+  --rx: 0deg;
+  --ry: 0deg;
+  position: relative;
+  /* A sombra fica no contêiner: o "corpo" é recortado pelos entalhes e cortaria uma box-shadow. */
+  filter: drop-shadow(0 26px 30px rgba(7, 22, 39, 0.32));
+  transform: perspective(1400px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.5s var(--ease);
+}
+
+.bilhete__corpo {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  overflow: hidden;
+  color: #ffffff;
+  background:
+    radial-gradient(520px 260px at 8% -20%, rgba(124, 196, 240, 0.34), transparent 70%),
+    radial-gradient(420px 240px at 100% 120%, rgba(47, 158, 125, 0.28), transparent 70%),
+    linear-gradient(125deg, #071627 0%, #0b2545 52%, #14547e 100%);
+  border-radius: 26px;
+}
+
+/* Reflexo que acompanha o ponteiro. */
+.bilhete__corpo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--mx, 30%) var(--my, 0%), rgba(255, 255, 255, 0.14), transparent 60%);
+}
+
+/* Entalhes do picote (só no desktop, onde o canhoto fica ao lado). */
+@media (min-width: 861px) {
+  .bilhete__corpo {
+    -webkit-mask:
+      radial-gradient(circle 15px at calc(100% - 290px) 0, transparent 98%, #000) top / 100% 51% no-repeat,
+      radial-gradient(circle 15px at calc(100% - 290px) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+    mask:
+      radial-gradient(circle 15px at calc(100% - 290px) 0, transparent 98%, #000) top / 100% 51% no-repeat,
+      radial-gradient(circle 15px at calc(100% - 290px) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+  }
+}
+
+.bilhete__principal {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  padding: 30px clamp(24px, 3vw, 38px) 28px;
+}
+
+/* Código de 3 letras gigante, só como textura. */
+.bilhete__codigo-fundo {
+  position: absolute;
+  right: 14px;
+  bottom: -26px;
+  z-index: -1;
+  font-family: var(--font-serif);
+  font-size: clamp(120px, 15vw, 190px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.14);
+  user-select: none;
+}
+
+.bilhete__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #a9d6f5;
+}
+
+.bilhete__eyebrow svg {
+  transform: rotate(45deg);
+  width: 16px;
+  height: 16px;
+}
+
+.admin .bilhete__destino {
+  margin-top: 10px;
+  font-family: var(--font-serif);
+  font-size: clamp(34px, 4.6vw, 54px);
+  font-weight: 440;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+
+.bilhete__meta {
+  max-width: 52ch;
+  margin-top: 8px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+/* ---------- Rota ---------- */
+
+.bilhete-rota {
+  margin-top: 26px;
+  max-width: 560px;
+}
+
+.bilhete-rota__pista {
+  position: relative;
+  height: 30px;
+  margin-inline: 14px;
+}
+
+.bilhete-rota__tracejado,
+.bilhete-rota__preenchido {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 0;
+  transform: translateY(-50%);
+}
+
+.bilhete-rota__tracejado {
+  width: 100%;
+  border-top: 2px dashed rgba(255, 255, 255, 0.34);
+}
+
+.bilhete-rota__preenchido {
+  border-top: 3px solid #9fe0ff;
+  border-radius: 3px;
+  box-shadow: 0 0 12px rgba(159, 224, 255, 0.7);
+  transition: width 1.6s var(--ease) 0.3s;
+}
+
+.bilhete-rota__aviao {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  color: #0a2240;
+  background: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.6);
+  transition: left 1.6s var(--ease) 0.3s;
+}
+
+.bilhete-rota__aviao svg {
+  transform: rotate(90deg);
+}
+
+.bilhete-rota__aviao--livre {
+  left: 0;
+  transition: none;
+  animation: bilhete-voo-livre 6s var(--ease) infinite;
+}
+
+.bilhete-rota__etapas {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.bilhete-rota__etapas li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 78px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.bilhete-rota__etapas li.is-done,
+.bilhete-rota__etapas li.is-current {
+  color: #ffffff;
+}
+
+.bilhete-rota__ponto {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: #0a2240;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+}
+
+.bilhete-rota__etapas li.is-done .bilhete-rota__ponto,
+.bilhete-rota__etapas li.is-current .bilhete-rota__ponto {
+  background: #9fe0ff;
+  border-color: #9fe0ff;
+}
+
+.bilhete-rota__etapas li.is-current .bilhete-rota__ponto {
+  animation: bilhete-ring 2s ease-out infinite;
+}
+
+.bilhete-rota__texto {
+  margin-top: 14px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.bilhete-rota--vazia .bilhete-rota__pista {
+  margin-bottom: 4px;
+}
+
+/* ---------- Canhoto ---------- */
+
+.bilhete__canhoto {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 26px 24px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.06);
+  border-left: 2px dashed rgba(255, 255, 255, 0.3);
+}
+
+.bilhete__legenda {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.76);
+}
+
+.bilhete__contagem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.bilhete__dias {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.bilhete__dias strong {
+  font-size: 76px;
+  font-weight: 650;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #ffffff 30%, #9fe0ff 130%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.bilhete__dias span {
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.bilhete__relogio {
+  display: flex;
+  gap: 8px;
+}
+
+.bilhete__relogio span {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 6px 10px;
+  background: rgba(4, 11, 20, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+}
+
+.bilhete__relogio b {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bilhete__relogio small {
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.bilhete__hoje {
+  font-family: var(--font-serif);
+  font-size: 54px;
+  font-weight: 500;
+  line-height: 1;
+  color: #ffffff;
+  animation: bilhete-saltar 1.6s ease-in-out infinite;
+}
+
+.bilhete__codigo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.bilhete__barras {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 36px;
+}
+
+.bilhete__barras i {
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 1px;
+}
+
+.bilhete__codigo span {
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.bilhete__botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 22px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #0a2240;
+  background: #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 16px 30px -14px rgba(0, 0, 0, 0.6);
+  transition: transform 0.3s var(--ease), background-color 0.3s var(--ease);
+}
+
+.bilhete__botao svg {
+  transition: transform 0.35s var(--ease);
+}
+
+.bilhete__botao:hover,
+.bilhete__botao:focus-visible {
+  transform: translateY(-3px);
+  background: #fff3d6;
+}
+
+.bilhete__botao:hover svg,
+.bilhete__botao:focus-visible svg {
+  transform: translateX(4px);
+}
+
+.bilhete__botao:focus-visible {
+  outline: 3px solid #ffd666;
+  outline-offset: 3px;
+}
+
+/* ---------- Responsivo ---------- */
+
+@media (max-width: 860px) {
+  .bilhete {
+    transform: none !important;
+  }
+
+  .bilhete__corpo {
+    grid-template-columns: 1fr;
+    border-radius: 22px;
+  }
+
+  .bilhete__canhoto {
+    border-left: 0;
+    border-top: 2px dashed rgba(255, 255, 255, 0.3);
+  }
+
+  .bilhete__dias strong {
+    font-size: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bilhete {
+    transform: none !important;
+    transition: none;
+  }
+
+  .bilhete-rota__preenchido,
+  .bilhete-rota__aviao {
+    transition: none;
+  }
+
+  .bilhete-rota__etapas li.is-current .bilhete-rota__ponto,
+  .bilhete__hoje {
+    animation: none;
+  }
+
+  .bilhete-rota__aviao--livre {
+    left: 45%;
+    animation: none;
+  }
+}
+
+:root[data-contrast='high'] .bilhete__corpo {
+  background: #00122b;
+}
+
+:root[data-contrast='high'] .bilhete__dias strong {
+  color: #ffffff;
+  background: none;
+}

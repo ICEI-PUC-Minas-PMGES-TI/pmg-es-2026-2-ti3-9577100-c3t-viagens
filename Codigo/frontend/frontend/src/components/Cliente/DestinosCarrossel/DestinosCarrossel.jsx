@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { urlFotoDestino } from '../../../services/conteudoDestinos'
 import { tomDoDestino } from '../../../utils/destino'
+import CarimboGuia from '../DestinoInfoModal/CarimboGuia'
 import './DestinosCarrossel.css'
 
 const INTERVALO_MS = 6000
@@ -65,7 +66,9 @@ function NomeAnimado({ nome }) {
  *    do destino (modal), e o carrossel acompanha o destino consultado (ex.: link
  *    /destinos?destino=Lisboa já centraliza Lisboa).
  *
- * Destino sem foto usa um degradê próprio com a inicial como marca d'água.
+ * Destino sem foto usa um degradê próprio com a inicial como marca d'água. O cartão central ganha uma
+ * borda holográfica que gira devagar e, a cada troca, um carimbo de passaporte "bate" no canto da foto
+ * (o mesmo carimbo que aparece na capa do guia, para a vitrine e o guia parecerem um só passaporte).
  *
  * Props: destinos [{ id, destino, fotoUrl }], carregando, buscando (consulta em andamento),
  * ativoNome (nome do destino consultado, em minúsculas, ou null) e onEscolher(nome).
@@ -402,6 +405,11 @@ function DestinosCarrossel({ destinos, carregando = false, buscando = false, ati
             </div>
           )
         })}
+
+        {/* Carimbo de passaporte que bate no canto da foto em foco a cada troca de destino. */}
+        <div key={`carimbo-${posicaoAtual}`} className="dc__carimbo-area" aria-hidden="true">
+          <CarimboGuia nome={atual.destino} className="dc__carimbo" />
+        </div>
 
         {total > 1 && (
           <>

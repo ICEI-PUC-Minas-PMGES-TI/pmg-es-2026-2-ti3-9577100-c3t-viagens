@@ -1,0 +1,90 @@
+/* Abas com marcador deslizante (ver AbasDeslizantes.jsx). */
+
+.abas {
+  position: relative;
+  display: inline-flex;
+  align-self: flex-start;
+  max-width: 100%;
+  gap: 2px;
+  padding: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  border: 1px solid var(--admin-hairline, var(--color-line));
+  border-radius: 20px;
+  box-shadow: var(--admin-shadow, none);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.abas::-webkit-scrollbar {
+  display: none;
+}
+
+.abas__marcador {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  background: linear-gradient(135deg, #0b2545 0%, #14547e 60%, #1c6a9c 100%);
+  border-radius: 14px;
+  box-shadow:
+    0 12px 24px -10px rgba(11, 37, 69, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  opacity: 0;
+}
+
+.abas__marcador.is-pronto {
+  opacity: 1;
+  transition:
+    transform 0.55s var(--ease),
+    width 0.55s var(--ease);
+}
+
+.abas__aba {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 20px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-slate);
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: color 0.3s var(--ease);
+}
+
+.abas__aba:hover:not(.is-active) {
+  color: var(--text-strong);
+}
+
+.abas__aba.is-active {
+  color: #ffffff;
+}
+
+.abas__aba:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .abas__marcador.is-pronto {
+    transition: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .abas {
+    width: 100%;
+  }
+
+  .abas__aba {
+    flex: 1 0 auto;
+    padding-inline: 14px;
+  }
+}

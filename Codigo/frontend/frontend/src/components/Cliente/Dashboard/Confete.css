@@ -1,0 +1,29 @@
+@keyframes confete-cair {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, -12vh, 0) rotate(0);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--deriva, 0), 105vh, 0) rotate(var(--giro, 540deg));
+  }
+}
+
+.confete {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confete i {
+  position: absolute;
+  top: 0;
+  border-radius: 2px;
+  opacity: 0;
+  animation: confete-cair 3s cubic-bezier(0.25, 0.6, 0.4, 1) forwards;
+}

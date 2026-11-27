@@ -1,0 +1,277 @@
+/* Radar de embarques (ver LinhaEmbarques.jsx). */
+
+@keyframes le-varredura {
+  from {
+    transform: translateX(-10%);
+    opacity: 0;
+  }
+  10%,
+  85% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(1000%);
+    opacity: 0;
+  }
+}
+
+@keyframes le-pousar {
+  from {
+    opacity: 0;
+    scale: 0.55;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.le {
+  margin-bottom: 4px;
+  padding: 6px 18px 0;
+  background:
+    radial-gradient(260px 120px at 0% 50%, color-mix(in srgb, var(--chart-1) 12%, transparent), transparent 70%),
+    var(--surface-soft);
+  border: 1px solid var(--admin-hairline, var(--color-line));
+  border-radius: 18px;
+}
+
+.le__pista {
+  position: relative;
+  height: 154px;
+  margin-inline: 14px;
+}
+
+.le__eixo {
+  position: absolute;
+  inset: 62px 0 auto;
+  height: 0;
+  border-top: 2px dashed color-mix(in srgb, var(--text-accent) 55%, transparent);
+}
+
+.le__varredura {
+  position: absolute;
+  top: 26px;
+  bottom: 40px;
+  left: 0;
+  width: 10%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text-accent) 22%, transparent));
+  border-right: 2px solid color-mix(in srgb, var(--text-accent) 70%, transparent);
+  pointer-events: none;
+  animation: le-varredura 7s linear infinite;
+}
+
+.le__marca {
+  position: absolute;
+  bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transform: translateX(-50%);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--color-slate);
+}
+
+.le__marca i {
+  width: 1px;
+  height: 7px;
+  background: var(--color-line);
+}
+
+.le__marca b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.le__marca:first-of-type {
+  transform: none;
+  align-items: flex-start;
+}
+
+.le__vazio {
+  position: absolute;
+  inset: 40px 0 auto;
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-slate);
+}
+
+.le__no {
+  position: absolute;
+  top: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  color: var(--text-accent);
+  background: none;
+  border: 0;
+  transform: translate(-50%, -50%);
+  animation: le-pousar 0.6s var(--ease) both;
+  animation-delay: calc(var(--n, 0) * 90ms + 200ms);
+}
+
+.le__aviao {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--chart-1), var(--chart-2));
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  box-shadow: 0 8px 16px -6px color-mix(in srgb, var(--chart-1) 70%, transparent);
+  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+
+.le__aviao svg {
+  transform: rotate(45deg);
+}
+
+.le__aviao em {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  color: #ffffff;
+  background: var(--chart-4);
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+}
+
+.le__no.is-perto .le__aviao {
+  background: linear-gradient(135deg, #d98e2b, #b3261e);
+}
+
+.le__no:hover .le__aviao,
+.le__no:focus-visible .le__aviao {
+  transform: scale(1.18) translateY(-2px);
+}
+
+.le__no:focus-visible {
+  outline: none;
+}
+
+.le__no:focus-visible .le__aviao {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.le__rotulo {
+  position: absolute;
+  max-width: 120px;
+  padding: 3px 10px;
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-strong);
+  background: var(--surface);
+  border: 1px solid var(--admin-hairline, var(--color-line));
+  border-radius: 999px;
+}
+
+.le__no--cima .le__rotulo {
+  bottom: calc(100% + 4px);
+}
+
+.le__no--baixo .le__rotulo {
+  top: calc(100% + 4px);
+}
+
+/* Balão com os detalhes (aparece no hover e no foco do teclado). */
+.le__balao {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: max-content;
+  max-width: 230px;
+  padding: 10px 13px;
+  font-size: 12px;
+  text-align: left;
+  color: var(--color-ink);
+  background: var(--surface);
+  border: 1px solid var(--admin-hairline, var(--color-line));
+  border-radius: 12px;
+  box-shadow: var(--admin-shadow-hover);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.le__balao strong {
+  font-size: 11.5px;
+  color: var(--text-accent);
+}
+
+.le__balao small {
+  font-size: 11px;
+  color: var(--color-slate);
+}
+
+.le__no--cima .le__balao {
+  bottom: calc(100% + 32px);
+  transform: translateY(6px);
+}
+
+.le__no--baixo .le__balao {
+  top: calc(100% + 32px);
+  transform: translateY(-6px);
+}
+
+.le__no--meio .le__balao {
+  left: 50%;
+  margin-left: -115px;
+}
+
+.le__no--esq .le__balao {
+  left: -6px;
+}
+
+.le__no--dir .le__balao {
+  right: -6px;
+}
+
+.le__no:hover,
+.le__no:focus-visible {
+  z-index: 6;
+}
+
+.le__no:hover .le__balao,
+.le__no:focus-visible .le__balao {
+  opacity: 1;
+  transform: none;
+}
+
+@media (max-width: 560px) {
+  .le {
+    padding-inline: 8px;
+  }
+
+  .le__rotulo {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .le__varredura {
+    display: none;
+  }
+
+  .le__no {
+    animation: none;
+  }
+}

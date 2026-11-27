@@ -25,3 +25,46 @@
   background: var(--color-blue-100);
   border-color: var(--color-navy-900);
 }
+
+/* =====================================================================
+   Identidade editorial na área do cliente (mesma voz do Login e da Home):
+   título em Fraunces, com um filete de cor que "desenha" ao entrar.
+   O arco de voo do cabeçalho vem de components/ui/TopbarFlight.
+   ===================================================================== */
+
+.admin.cliente .admin__topbar h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(30px, 3.4vw, 40px);
+  font-weight: 480;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.admin.cliente .admin__topbar h1::after {
+  content: '';
+  display: block;
+  width: 64px;
+  height: 3px;
+  margin-top: 14px;
+  background: linear-gradient(90deg, var(--color-blue-600), var(--chart-3));
+  border-radius: 3px;
+  transform-origin: 0 50%;
+  animation: cliente-underline 0.9s var(--ease) 0.15s backwards;
+}
+
+.admin.cliente .admin__topbar p {
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+@keyframes cliente-underline {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin.cliente .admin__topbar h1::after {
+    animation: none;
+  }
+}
