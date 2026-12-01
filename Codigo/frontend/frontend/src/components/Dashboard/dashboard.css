@@ -76,60 +76,6 @@
   will-change: transform;
 }
 
-/* ---------- Cabeçalho compacto (o hero da página faz o papel de título) ---------- */
-
-.admin--dash .admin__topbar {
-  position: sticky;
-  top: 0;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 16px;
-  padding: 12px clamp(20px, 3vw, 44px);
-  background: color-mix(in srgb, var(--surface) 74%, transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
-  border-bottom: 1px solid var(--admin-hairline);
-}
-
-.admin--dash .admin__topbar::before,
-.admin--dash .topbar-flight {
-  display: none;
-}
-
-/* O <h1> continua na página para leitores de tela, só não ocupa espaço visual. */
-.admin--dash .admin__topbar-titles {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-.admin--dash .admin__topbar-search {
-  flex: 1 1 auto;
-  margin: 0;
-  justify-content: flex-end;
-}
-
-@media (max-width: 980px) {
-  .admin--dash .admin__topbar {
-    position: relative;
-    flex-wrap: wrap;
-  }
-
-  .admin--dash .admin__topbar-search {
-    flex: 1 1 100%;
-    flex-wrap: wrap;
-    min-width: 0;
-    justify-content: stretch;
-  }
-
-  .admin--dash .admin__topbar-search .busca-func {
-    flex: 1 1 220px;
-  }
-}
-
 /* ---------- Cartões de KPI ---------- */
 
 .admin--dash .kpi-card {

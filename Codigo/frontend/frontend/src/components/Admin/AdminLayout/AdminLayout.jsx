@@ -1,264 +1,77 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import { logoutAdmin } from '../../../services/auth'
 import { encerrarSessaoAdmin, getAdminNome, getAdminTipo } from '../../../services/sessao'
+import Navegacao from '../../ui/Navegacao/Navegacao'
+import CabecalhoPagina from '../../ui/CabecalhoPagina/CabecalhoPagina'
 import {
-  Sidebar,
-  SidebarBody,
-  SidebarBrand,
-  SidebarToggleButton,
-  SidebarNav,
-  SidebarSection,
-  SidebarLink,
-  SidebarGroup,
-  SidebarFooter,
-  SidebarAccount,
-  SidebarLogout,
-} from '../../ui/Sidebar/Sidebar'
-import BuscaFuncionalidades from '../../ui/BuscaFuncionalidades/BuscaFuncionalidades'
-import SeletorIdioma from '../../ui/SeletorIdioma/SeletorIdioma'
-import TopbarFlight from '../../ui/TopbarFlight/TopbarFlight'
+  IconeAviao,
+  IconeBilhete,
+  IconeBusca,
+  IconeCaixaEntrada,
+  IconeCarteira,
+  IconeEngrenagem,
+  IconeEscudo,
+  IconeGlobo,
+  IconeGrafico,
+  IconeMala,
+  IconePacote,
+  IconePredio,
+  IconeSino,
+  IconeTendencia,
+  IconeUsuarios,
+} from '../../ui/Navegacao/icones'
 import logoC3T from '../../../assets/logo-c3t.png'
 import './AdminLayout.css'
 
-function IconGrid() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <rect x="3.5" y="3.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <rect x="13.5" y="3.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <rect x="3.5" y="13.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <rect x="13.5" y="13.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.6" />
-    </svg>
-  )
-}
-
-function IconUsers() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <circle cx="9" cy="8" r="3.3" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path
-        d="M2.8 20c.7-3.4 3.3-5.3 6.2-5.3s5.5 1.9 6.2 5.3M15.5 6.4c1.6.4 2.8 1.8 2.8 3.5 0 1.6-1 2.9-2.4 3.4M16.9 14.9c2.3.5 4 2.1 4.4 4.6"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-    </svg>
-  )
-}
-
-function IconSuitcase() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <rect x="3" y="7.5" width="18" height="12" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M8.5 7.5V5.8c0-.8.6-1.4 1.4-1.4h4.2c.8 0 1.4.6 1.4 1.4V7.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M3 12.5h18" stroke="currentColor" strokeWidth="1.6" />
-    </svg>
-  )
-}
-
-function IconInbox() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path
-        d="M3.5 13.5 6 5.5h12l2.5 8v5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-5Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <path d="M3.5 13.5h5l1 2.5h5l1-2.5h5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-function IconWallet() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <rect x="3" y="6" width="18" height="13" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M3 9.5h18" stroke="currentColor" strokeWidth="1.6" />
-      <circle cx="16.6" cy="14" r="1.3" fill="currentColor" />
-    </svg>
-  )
-}
-
-function IconSearch() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M15 15l5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-function IconBell() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path
-        d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <path d="M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-function IconChart() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path d="M4 20V4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M4 20h16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <rect x="8" y="11" width="3" height="6" rx="0.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <rect x="13.5" y="7" width="3" height="10" rx="0.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
-    </svg>
-  )
-}
-
-function IconBuilding() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <rect x="4" y="3.5" width="10" height="17" rx="1" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <rect x="14" y="9" width="6" height="11.5" rx="1" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M7 7h2M7 10.5h2M7 14h2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-function IconSettings() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path
-        d="M12 3.5v2M12 18.5v2M20.5 12h-2M5.5 12h-2M17.7 6.3l-1.4 1.4M7.7 16.3l-1.4 1.4M17.7 17.7l-1.4-1.4M7.7 7.7 6.3 6.3"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-    </svg>
-  )
-}
-
-function IconShield() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path
-        d="M12 3.5l7 2.6v5.6c0 4.2-2.8 7.2-7 8.8-4.2-1.6-7-4.6-7-8.8V6.1l7-2.6z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <path d="M9 12l2.2 2.2L15.5 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-function IconTicket() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path
-        d="M4 8.5A1.5 1.5 0 0 1 5.5 7h13A1.5 1.5 0 0 1 20 8.5V10a2 2 0 0 0 0 4v1.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 15.5V14a2 2 0 0 0 0-4V8.5Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <path d="M14.5 7v10" stroke="currentColor" strokeWidth="1.6" strokeDasharray="1.6 2.4" />
-    </svg>
-  )
-}
-
-function IconGlobe() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M3.5 12h17" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5S9.6 5.8 12 3.5Z" fill="none" stroke="currentColor" strokeWidth="1.6" />
-    </svg>
-  )
-}
-
-function IconPackage() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path
-        d="M12 3.5 20 7.8v8.4L12 20.5 4 16.2V7.8L12 3.5Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <path d="M4 7.8 12 12l8-4.2M12 12v8.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-function IconTrend() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path d="M3.5 17 9.5 11l4 4 7-7.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M15 7.5h5.5V13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
 /**
- * Navegação em seções (agrupadas pela tarefa do usuário, não numa lista única de 16 itens).
- * Itens com `children` viram um grupo com submenu; `perfis` restringe o item a certos perfis;
- * sem `to` o item aparece desabilitado ("em breve"). Seções que ficam sem nenhum item visível
- * para o perfil logado somem por inteiro.
+ * Navegação do painel, agrupada pela tarefa de quem usa (não numa lista única de 16 itens).
+ * Links diretos ficam na barra; grupos abrem um painel com a descrição de cada tela.
+ * `perfis` restringe um item a certos perfis; um grupo sem nenhum item visível para o perfil
+ * logado some por inteiro. Item sem `to` aparece desabilitado, com a marca "em breve".
  */
-const NAV_SECTIONS = [
-  {
-    key: 'geral',
-    items: [{ key: 'dashboard', label: 'Dashboard', to: '/admin', icon: <IconGrid /> }],
-  },
+const ENTRADAS = [
+  { key: 'dashboard', label: 'Visão geral', to: '/admin', secao: 'Painel' },
   {
     key: 'atendimento',
     label: 'Atendimento',
-    items: [
-      { key: 'solicitacoes', label: 'Solicitações', to: '/admin/reservas/solicitacoes', icon: <IconInbox /> },
-      {
-        key: 'viagens',
-        label: 'Viagens',
-        icon: <IconSuitcase />,
-        children: [
-          { key: 'cadastrar-viagem', label: 'Cadastrar viagem', to: '/admin/reservas/nova' },
-          { key: 'ver-viagens', label: 'Ver viagens', to: '/admin/reservas/viagens' },
-        ],
-      },
-      { key: 'cotacao', label: 'Cotação', to: '/admin/reservas/cotacao', icon: <IconSearch /> },
-      { key: 'vouchers', label: 'Vouchers', to: '/admin/reservas/vouchers', icon: <IconTicket /> },
-      { key: 'lembretes', label: 'Lembretes', to: '/admin/lembretes-checkin', icon: <IconBell /> },
+    descricao: 'Do pedido do cliente até a viagem emitida e o voucher na mão dele.',
+    itens: [
+      { key: 'solicitacoes', label: 'Solicitações', descricao: 'Acompanhe os pedidos de reserva e mude o status', to: '/admin/reservas/solicitacoes', icon: <IconeCaixaEntrada /> },
+      { key: 'cadastrar-viagem', label: 'Cadastrar viagem', descricao: 'Registre uma nova viagem para um cliente', to: '/admin/reservas/nova', icon: <IconeMala /> },
+      { key: 'ver-viagens', label: 'Ver viagens', descricao: 'Liste, edite e consulte as viagens cadastradas', to: '/admin/reservas/viagens', icon: <IconeAviao /> },
+      { key: 'cotacao', label: 'Cotação', descricao: 'Consulte tarifas e cotações de passagens', to: '/admin/reservas/cotacao', icon: <IconeBusca /> },
+      { key: 'vouchers', label: 'Vouchers', descricao: 'Emita e envie os vouchers aos clientes', to: '/admin/reservas/vouchers', icon: <IconeBilhete /> },
+      { key: 'lembretes', label: 'Lembretes', descricao: 'Acompanhe e envie os lembretes de check-in', to: '/admin/lembretes-checkin', icon: <IconeSino /> },
     ],
   },
   {
     key: 'cadastros',
     label: 'Cadastros',
-    items: [
-      { key: 'clientes', label: 'Clientes', to: '/admin/clientes', icon: <IconUsers /> },
-      { key: 'pacotes', label: 'Pacotes', to: '/admin/pacotes', icon: <IconPackage /> },
-      { key: 'destinos', label: 'Destinos', to: '/admin/destinos', icon: <IconGlobe /> },
-      { key: 'fornecedores', label: 'Fornecedores', to: '/admin/fornecedores', icon: <IconBuilding /> },
+    descricao: 'Quem viaja, para onde e com quem a agência trabalha.',
+    itens: [
+      { key: 'clientes', label: 'Clientes', descricao: 'Cadastre e consulte os clientes', to: '/admin/clientes', icon: <IconeUsuarios /> },
+      { key: 'pacotes', label: 'Pacotes', descricao: 'Gerencie os pacotes de viagem', to: '/admin/pacotes', icon: <IconePacote /> },
+      { key: 'destinos', label: 'Destinos', descricao: 'Cuide do conteúdo e das fotos dos destinos', to: '/admin/destinos', icon: <IconeGlobo /> },
+      { key: 'fornecedores', label: 'Fornecedores', descricao: 'Companhias aéreas, hotéis e demais parceiros', to: '/admin/fornecedores', icon: <IconePredio /> },
     ],
   },
   {
     key: 'gestao',
     label: 'Gestão',
-    items: [
-      { key: 'financeiro', label: 'Financeiro', to: '/admin/financeiro', icon: <IconWallet />, perfis: ['ADMINISTRADOR'] },
-      { key: 'receitas', label: 'Receitas', to: '/admin/receitas', icon: <IconTrend />, perfis: ['ADMINISTRADOR'] },
-      { key: 'relatorios', label: 'Relatórios', to: '/admin/relatorios', icon: <IconChart />, perfis: ['ADMINISTRADOR'] },
+    descricao: 'O que entrou, o que falta receber e como o negócio evolui.',
+    itens: [
+      { key: 'financeiro', label: 'Financeiro', descricao: 'Pagamentos, valores a receber e visão financeira', to: '/admin/financeiro', icon: <IconeCarteira />, perfis: ['ADMINISTRADOR'] },
+      { key: 'receitas', label: 'Receitas', descricao: 'Receita mensal e evolução das vendas', to: '/admin/receitas', icon: <IconeTendencia />, perfis: ['ADMINISTRADOR'] },
+      { key: 'relatorios', label: 'Relatórios', descricao: 'Relatórios gerenciais com exportação em PDF', to: '/admin/relatorios', icon: <IconeGrafico />, perfis: ['ADMINISTRADOR'] },
     ],
   },
   {
     key: 'sistema',
     label: 'Sistema',
-    items: [
-      { key: 'usuarios', label: 'Usuários', to: '/admin/usuarios', icon: <IconShield />, perfis: ['ADMINISTRADOR'] },
-      { key: 'configuracoes', label: 'Configurações', icon: <IconSettings /> },
+    descricao: 'Quem acessa o painel e como ele se comporta.',
+    itens: [
+      { key: 'usuarios', label: 'Usuários', descricao: 'Administradores e atendentes do sistema', to: '/admin/usuarios', icon: <IconeEscudo />, perfis: ['ADMINISTRADOR'] },
+      { key: 'configuracoes', label: 'Configurações', descricao: 'Preferências gerais do painel', icon: <IconeEngrenagem />, badge: 'em breve', disabled: true },
     ],
   },
 ]
@@ -269,57 +82,56 @@ const NAV_SECTIONS = [
  * O dashboard (/admin) só vale em correspondência exata, senão acenderia sempre.
  */
 function estaAtivo(to, pathname) {
+  if (!to) return false
   return pathname === to || (to !== '/admin' && pathname.startsWith(`${to}/`))
 }
 
-function AdminNavItem({ item, pathname }) {
-  if (item.children) {
-    const ativo = item.children.some((child) => estaAtivo(child.to, pathname))
-    return (
-      <SidebarGroup icon={item.icon} label={item.label} active={ativo}>
-        {item.children.map((child) => (
-          <SidebarLink key={child.key} to={child.to} sub active={estaAtivo(child.to, pathname)}>
-            {child.label}
-          </SidebarLink>
-        ))}
-      </SidebarGroup>
-    )
-  }
-
-  if (!item.to) {
-    return (
-      <SidebarLink icon={item.icon} disabled badge="em breve">
-        {item.label}
-      </SidebarLink>
-    )
-  }
-
-  return (
-    <SidebarLink to={item.to} icon={item.icon} active={estaAtivo(item.to, pathname)}>
-      {item.label}
-    </SidebarLink>
-  )
+/** Remove o que o perfil não pode ver; grupos que ficam vazios saem junto. */
+function entradasDoPerfil(perfil) {
+  return ENTRADAS.map((entrada) =>
+    entrada.itens ? { ...entrada, itens: entrada.itens.filter((item) => !item.perfis || item.perfis.includes(perfil)) } : entrada,
+  ).filter((entrada) => !entrada.itens || entrada.itens.length > 0)
 }
 
-/** Marca "C3T Viagens" com a legenda do painel. */
-function AdminBrand() {
-  return <SidebarBrand logo={logoC3T} name="C3T" suffix="Viagens" tag="Painel administrativo" />
+/** Descobre de que seção (e de que item) a página atual faz parte, para a trilha do cabeçalho. */
+function localizar(entradas, pathname) {
+  for (const entrada of entradas) {
+    if (entrada.itens) {
+      const item = entrada.itens.find((candidato) => estaAtivo(candidato.to, pathname))
+      if (item) return { origem: entrada.label, destino: item.label }
+    } else if (estaAtivo(entrada.to, pathname)) {
+      return { origem: entrada.secao ?? entrada.label, destino: null }
+    }
+  }
+  return null
 }
 
-/** Conteúdo da sidebar, compartilhado entre a versão desktop e a versão mobile (drawer). */
-function AdminSidebarContent() {
-  const location = useLocation()
+/**
+ * Casca do painel administrativo: navegação no topo (`Navegacao`) + cabeçalho da página
+ * (`CabecalhoPagina`) + área de conteúdo. As páginas continuam chamando
+ * `<AdminLayout eyebrow title subtitle actions variant>`; o `eyebrow` só aparece quando a
+ * tela não pertence a nenhum item do menu.
+ *
+ * O acesso às rotas é controlado por `RotaAdminProtegida`; aqui a navegação mostra o
+ * nome/perfil de quem está logado, o botão "Sair" e a paleta de comandos (Ctrl/⌘ + K), que
+ * só sugere telas liberadas para o perfil.
+ *
+ * `variant="dashboard"` (opt-in) esconde o cabeçalho visual (o título fica só para leitores
+ * de tela) e liga o fundo animado; as demais telas não passam a prop.
+ */
+function AdminLayout({ eyebrow, title, subtitle, actions, variant, children }) {
+  const { pathname } = useLocation()
   const navigate = useNavigate()
 
   const nome = getAdminNome() || 'Administrador'
   const primeiroNome = nome.trim().split(' ')[0]
-  const perfil = getAdminTipo()
+  const tipo = getAdminTipo()
+  // Perfil mínimo por padrão: se o tipo vier vazio, não mostra atalhos exclusivos do administrador.
+  const perfil = tipo === 'ADMINISTRADOR' ? 'ADMINISTRADOR' : 'ATENDENTE'
   const papel = perfil === 'ATENDENTE' ? 'Atendente' : 'Administrador'
 
-  const secoes = NAV_SECTIONS.map((secao) => ({
-    ...secao,
-    items: secao.items.filter((item) => !item.perfis || item.perfis.includes(perfil)),
-  })).filter((secao) => secao.items.length > 0)
+  const entradas = entradasDoPerfil(tipo)
+  const posicao = localizar(entradas, pathname)
 
   const sair = () => {
     logoutAdmin().catch(() => {})
@@ -328,85 +140,31 @@ function AdminSidebarContent() {
   }
 
   return (
-    <>
-      <div className="ui-sidebar-head">
-        <AdminBrand />
-        <SidebarToggleButton />
-      </div>
-
-      <SidebarNav aria-label="Navegação do painel">
-        {secoes.map((secao) => (
-          <SidebarSection key={secao.key} label={secao.label}>
-            {secao.items.map((item) => (
-              <AdminNavItem key={item.key} item={item} pathname={location.pathname} />
-            ))}
-          </SidebarSection>
-        ))}
-      </SidebarNav>
-
-      <SidebarFooter>
-        <SidebarAccount inicial={primeiroNome.charAt(0).toUpperCase()} nome={primeiroNome} papel={papel} />
-        <SidebarLogout onClick={sair} />
-      </SidebarFooter>
-    </>
-  )
-}
-
-/**
- * Casca visual do painel administrativo: barra lateral de navegação + área de
- * conteúdo com a barra superior. "Dashboard", "Clientes", "Viagens" (submenu:
- * "Cadastrar viagem", em /admin/reservas/nova, e "Ver viagens", em
- * /admin/reservas/viagens) e "Solicitações" (mudança de
- * status das solicitações, em /admin/reservas/solicitacoes) e "Financeiro" (em /admin/financeiro) têm rota implementada — os
- * demais itens ficam visíveis (para dar noção do produto completo) mas
- * desabilitados, com a marca "em breve".
- *
- * A sidebar (componente reutilizável em `components/ui/Sidebar`) recolhe para
- * só ícones e expande ao passar o mouse no desktop (flutuando sobre o conteúdo,
- * ou fixa, se o usuário preferir); no mobile vira uma barra com botão de menu
- * que abre um drawer com overlay.
- *
- * O acesso às rotas do painel é controlado por `RotaAdminProtegida`; aqui a
- * sidebar mostra o nome/perfil do usuário logado e o botão "Sair".
- *
- * A barra superior traz a busca de funcionalidades (`BuscaFuncionalidades`), que
- * só sugere telas liberadas para o perfil logado (administrador ou atendente).
- */
-/**
- * Casca do painel administrativo. `variant="dashboard"` (opt-in) aplica o visual imersivo do dashboard:
- * cabeçalho compacto (o título vira só texto para leitores de tela) e fundo animado. As demais
- * telas não passam a prop e continuam exatamente como antes.
- */
-function AdminLayout({ eyebrow, title, subtitle, actions, variant, children }) {
-  // Perfil mínimo por padrão: se o tipo vier vazio, não mostra atalhos exclusivos do administrador.
-  const perfilBusca = getAdminTipo() === 'ADMINISTRADOR' ? 'ADMINISTRADOR' : 'ATENDENTE'
-
-  return (
     <div className={`admin${variant === 'dashboard' ? ' admin--dash' : ''}`}>
-      <Sidebar>
-        <SidebarBody
-          mobileBrand={<SidebarBrand logo={logoC3T} name="C3T" suffix="Viagens" />}
-        >
-          <AdminSidebarContent />
-        </SidebarBody>
-      </Sidebar>
+      <Navegacao
+        marca={{ to: '/admin', logo: logoC3T, rotulo: 'Painel' }}
+        entradas={entradas}
+        itemAtivo={(item) => estaAtivo(item.to, pathname)}
+        perfilBusca={perfil}
+        conta={{
+          inicial: primeiroNome.charAt(0).toUpperCase(),
+          nome: primeiroNome,
+          nomeCompleto: nome,
+          papel,
+          links: [{ key: 'site', to: '/', label: 'Ver o site da agência' }],
+          aoSair: sair,
+        }}
+      />
 
       <div className="admin__body">
-        <header className="admin__topbar">
-          <TopbarFlight />
-          <div className="admin__topbar-search">
-            <SeletorIdioma />
-            <BuscaFuncionalidades perfil={perfilBusca} placeholder="Buscar funcionalidade do painel…" />
-          </div>
-
-          <div className="admin__topbar-titles">
-            <span className="admin__eyebrow">{eyebrow}</span>
-            <h1>{title}</h1>
-            {subtitle && <p>{subtitle}</p>}
-          </div>
-          {actions && <div className="admin__topbar-actions">{actions}</div>}
-        </header>
-
+        <CabecalhoPagina
+          origem={posicao?.origem ?? eyebrow}
+          destino={posicao?.destino}
+          title={title}
+          subtitle={subtitle}
+          actions={actions}
+          compacto={variant === 'dashboard'}
+        />
         <main className="admin__content">{children}</main>
       </div>
     </div>
