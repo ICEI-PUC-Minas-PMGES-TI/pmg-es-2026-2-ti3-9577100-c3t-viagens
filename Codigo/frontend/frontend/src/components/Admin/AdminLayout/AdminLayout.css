@@ -16,7 +16,10 @@
   --admin-shadow: 0 1px 2px rgba(11, 37, 69, 0.05), 0 12px 28px -16px rgba(11, 37, 69, 0.2);
   --admin-shadow-hover: 0 1px 2px rgba(11, 37, 69, 0.06), 0 22px 40px -18px rgba(11, 37, 69, 0.32);
 
-  display: flex;
+  /* Largura e margem laterais compartilhadas pela navegação, pelo cabeçalho e pelo conteúdo. */
+  --casca-largura: 1560px;
+  --casca-margem: clamp(20px, 3vw, 44px);
+
   min-height: 100svh;
   background: var(--admin-bg);
   font-family: var(--font-sans);
@@ -64,136 +67,23 @@
   }
 }
 
-/* ---------- Body / topbar ---------- */
+/* ---------- Corpo da página ---------- */
 
 .admin__body {
-  flex: 1;
-  min-width: 0;
   display: flex;
   flex-direction: column;
-}
-
-.admin__topbar {
-  position: relative;
-  isolation: isolate;
-  /* visible + z-index: o painel de resultados da busca precisa vazar para fora
-     da topbar e ficar acima do conteúdo (a sidebar usa z-index 50). */
-  overflow: visible;
-  z-index: 20;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
-  padding: 30px clamp(20px, 3vw, 44px) 26px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--admin-hairline);
-}
-
-/* Lavagem de cor da marca no fundo do cabeçalho. */
-.admin__topbar::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(520px 220px at 100% 0%, color-mix(in srgb, var(--chart-1) 14%, transparent), transparent 70%),
-    radial-gradient(380px 180px at 0% 120%, color-mix(in srgb, var(--chart-3) 10%, transparent), transparent 70%);
-}
-
-.admin__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding: 5px 12px 5px 10px;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--text-accent);
-  background: color-mix(in srgb, var(--chart-1) 10%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--chart-1) 20%, transparent);
-  border-radius: 999px;
-}
-
-.admin__eyebrow::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--chart-3);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--chart-3) 25%, transparent);
-}
-
-.admin__topbar h1 {
-  font-size: 30px;
-  font-weight: 750;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  color: var(--text-strong);
-}
-
-.admin__topbar p {
-  margin-top: 8px;
-  font-size: 14.5px;
-  max-width: 56ch;
-  color: var(--color-slate);
-}
-
-/* Linha própria no topo da topbar, alinhada à direita, com a busca de funcionalidades. */
-.admin__topbar-search {
-  flex: 0 0 100%;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: -4px;
-}
-
-/* A busca divide a linha com o seletor de idioma: ocupa o que sobra, até 440px. */
-.admin__topbar-search .busca-func {
-  flex: 0 1 440px;
   min-width: 0;
-}
-
-.admin__topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
 }
 
 .admin__content {
   flex: 1;
-  padding: 28px clamp(20px, 3vw, 44px) 64px;
   display: flex;
   flex-direction: column;
   gap: 28px;
   width: 100%;
-  max-width: 1560px;
+  max-width: var(--casca-largura);
   margin-inline: auto;
-}
-
-@media (max-width: 980px) {
-  .admin {
-    flex-direction: column;
-  }
-
-  .admin__topbar {
-    padding-top: 24px;
-  }
-
-  .admin__topbar h1 {
-    font-size: 26px;
-  }
-
-  .admin__topbar-search {
-    justify-content: stretch;
-  }
-
-  .admin__topbar-actions {
-    flex-wrap: wrap;
-  }
+  padding: 26px var(--casca-margem) 72px;
 }
 
 @media (prefers-reduced-motion: reduce) {

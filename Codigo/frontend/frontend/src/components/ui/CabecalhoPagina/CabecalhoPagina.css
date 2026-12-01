@@ -1,0 +1,197 @@
+/*
+ * Cabeçalho das telas internas (ver CabecalhoPagina.jsx). Fica direto sobre o fundo da
+ * página, sem caixa nem degradê: o título em Fraunces é o elemento principal e a trilha de
+ * voo acima dele mostra a seção. Seletores prefixados com `.admin` para vencer o
+ * `.admin h1 { font-family }` do AdminLayout.css, qualquer que seja a ordem dos CSS.
+ */
+
+.pagina-cab {
+  width: 100%;
+  max-width: var(--casca-largura, 1560px);
+  margin-inline: auto;
+  padding: 34px var(--casca-margem, 44px) 4px;
+}
+
+.pagina-cab--compacto {
+  padding: 0;
+  height: 0;
+}
+
+/* Dashboards: sem título visual, mas as ações da página (ex.: período) continuam à mão. */
+.pagina-cab--compacto.pagina-cab--com-acoes {
+  display: flex;
+  justify-content: flex-end;
+  height: auto;
+  padding: 20px var(--casca-margem, 44px) 0;
+}
+
+.pagina-cab__so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Trilha de voo ---------- */
+
+.trilha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 18px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-slate);
+}
+
+.trilha__origem {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-strong);
+}
+
+.trilha__origem::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-accent);
+}
+
+.trilha__trecho {
+  position: relative;
+  display: block;
+  width: 132px;
+  height: 14px;
+}
+
+.trilha__trecho::before {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  border-top: 1.6px dashed color-mix(in srgb, var(--text-accent) 55%, transparent);
+}
+
+.trilha__aviao {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 14px;
+  height: 14px;
+  color: var(--text-accent);
+  transform: translateX(118px) rotate(90deg);
+  animation: trilha-voo 1.15s var(--ease) 0.12s both;
+}
+
+.trilha__aviao svg {
+  display: block;
+}
+
+.trilha__chegada,
+.trilha__destino {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.trilha__chegada {
+  width: 12px;
+  height: 12px;
+  margin-left: -2px;
+  border: 1.6px solid var(--text-accent);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2.2px var(--surface-admin, var(--surface));
+  background: var(--text-accent);
+}
+
+.trilha__destino::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border: 1.6px solid var(--text-accent);
+  border-radius: 50%;
+  background: var(--text-accent);
+  box-shadow: inset 0 0 0 2.2px var(--surface-admin, var(--surface));
+}
+
+.trilha__destino {
+  color: var(--text-strong);
+}
+
+@keyframes trilha-voo {
+  from {
+    opacity: 0;
+    transform: translateX(-10px) rotate(90deg);
+  }
+  18% {
+    opacity: 1;
+  }
+}
+
+/* ---------- Título ---------- */
+
+.pagina-cab__linha {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px 32px;
+}
+
+.pagina-cab__titulos {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.admin .pagina-cab h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 3.6vw, 42px);
+  font-weight: 450;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  color: var(--text-strong);
+}
+
+.pagina-cab__titulos p {
+  margin-top: 12px;
+  max-width: 62ch;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--color-slate);
+}
+
+.pagina-cab__acoes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 1020px) {
+  .pagina-cab {
+    padding-top: 26px;
+  }
+
+  .trilha {
+    margin-bottom: 14px;
+  }
+
+  .trilha__trecho {
+    width: 92px;
+  }
+
+  .trilha__aviao {
+    transform: translateX(78px) rotate(90deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trilha__aviao {
+    animation: none;
+  }
+}
