@@ -2,9 +2,27 @@ import { useEffect, useState } from 'react'
 import ClienteLayout from '../../components/Cliente/ClienteLayout/ClienteLayout'
 import ConfirmModal from '../../components/Admin/ConfirmModal/ConfirmModal'
 import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
+import Carimbos from '../../components/Cliente/Perfil/Carimbos'
+import Conquistas from '../../components/Cliente/Perfil/Conquistas'
+import DnaViagem from '../../components/Cliente/Perfil/DnaViagem'
+import Icone from '../../components/Cliente/Perfil/IconePerfil'
+import { Estatisticas, Passaporte, ProximoEmbarque } from '../../components/Cliente/Perfil/Passaporte'
 import { buscarClientePorId, atualizarCliente } from '../../services/clientes'
 import { getClienteId, getClienteNome, iniciarSessao } from '../../services/sessao'
+import { listarViagensDoCliente } from '../../services/viagens'
 import { apenasDigitos, cpfValido, formatDateTime } from '../../utils/format'
+import {
+  carimbosDe,
+  completudeDe,
+  conquistasDe,
+  estatisticasDe,
+  forcaSenha,
+  iniciaisDe,
+  listaEmPreferencias,
+  nivelDe,
+  preferenciasEmLista,
+} from '../../utils/perfilViajante'
+import { hoje } from '../../utils/viagem'
 import './Perfil.css'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -57,169 +75,7 @@ function validar(form) {
   return erros
 }
 
-/* ---------- Apresentação (somente visual; as regras de negócio ficam abaixo) ---------- */
-
-/** Iniciais do nome para o avatar (primeira e última palavra). */
-function iniciaisDe(nome) {
-  const partes = (nome ?? '').trim().split(/\s+/).filter(Boolean)
-  if (partes.length === 0) return ''
-  const primeira = partes[0][0]
-  const ultima = partes.length > 1 ? partes[partes.length - 1][0] : ''
-  return (primeira + ultima).toUpperCase()
-}
-
-/** Mesma lógica de força de senha do cadastro, para o medidor animado. */
-function forcaSenha(senha) {
-  if (!senha) return { nivel: 0, rotulo: '' }
-  let pontos = 0
-  if (senha.length >= 6) pontos++
-  if (senha.length >= 10) pontos++
-  if (/[a-z]/.test(senha) && /[A-Z]/.test(senha)) pontos++
-  if (/\d/.test(senha)) pontos++
-  if (/[^A-Za-z0-9]/.test(senha)) pontos++
-  if (senha.length < 6) return { nivel: 1, rotulo: 'Muito curta' }
-  if (pontos <= 2) return { nivel: 2, rotulo: 'Razoável' }
-  if (pontos === 3) return { nivel: 3, rotulo: 'Boa' }
-  return { nivel: 4, rotulo: 'Forte' }
-}
-
-/** Itens opcionais que contam para o "perfil completo" (nome e e-mail são sempre obrigatórios). */
-const ITENS_COMPLETUDE = [
-  { rotulo: 'telefone', ok: (c) => Boolean(c.telefone) },
-  { rotulo: 'CPF', ok: (c) => Boolean(c.documentoMascarado) },
-  { rotulo: 'preferências', ok: (c) => Boolean(c.preferencias) },
-]
-
-function completudeDe(cliente) {
-  const faltando = ITENS_COMPLETUDE.filter((item) => !item.ok(cliente)).map((item) => item.rotulo)
-  const preenchidos = 2 + ITENS_COMPLETUDE.length - faltando.length
-  return { pct: Math.round((preenchidos / (2 + ITENS_COMPLETUDE.length)) * 100), faltando }
-}
-
-function preferenciasEmLista(texto) {
-  return (texto ?? '')
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean)
-}
-
-/** Número que sobe de 0 até `alvo` (easing suave). Em movimento reduzido, já mostra o final. */
-function useContagem(alvo, duracao = 1200) {
-  const [valor, setValor] = useState(0)
-
-  useEffect(() => {
-    const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const inicio = performance.now()
-    let quadro = requestAnimationFrame(function passo(agora) {
-      const t = reduzido ? 1 : Math.min((agora - inicio) / duracao, 1)
-      setValor(Math.round(alvo * (1 - Math.pow(1 - t, 3))))
-      if (t < 1) quadro = requestAnimationFrame(passo)
-    })
-    return () => cancelAnimationFrame(quadro)
-  }, [alvo, duracao])
-
-  return valor
-}
-
-const ICONES = {
-  mail: (
-    <>
-      <rect x="3" y="5" width="18" height="14" rx="2.5" />
-      <path d="m4 7.5 8 6 8-6" />
-    </>
-  ),
-  phone: (
-    <>
-      <rect x="7" y="3" width="10" height="18" rx="2.5" />
-      <path d="M11 18h2" />
-    </>
-  ),
-  id: (
-    <>
-      <rect x="3" y="5" width="18" height="14" rx="2.5" />
-      <circle cx="9" cy="11" r="2" />
-      <path d="M6 16c.4-1.6 1.6-2.4 3-2.4s2.6.8 3 2.4M15 10h3M15 13.5h3" />
-    </>
-  ),
-  calendar: (
-    <>
-      <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
-      <path d="M3.5 10h17M8 3v4M16 3v4" />
-    </>
-  ),
-  user: (
-    <>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6" />
-    </>
-  ),
-  heart: <path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z" />,
-  lock: (
-    <>
-      <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
-      <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
-    </>
-  ),
-  edit: <path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" />,
-  check: <path d="M4.5 12.5 9.5 17.5 19.5 6.5" />,
-  eye: (
-    <>
-      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
-      <circle cx="12" cy="12" r="3" />
-    </>
-  ),
-  eyeoff: <path d="M4 4l16 16M10.2 6a9.6 9.6 0 0 1 1.8-.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-3 3.8M6.6 7.6A15.7 15.7 0 0 0 2.5 12S6 18.5 12 18.5c1.5 0 2.8-.4 4-1M9.9 9.9a3 3 0 0 0 4.2 4.2" />,
-  plus: <path d="M12 5v14M5 12h14" />,
-}
-
-function Icone({ nome, tamanho = 20 }) {
-  return (
-    <svg
-      width={tamanho}
-      height={tamanho}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {ICONES[nome]}
-    </svg>
-  )
-}
-
-/** Anel de progresso do perfil, com contagem animada. */
-function ProgressoPerfil({ pct, faltando }) {
-  const numero = useContagem(pct)
-  const circunferencia = 264
-  const completo = faltando.length === 0
-  return (
-    <div className={`perfil-progresso${completo ? ' is-completo' : ''}`}>
-      <div className="perfil-progresso__anel" role="img" aria-label={`Perfil ${pct}% completo`}>
-        <svg viewBox="0 0 100 100" aria-hidden="true">
-          <circle className="perfil-progresso__trilha" cx="50" cy="50" r="42" />
-          <circle
-            className="perfil-progresso__valor"
-            cx="50"
-            cy="50"
-            r="42"
-            style={{ '--off': circunferencia * (1 - pct / 100) }}
-          />
-        </svg>
-        <span className="perfil-progresso__numero">
-          {numero}
-          <small>%</small>
-        </span>
-      </div>
-      <div className="perfil-progresso__texto">
-        <strong>{completo ? 'Perfil completo' : 'Complete seu perfil'}</strong>
-        <span>{completo ? 'Tudo preenchido, obrigado!' : `Falta: ${faltando.join(', ')}.`}</span>
-      </div>
-    </div>
-  )
-}
+/* ---------- Apresentação (a lógica pura fica em utils/perfilViajante.js) ---------- */
 
 /** Cartão de informação com ícone; quando vazio, convida a preencher. */
 function InfoCard({ indice, icone, rotulo, valor, vazio, aoAdicionar }) {
@@ -282,6 +138,16 @@ function Perfil() {
   const [confirmandoSalvar, setConfirmandoSalvar] = useState(false)
   const [verSenha, setVerSenha] = useState(false)
 
+  // Viagens do cliente (alimentam estatísticas, carimbos e conquistas). Se falhar, o perfil continua funcionando.
+  const [viagens, setViagens] = useState([])
+  const [carregandoViagens, setCarregandoViagens] = useState(true)
+
+  // Edição rápida das preferências direto na visualização (sem abrir o formulário completo).
+  const [prefsRascunho, setPrefsRascunho] = useState(null)
+  const [salvandoPrefs, setSalvandoPrefs] = useState(false)
+  const [erroPrefs, setErroPrefs] = useState('')
+  const [prefsSalvas, setPrefsSalvas] = useState(false)
+
   useEffect(() => {
     if (!clienteId) {
       setCarregando(false)
@@ -304,7 +170,19 @@ function Perfil() {
       }
     }
 
+    async function carregarViagens() {
+      try {
+        const lista = await listarViagensDoCliente(clienteId)
+        if (ativo) setViagens(Array.isArray(lista) ? lista : [])
+      } catch {
+        if (ativo) setViagens([])
+      } finally {
+        if (ativo) setCarregandoViagens(false)
+      }
+    }
+
     carregar()
+    carregarViagens()
     return () => {
       ativo = false
     }
@@ -377,10 +255,40 @@ function Perfil() {
     }
   }
 
-  const ini = iniciaisDe(cliente?.nome)
+  async function salvarPreferencias() {
+    setErroPrefs('')
+    setSalvandoPrefs(true)
+    try {
+      const atualizado = await atualizarCliente(clienteId, {
+        nome: cliente.nome,
+        email: cliente.email,
+        telefone: cliente.telefone || null,
+        // Campos que o PUT regrava: null mantém o CPF e a senha atuais.
+        documento: null,
+        preferencias: listaEmPreferencias(prefsRascunho) || null,
+        senha: null,
+      })
+      setCliente(atualizado)
+      setPrefsRascunho(null)
+      setPrefsSalvas(true)
+      setTimeout(() => setPrefsSalvas(false), 3500)
+    } catch (erroSalvarPrefs) {
+      setErroPrefs(erroSalvarPrefs.message)
+    } finally {
+      setSalvandoPrefs(false)
+    }
+  }
+
+  const preferenciasSalvas = preferenciasEmLista(cliente?.preferencias)
+  const preferencias = prefsRascunho ?? preferenciasSalvas
+  const prefsAlteradas = prefsRascunho !== null && listaEmPreferencias(prefsRascunho) !== listaEmPreferencias(preferenciasSalvas)
+
+  const dataHoje = hoje()
   const { pct, faltando } = cliente ? completudeDe(cliente) : { pct: 0, faltando: [] }
-  const preferencias = preferenciasEmLista(cliente?.preferencias)
-  const clienteDesde = formatDateTime(cliente?.dataCadastro).split(' ')[0]
+  const stats = estatisticasDe(viagens, dataHoje)
+  const nivel = nivelDe(stats.total)
+  const carimbos = carimbosDe(viagens, dataHoje)
+  const selos = cliente ? conquistasDe({ cliente, stats, completo: faltando.length === 0, preferencias: preferenciasSalvas, hoje: dataHoje }) : []
   const forca = forcaSenha(form.senha)
   const senhasConferem = Boolean(form.confirmarSenha) && form.confirmarSenha === form.senha
 
@@ -509,25 +417,19 @@ function Perfil() {
               </span>
               Preferências
             </h3>
-            <div className="perfil__field">
-              <label htmlFor="perfil-preferencias">
-                Preferências de viagem <span className="perfil__optional">(opcional)</span>
-              </label>
-              <input
-                id="perfil-preferencias"
-                type="text"
-                maxLength={500}
-                value={form.preferencias}
-                onChange={alterarCampo('preferencias')}
-                aria-invalid={Boolean(erros.preferencias)}
-                aria-describedby={erros.preferencias ? 'perfil-erro-preferencias' : undefined}
-              />
-              {erros.preferencias && (
-                <span className="perfil__error" id="perfil-erro-preferencias">
-                  {erros.preferencias}
-                </span>
-              )}
-            </div>
+            <DnaViagem
+              compacto
+              lista={preferenciasEmLista(form.preferencias)}
+              aoMudar={(lista) => {
+                setForm((atual) => ({ ...atual, preferencias: listaEmPreferencias(lista) }))
+                setErros((atual) => ({ ...atual, preferencias: undefined }))
+              }}
+            />
+            {erros.preferencias && (
+              <span className="perfil__error" id="perfil-erro-preferencias">
+                {erros.preferencias}
+              </span>
+            )}
           </section>
 
           <section className="perfil-sec" style={{ '--i': 3 }}>
@@ -621,92 +523,86 @@ function Perfil() {
         </form>
       ) : (
         <div className="perfil">
-          <section className="perfil-hero">
-            <div className="perfil-hero__bg" aria-hidden="true">
-              <span className="perfil-hero__blob perfil-hero__blob--1" />
-              <span className="perfil-hero__blob perfil-hero__blob--2" />
-              <div className="perfil-hero__rota">
-                <svg viewBox="0 0 600 160" width="600" height="160" fill="none">
-                  <path className="perfil-hero__linha" d="M0 130C120 130 140 40 280 60S460 130 600 30" />
-                </svg>
-                <span className="perfil-hero__aviao">
-                  <svg viewBox="0 0 24 24" width="26" height="26">
-                    <path
-                      d="M21 4.2 3.6 10.3c-.8.3-.8 1.3 0 1.6l5.3 1.9 1.9 5.3c.3.8 1.3.8 1.6 0L21 4.2Z"
-                      fill="rgba(255,255,255,0.2)"
-                      stroke="#fff"
-                      strokeWidth="1.6"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </span>
-              </div>
-            </div>
+          <Passaporte cliente={cliente} nivel={nivel} pct={pct} faltando={faltando} aoEditar={iniciarEdicao} />
 
-            <div className="perfil-hero__principal">
-              <span className="perfil-avatar" aria-hidden="true">
-                <span className="perfil-avatar__anel" />
-                <span className="perfil-avatar__iniciais">{ini}</span>
-              </span>
-              <div className="perfil-hero__texto">
-                <span className="perfil-hero__tag">
-                  <Icone nome="calendar" tamanho={14} /> Cliente desde {clienteDesde}
-                </span>
-                <h2>{cliente.nome}</h2>
-                <p>{cliente.email}</p>
-                <button type="button" className="btn btn--light cliente__btn perfil-hero__editar" onClick={iniciarEdicao}>
-                  <Icone nome="edit" tamanho={16} /> Editar dados
-                </button>
-              </div>
-            </div>
+          <Estatisticas stats={stats} carregando={carregandoViagens} />
 
-            <ProgressoPerfil pct={pct} faltando={faltando} />
-          </section>
-
-          <div className="perfil-grid">
-            <InfoCard indice={0} icone="mail" rotulo="E-mail" valor={cliente.email} />
-            <InfoCard
-              indice={1}
-              icone="phone"
-              rotulo="Telefone"
-              valor={cliente.telefone}
-              vazio={!cliente.telefone}
-              aoAdicionar={iniciarEdicao}
-            />
-            <InfoCard
-              indice={2}
-              icone="id"
-              rotulo="CPF"
-              valor={cliente.documentoMascarado}
-              vazio={!cliente.documentoMascarado}
-              aoAdicionar={iniciarEdicao}
-            />
-            <InfoCard indice={3} icone="calendar" rotulo="Cliente desde" valor={formatDateTime(cliente.dataCadastro)} />
+          <div className="perfil-duo">
+            <Carimbos carimbos={carimbos} carregando={carregandoViagens} />
+            <ProximoEmbarque viagem={stats.proxima} dias={stats.diasParaProxima} carregando={carregandoViagens} />
           </div>
 
-          <section className="perfil-prefs" style={{ '--i': 4 }}>
-            <h3>
+          <section className="perfil-bloco" aria-labelledby="perfil-dna">
+            <h3 id="perfil-dna">
               <span className="perfil-sec__icone">
-                <Icone nome="heart" tamanho={16} />
+                <Icone nome="sparkles" tamanho={16} />
               </span>
-              Preferências de viagem
+              Seu DNA de viagem
             </h3>
-            {preferencias.length > 0 ? (
-              <ul className="perfil-chips">
-                {preferencias.map((item, i) => (
-                  <li key={`${item}-${i}`} className="perfil-chip" style={{ '--i': i }}>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="perfil-prefs__vazio">
-                Você ainda não informou suas preferências. Contar o que você curte ajuda nossa equipe a sugerir viagens com a sua cara.{' '}
-                <button type="button" className="perfil-info__add" onClick={iniciarEdicao}>
-                  <Icone nome="plus" tamanho={14} /> Adicionar
-                </button>
-              </p>
-            )}
+            <p className="perfil-bloco__nota">Toque nas opções que combinam com você. Nossa equipe usa isso para sugerir roteiros com a sua cara.</p>
+            <DnaViagem
+              lista={preferencias}
+              aoMudar={setPrefsRascunho}
+              rodape={
+                <>
+                  {erroPrefs && (
+                    <p className="perfil__error perfil__error--form" role="alert">
+                      {erroPrefs}
+                    </p>
+                  )}
+                  {prefsAlteradas ? (
+                    <div className="perfil-salvar">
+                      <span>Alterações não salvas</span>
+                      <div>
+                        <button type="button" className="btn btn--outline cliente__btn" onClick={() => setPrefsRascunho(null)} disabled={salvandoPrefs}>
+                          Descartar
+                        </button>
+                        <button type="button" className={`btn btn--primary cliente__btn${salvandoPrefs ? ' is-loading' : ''}`} onClick={salvarPreferencias} disabled={salvandoPrefs}>
+                          {salvandoPrefs && <span className="perfil__spinner" aria-hidden="true" />}
+                          {salvandoPrefs ? 'Salvando...' : 'Salvar'}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    prefsSalvas && (
+                      <p className="perfil-salvar__ok" role="status">
+                        <Icone nome="check" tamanho={16} /> Preferências salvas
+                      </p>
+                    )
+                  )}
+                </>
+              }
+            />
+          </section>
+
+          <section className="perfil-bloco" aria-labelledby="perfil-selos">
+            <h3 id="perfil-selos">
+              <span className="perfil-sec__icone">
+                <Icone nome="medal" tamanho={16} />
+              </span>
+              Selos do passaporte
+            </h3>
+            <Conquistas selos={selos} />
+          </section>
+
+          <section className="perfil-bloco" aria-labelledby="perfil-conta">
+            <div className="perfil-bloco__cabeca">
+              <h3 id="perfil-conta">
+                <span className="perfil-sec__icone">
+                  <Icone nome="id" tamanho={16} />
+                </span>
+                Dados da conta
+              </h3>
+              <button type="button" className="perfil-bloco__editar" onClick={iniciarEdicao}>
+                <Icone nome="edit" tamanho={15} /> Editar
+              </button>
+            </div>
+            <div className="perfil-grid">
+              <InfoCard indice={0} icone="mail" rotulo="E-mail" valor={cliente.email} />
+              <InfoCard indice={1} icone="phone" rotulo="Telefone" valor={cliente.telefone} vazio={!cliente.telefone} aoAdicionar={iniciarEdicao} />
+              <InfoCard indice={2} icone="id" rotulo="CPF" valor={cliente.documentoMascarado} vazio={!cliente.documentoMascarado} aoAdicionar={iniciarEdicao} />
+              <InfoCard indice={3} icone="calendar" rotulo="Cliente desde" valor={formatDateTime(cliente.dataCadastro)} />
+            </div>
           </section>
         </div>
       )}

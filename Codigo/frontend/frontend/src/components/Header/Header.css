@@ -267,8 +267,14 @@ button.site-header__ghost {
     flex-direction: column;
     justify-content: space-between;
     gap: 32px;
-    position: fixed;
-    inset: 68px 0 0 0;
+    /* absolute (e não fixed): o header usa backdrop-filter, que vira o bloco de contenção
+       de filhos fixed e deixava o painel com altura 0 (menu cortado) */
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: calc(100vh - 68px);
+    height: calc(100dvh - 68px);
     padding: 24px var(--gutter) 40px;
     background: var(--color-navy-950);
     overflow-y: auto;

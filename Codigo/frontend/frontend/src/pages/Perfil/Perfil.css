@@ -1,6 +1,7 @@
 /* ==========================================================================
    Meu perfil — visual animado
-   Estrutura: .perfil (wrapper) > .perfil-hero + .perfil-grid + .perfil-prefs
+   Estrutura: .perfil (wrapper) > .passaporte + .perfil-stats + blocos (.perfil-bloco, .perfil-duo)
+   Passaporte, estatísticas e embarque: components/Cliente/Perfil/Passaporte.css
    No modo edição o wrapper é o próprio <form class="perfil perfil-edit">.
    ========================================================================== */
 
@@ -13,9 +14,8 @@
 }
 
 /* Entrada em cascata: cada bloco usa --i (índice) para escalonar o atraso. */
-.perfil-hero,
 .perfil-info,
-.perfil-prefs,
+.perfil-bloco,
 .perfil-edit__head,
 .perfil-sec,
 .perfil .perfil__actions {
@@ -32,181 +32,6 @@
     opacity: 1;
     transform: none;
   }
-}
-
-/* ---------- Hero ---------- */
-
-.perfil-hero {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 32px;
-  padding: 34px 38px;
-  overflow: hidden;
-  color: var(--color-white);
-  background: linear-gradient(125deg, var(--color-navy-900) 0%, var(--color-blue-700) 62%, var(--color-blue-600) 100%);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-}
-
-.perfil-hero__bg {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-/* Manchas de luz que flutuam devagar. */
-.perfil-hero__blob {
-  position: absolute;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 70%);
-}
-
-.perfil-hero__blob--1 {
-  top: -90px;
-  left: -50px;
-  width: 280px;
-  height: 280px;
-  animation: perfil-flutuar 9s ease-in-out infinite;
-}
-
-.perfil-hero__blob--2 {
-  right: 22%;
-  bottom: -120px;
-  width: 340px;
-  height: 340px;
-  opacity: 0.7;
-  animation: perfil-flutuar 12s ease-in-out -4s infinite reverse;
-}
-
-@keyframes perfil-flutuar {
-  0%,
-  100% {
-    transform: translate(0, 0);
-  }
-  50% {
-    transform: translate(26px, 18px);
-  }
-}
-
-/* Rota tracejada com um avião que a percorre em loop. */
-.perfil-hero__rota {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 600px;
-  height: 160px;
-  opacity: 0.55;
-}
-
-.perfil-hero__linha {
-  stroke: rgba(255, 255, 255, 0.55);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-dasharray: 3 10;
-  animation: perfil-rota 8s linear infinite;
-}
-
-@keyframes perfil-rota {
-  to {
-    stroke-dashoffset: -130;
-  }
-}
-
-.perfil-hero__aviao {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: block;
-  width: 26px;
-  height: 26px;
-  offset-path: path('M0 130C120 130 140 40 280 60S460 130 600 30');
-  offset-rotate: auto;
-  offset-anchor: 50% 50%;
-  animation: perfil-voo 9s linear infinite;
-}
-
-/* O ícone de avião aponta para nordeste; girar 45° alinha com a trajetória. */
-.perfil-hero__aviao svg {
-  display: block;
-  transform: rotate(45deg);
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.25));
-}
-
-@keyframes perfil-voo {
-  0% {
-    offset-distance: 0%;
-    opacity: 0;
-  }
-  8% {
-    opacity: 1;
-  }
-  92% {
-    opacity: 1;
-  }
-  100% {
-    offset-distance: 100%;
-    opacity: 0;
-  }
-}
-
-.perfil-hero__principal {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 26px;
-  min-width: 0;
-}
-
-.perfil-hero__texto {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  min-width: 0;
-}
-
-.perfil-hero__tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 999px;
-  backdrop-filter: blur(4px);
-}
-
-.perfil-hero h2 {
-  max-width: 100%;
-  font-size: clamp(24px, 3vw, 32px);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  color: var(--color-white);
-  overflow-wrap: anywhere;
-}
-
-.perfil-hero p {
-  margin: 0;
-  max-width: 100%;
-  font-size: 14.5px;
-  color: rgba(255, 255, 255, 0.82);
-  overflow-wrap: anywhere;
-}
-
-.admin .perfil-hero__editar {
-  margin-top: 10px;
-  gap: 8px;
-  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), background-color 0.2s var(--ease);
-}
-
-.admin .perfil-hero__editar:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 20px -8px rgba(0, 0, 0, 0.45);
 }
 
 /* ---------- Avatar com anel girando ---------- */
@@ -298,110 +123,82 @@
   }
 }
 
-/* ---------- Anel de progresso ---------- */
+/* ---------- Composição da tela ---------- */
 
-.perfil-progresso {
-  position: relative;
+.perfil-duo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.perfil-bloco__cabeca {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 16px 20px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: var(--radius-md);
-  backdrop-filter: blur(6px);
-  animation: perfil-up 0.6s var(--ease) 0.3s both;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 
-.perfil-progresso__anel {
-  position: relative;
-  flex-shrink: 0;
-  width: 92px;
-  height: 92px;
+.perfil-bloco__cabeca h3 {
+  margin-bottom: 0;
 }
 
-.perfil-progresso__anel svg {
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-
-.perfil-progresso__trilha,
-.perfil-progresso__valor {
-  fill: none;
-  stroke-width: 8;
-}
-
-.perfil-progresso__trilha {
-  stroke: rgba(255, 255, 255, 0.2);
-}
-
-.perfil-progresso__valor {
-  stroke: #8fe0b0;
-  stroke-linecap: round;
-  stroke-dasharray: 264;
-  stroke-dashoffset: 264;
-  filter: drop-shadow(0 0 6px rgba(143, 224, 176, 0.65));
-  animation: perfil-preencher 1.3s var(--ease) 0.5s forwards;
-}
-
-@keyframes perfil-preencher {
-  to {
-    stroke-dashoffset: var(--off);
-  }
-}
-
-.perfil-progresso__numero {
-  position: absolute;
-  inset: 0;
-  display: flex;
+.perfil-bloco__editar {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  font-family: var(--font-serif);
-  font-size: 26px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.perfil-progresso__numero small {
-  margin-top: 4px;
+  gap: 6px;
+  padding: 6px 10px;
+  font: inherit;
   font-size: 13px;
-  opacity: 0.8;
+  font-weight: 600;
+  color: var(--color-blue-700);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
 }
 
-.perfil-progresso__texto {
+.perfil-bloco__editar:hover {
+  background: var(--color-blue-100);
+}
+
+/* Barra de salvar do seletor de preferências (aparece só com alterações). */
+.perfil-salvar {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
-  max-width: 17ch;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--color-blue-100);
+  border: 1px solid rgba(28, 106, 156, 0.35);
+  border-radius: var(--radius-md);
+  animation: perfil-up 0.35s var(--ease) backwards;
 }
 
-.perfil-progresso__texto strong {
-  font-size: 14.5px;
-  font-weight: 650;
+.perfil-salvar > span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-navy-900);
 }
 
-.perfil-progresso__texto span {
-  font-size: 12.5px;
-  line-height: 1.4;
-  color: rgba(255, 255, 255, 0.8);
+.perfil-salvar > div {
+  display: flex;
+  gap: 8px;
 }
 
-/* Perfil 100%: o anel respira em verde. */
-.perfil-progresso.is-completo .perfil-progresso__valor {
-  animation:
-    perfil-preencher 1.3s var(--ease) 0.5s forwards,
-    perfil-brilho 2.4s ease-in-out 1.8s infinite;
+.perfil-salvar .cliente__btn {
+  min-height: 36px;
+  padding: 0 14px;
 }
 
-@keyframes perfil-brilho {
-  0%,
-  100% {
-    filter: drop-shadow(0 0 5px rgba(143, 224, 176, 0.55));
-  }
-  50% {
-    filter: drop-shadow(0 0 13px rgba(143, 224, 176, 0.95));
-  }
+.perfil-salvar__ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pf-verde);
 }
 
 /* ---------- Cards de informação ---------- */
@@ -522,15 +319,22 @@
 
 /* ---------- Preferências em chips ---------- */
 
-.perfil-prefs {
-  padding: 22px 24px;
+.perfil-bloco {
+  min-width: 0;
+  padding: 22px 24px 24px;
   background: var(--color-white);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
-  animation-delay: 0.75s;
 }
 
-.perfil-prefs h3,
+.perfil-bloco__nota {
+  margin: -6px 0 18px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--color-slate);
+}
+
+.perfil-bloco h3,
 .perfil-sec h3 {
   display: flex;
   align-items: center;
@@ -545,53 +349,6 @@
 .perfil-sec__icone {
   width: 30px;
   height: 30px;
-}
-
-.perfil-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.perfil-chip {
-  padding: 8px 16px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--color-blue-700);
-  background: var(--color-blue-100);
-  border: 1px solid rgba(28, 106, 156, 0.18);
-  border-radius: 999px;
-  cursor: default;
-  animation: perfil-chip-in 0.5s var(--sm-overshoot, cubic-bezier(0.34, 1.56, 0.64, 1)) calc(var(--i) * 70ms + 900ms) backwards;
-  transition: transform 0.25s var(--ease), background-color 0.25s var(--ease), color 0.25s var(--ease);
-}
-
-.perfil-chip:hover {
-  color: var(--color-white);
-  background: var(--color-blue-600);
-  transform: translateY(-3px) rotate(-2deg);
-}
-
-@keyframes perfil-chip-in {
-  from {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.perfil-prefs__vazio {
-  margin: 0;
-  max-width: 62ch;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--color-slate);
 }
 
 /* ---------- Esqueleto de carregamento ---------- */
@@ -613,7 +370,7 @@
 }
 
 .perfil-skel--hero {
-  height: 176px;
+  height: 330px;
 }
 
 .perfil-skel--card {
@@ -870,31 +627,12 @@
 /* ---------- Responsivo ---------- */
 
 @media (max-width: 960px) {
-  .perfil-hero {
+  .perfil-duo {
     grid-template-columns: 1fr;
-    gap: 24px;
-  }
-
-  .perfil-progresso {
-    justify-self: stretch;
-  }
-
-  .perfil-progresso__texto {
-    max-width: none;
   }
 }
 
 @media (max-width: 640px) {
-  .perfil-hero {
-    padding: 26px 22px;
-  }
-
-  .perfil-hero__principal {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 18px;
-  }
-
   .perfil__row {
     grid-template-columns: 1fr;
   }
@@ -920,8 +658,4 @@
     transition-duration: 0.01ms !important;
   }
 
-  .perfil-hero__aviao {
-    offset-distance: 55%;
-    opacity: 1;
-  }
 }

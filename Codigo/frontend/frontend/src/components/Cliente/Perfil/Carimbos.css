@@ -1,0 +1,227 @@
+/* Carimbos do passaporte: um por destino, batidos com leve inclinação e tinta irregular. */
+
+.carimbos {
+  min-width: 0;
+  padding: 22px 24px 26px;
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  animation: perfil-up 0.55s var(--ease) 0.5s backwards;
+}
+
+.carimbos__cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.carimbos__cabecalho h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--color-navy-900);
+}
+
+.carimbos__contagem {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-slate);
+}
+
+.carimbos__grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 22px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* "papel" do passaporte: linhas finas de fundo */
+  background-image: repeating-linear-gradient(0deg, transparent 0 31px, rgba(28, 106, 156, 0.05) 31px 32px);
+}
+
+.carimbo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  text-align: center;
+  --tinta: #1c6a9c;
+}
+
+.carimbo[data-tom='1'] { --tinta: #b3261e; }
+.carimbo[data-tom='2'] { --tinta: #1c7a3e; }
+.carimbo[data-tom='3'] { --tinta: #7a3fa0; }
+.carimbo[data-tom='4'] { --tinta: #b26200; }
+.carimbo[data-tom='5'] { --tinta: #0f7c86; }
+
+.carimbo > svg {
+  width: 100%;
+  max-width: 124px;
+  height: auto;
+  overflow: visible;
+  color: var(--tinta);
+  opacity: 0.92;
+  transform: rotate(var(--rot, 0deg));
+  /* A batida: entra grande e transparente, "bate" e assenta. */
+  animation: carimbo-bater 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.25) calc(var(--i) * 110ms + 650ms) backwards;
+  transition: transform 0.4s var(--ease), opacity 0.3s var(--ease);
+}
+
+.carimbo:hover > svg {
+  opacity: 1;
+  transform: rotate(0deg) scale(1.07);
+}
+
+@keyframes carimbo-bater {
+  0% {
+    opacity: 0;
+    transform: rotate(calc(var(--rot) + 14deg)) scale(1.9);
+  }
+  60% {
+    opacity: 1;
+    transform: rotate(var(--rot)) scale(0.92);
+  }
+  100% {
+    transform: rotate(var(--rot)) scale(1);
+  }
+}
+
+.carimbo__anel {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.carimbo__anel--fora {
+  stroke-width: 3.2;
+}
+
+.carimbo__texto {
+  font-family: var(--font-sans);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  fill: currentColor;
+}
+
+.carimbo__texto--base {
+  font-size: 8px;
+  letter-spacing: 0.14em;
+}
+
+.carimbo__icone {
+  color: currentColor;
+}
+
+.carimbo__data {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  fill: currentColor;
+}
+
+.carimbo__ano {
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  fill: currentColor;
+}
+
+/* Viagem ainda por vir: carimbo tracejado e mais claro. */
+.carimbo.is-futuro .carimbo__anel {
+  stroke-dasharray: 4 3;
+}
+
+.carimbo.is-futuro > svg {
+  opacity: 0.6;
+}
+
+.carimbo__legenda {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-width: 100%;
+}
+
+.carimbo__legenda strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.carimbo__legenda small {
+  font-size: 11.5px;
+  color: var(--color-slate);
+}
+
+.carimbo__legenda a {
+  color: var(--color-blue-700);
+  font-weight: 600;
+}
+
+/* Espaços ainda sem carimbo. */
+.carimbo--vazio a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.carimbo__moldura,
+.carimbo__mais {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 112px;
+  height: 112px;
+  color: var(--color-slate);
+  border: 2px dashed var(--color-line);
+  border-radius: 50%;
+  animation: perfil-up 0.5s var(--ease) calc(var(--i) * 90ms + 700ms) backwards;
+  transition: color 0.3s var(--ease), border-color 0.3s var(--ease), transform 0.4s var(--ease), background-color 0.3s var(--ease);
+}
+
+.carimbo__mais {
+  font-family: var(--font-serif);
+  font-size: 30px;
+  color: var(--color-blue-700);
+  border-style: solid;
+}
+
+.carimbo--vazio a:hover .carimbo__moldura,
+.carimbo--vazio a:focus-visible .carimbo__moldura {
+  color: var(--color-blue-700);
+  background: var(--color-blue-100);
+  border-color: var(--color-blue-600);
+  transform: rotate(90deg) scale(1.05);
+}
+
+.carimbo--vazio .carimbo__legenda strong {
+  color: var(--color-slate);
+}
+
+.perfil-skel--carimbos {
+  height: 150px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carimbo > svg,
+  .carimbo__moldura,
+  .carimbo__mais {
+    animation: none !important;
+  }
+}

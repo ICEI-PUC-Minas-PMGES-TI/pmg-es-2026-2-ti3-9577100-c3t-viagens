@@ -1,0 +1,95 @@
+.conquistas__resumo {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--color-slate);
+}
+
+.conquistas__resumo strong {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--color-navy-900);
+}
+
+.conquistas__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.selo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 18px 12px 16px;
+  text-align: center;
+  background: var(--color-white);
+  border: 1px dashed var(--color-line);
+  border-radius: var(--radius-md);
+  animation: perfil-up 0.5s var(--ease) calc(var(--i) * 70ms + 200ms) backwards;
+  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+
+.selo__medalha {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  color: var(--color-slate);
+  background: var(--color-blue-100);
+  border-radius: 50%;
+  transition: transform 0.45s var(--ease);
+}
+
+.selo strong {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--color-slate);
+}
+
+.selo small {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-slate);
+}
+
+.selo.is-ok {
+  border-style: solid;
+  border-color: rgba(28, 106, 156, 0.4);
+}
+
+.selo.is-ok .selo__medalha {
+  color: #4a2f00;
+  background: radial-gradient(circle at 30% 25%, #fff0c4, #f2c261 70%);
+  box-shadow: 0 6px 14px -6px rgba(178, 98, 0, 0.7), inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+}
+
+.selo.is-ok strong {
+  color: var(--color-navy-900);
+}
+
+.selo.is-ok small {
+  font-weight: 600;
+  color: var(--color-blue-700);
+}
+
+.selo.is-ok:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-card);
+}
+
+.selo.is-ok:hover .selo__medalha {
+  transform: rotate(-10deg) scale(1.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .selo {
+    animation: none;
+  }
+}

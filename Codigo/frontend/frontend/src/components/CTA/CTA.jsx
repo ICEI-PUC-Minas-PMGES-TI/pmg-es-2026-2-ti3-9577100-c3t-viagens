@@ -59,12 +59,12 @@ function CTA() {
           <div>
             <dt>E-mail</dt>
             <dd>
-              <a href="mailto:contato@c3tviagens.com.br">contato@c3tviagens.com.br</a>
+              <a href="mailto:c3tviagens@hotmail.com">c3tviagens@hotmail.com</a>
             </dd>
           </div>
           <div>
             <dt>Telefone</dt>
-            <dd>(31) 0000-0000</dd>
+            <dd>(31) 99697-1727</dd>
           </div>
           <div>
             <dt>Atendimento</dt>

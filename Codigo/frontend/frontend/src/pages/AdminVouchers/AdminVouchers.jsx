@@ -9,14 +9,11 @@ import SuccessModal from '../../components/Admin/SuccessModal/SuccessModal'
 import BotaoVoucherPdf from '../../components/Cliente/BotaoVoucherPdf/BotaoVoucherPdf'
 import { listarClientes } from '../../services/clientes'
 import { listarViagens } from '../../services/viagens'
-import { emitirVoucher, listarVouchersPorStatus, reenviarVoucher } from '../../services/vouchers'
+import { emitirVoucher, listarVouchersPorStatus } from '../../services/vouchers'
 import { formatDateTime } from '../../utils/format'
 import './AdminVouchers.css'
 
 const STATUS_ENVIO = ['PENDENTE', 'ENVIADO', 'FALHA']
-
-/** Espelha VoucherService.MAX_TENTATIVAS: depois disso o backend recusa novos reenvios. */
-const MAX_TENTATIVAS = 5
 
 /**
  * Situação do envio em linguagem do atendente. FALHA sem nenhuma tentativa significa que o
@@ -34,7 +31,7 @@ function situacaoDoEnvio(voucher) {
 
 /**
  * Tela do atendente para acompanhar os vouchers (UC06). O voucher é emitido automaticamente
- * quando a viagem é cadastrada; aqui dá para ver a situação do envio, reenviar e emitir o
+ * quando a viagem é cadastrada; aqui dá para ver a situação do envio e emitir o
  * voucher de uma viagem que ainda não tem (por exemplo, viagens antigas).
  *
  * O backend exige um filtro de situação para listar, então carregamos as três situações e
@@ -52,16 +49,13 @@ function AdminVouchers() {
   const [recarga, setRecarga] = useState(0)
 
   const [filtro, setFiltro] = useState('TODOS')
-  const [reenviandoId, setReenviandoId] = useState(null)
   const [aviso, setAviso] = useState('')
-  const [erroAcao, setErroAcao] = useState('')
 
   const [emitindo, setEmitindo] = useState(false)
   const [viagemSelecionada, setViagemSelecionada] = useState('')
   const [enviandoEmissao, setEnviandoEmissao] = useState(false)
   const [erroEmissao, setErroEmissao] = useState('')
   const [confirmandoEmissao, setConfirmandoEmissao] = useState(false)
-  const [reenviando, setReenviando] = useState(null)
 
   useEffect(() => {
     let ativo = true
@@ -123,32 +117,11 @@ function AdminVouchers() {
     { key: 'FALHA', label: `Não enviados (${contagem('FALHA')})` },
   ]
 
-  const existeNaoConfigurado = vouchers.some((voucher) => voucher.statusEnvio === 'FALHA' && voucher.tentativas === 0)
-
   // Viagens que podem receber voucher: confirmadas e sem voucher ainda.
   const viagensSemVoucher = useMemo(() => {
     const comVoucher = new Set(vouchers.map((voucher) => voucher.viagemId))
     return viagens.filter((viagem) => viagem.status !== 'CANCELADA' && !comVoucher.has(viagem.id))
   }, [viagens, vouchers])
-
-  async function reenviar(voucher) {
-    setReenviando(null)
-    setReenviandoId(voucher.id)
-    setErroAcao('')
-    try {
-      const resultado = await reenviarVoucher(voucher.id)
-      setAviso(
-        resultado?.statusEnvio === 'ENVIADO'
-          ? `Voucher ${voucher.codigo} enviado por e-mail.`
-          : `O envio por e-mail não está disponível para o voucher ${voucher.codigo}; ele segue disponível para download pelo cliente.`,
-      )
-      setRecarga((n) => n + 1)
-    } catch (erroReenviar) {
-      setErroAcao(erroReenviar.message)
-    } finally {
-      setReenviandoId(null)
-    }
-  }
 
   function abrirEmissao() {
     setViagemSelecionada('')
@@ -204,27 +177,9 @@ function AdminVouchers() {
       align: 'right',
       render: (row) => {
         const cancelada = row.viagem?.status === 'CANCELADA'
-        const esgotado = row.tentativas >= MAX_TENTATIVAS
-        const desabilitado = row.statusEnvio === 'ENVIADO' || cancelada || esgotado || reenviandoId === row.id
-        const motivo = cancelada
-          ? 'Viagem cancelada'
-          : esgotado
-            ? 'Limite de tentativas atingido'
-            : row.statusEnvio === 'ENVIADO'
-              ? 'Já enviado'
-              : undefined
         return (
           <div className="admin-vouchers__row-actions">
             {!cancelada && <BotaoVoucherPdf voucher={row} viagem={row.viagem} passageiro={row.cliente} />}
-            <button
-              type="button"
-              className="admin-vouchers__action"
-              disabled={desabilitado}
-              title={motivo}
-              onClick={() => setReenviando(row)}
-            >
-              {reenviandoId === row.id ? 'Reenviando...' : 'Reenviar'}
-            </button>
           </div>
         )
       },
@@ -235,7 +190,7 @@ function AdminVouchers() {
     <AdminLayout
       eyebrow="Painel administrativo · Reservas"
       title="Vouchers"
-      subtitle="Acompanhe os vouchers emitidos para as viagens e reenvie os que não foram enviados."
+      subtitle="Acompanhe os vouchers emitidos para as viagens e baixe o PDF de cada um."
       actions={
         <div className="admin-vouchers__actions">
           <div className="admin-toggle" role="group" aria-label="Filtrar por situação do envio">
@@ -252,17 +207,7 @@ function AdminVouchers() {
       }
     >
       {erro && <p className="admin-dashboard__error">Não foi possível carregar os vouchers: {erro}</p>}
-      {erroAcao && (
-        <p className="admin-dashboard__error" role="alert">
-          Não foi possível concluir a ação: {erroAcao}
-        </p>
-      )}
       {aviso && <SuccessModal title="Voucher" message={aviso} onClose={() => setAviso('')} />}
-      {existeNaoConfigurado && (
-        <p className="admin-vouchers__info">
-          O envio por e-mail ainda não está configurado: os vouchers ficam disponíveis para download na área do cliente.
-        </p>
-      )}
 
       <ChartCard title="Vouchers emitidos" subtitle={`${visiveis.length} voucher(s) na lista`}>
         <DataTable
@@ -330,21 +275,6 @@ function AdminVouchers() {
                 })()}
               </strong>
               ?
-            </>
-          }
-        />
-      )}
-
-      {reenviando && (
-        <ConfirmModal
-          title="Reenviar voucher"
-          confirmLabel="Reenviar voucher"
-          onConfirm={() => reenviar(reenviando)}
-          onCancel={() => setReenviando(null)}
-          message={
-            <>
-              Deseja reenviar o voucher <strong>{reenviando.codigo}</strong> de <strong>{reenviando.cliente}</strong> por
-              e-mail?
             </>
           }
         />
