@@ -39,7 +39,7 @@ const ENTRADAS = [
       { key: 'solicitacoes', label: 'Solicitações', descricao: 'Acompanhe os pedidos de reserva e mude o status', to: '/admin/reservas/solicitacoes', icon: <IconeCaixaEntrada /> },
       { key: 'cadastrar-viagem', label: 'Cadastrar viagem', descricao: 'Registre uma nova viagem para um cliente', to: '/admin/reservas/nova', icon: <IconeMala /> },
       { key: 'ver-viagens', label: 'Ver viagens', descricao: 'Liste, edite e consulte as viagens cadastradas', to: '/admin/reservas/viagens', icon: <IconeAviao /> },
-      { key: 'vouchers', label: 'Vouchers', descricao: 'Emita e envie os vouchers aos clientes', to: '/admin/reservas/vouchers', icon: <IconeBilhete /> },
+      { key: 'vouchers', label: 'Vouchers', descricao: 'Emita os vouchers dos clientes', to: '/admin/reservas/vouchers', icon: <IconeBilhete /> },
       
     ],
   },
