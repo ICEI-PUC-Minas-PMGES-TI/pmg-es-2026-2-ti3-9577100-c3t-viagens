@@ -16,7 +16,6 @@ const ENTRADAS_CLIENTE = [
   { key: 'solicitacoes', label: 'Solicitações', to: '/area', secao: 'Minha conta' },
   { key: 'viagens', label: 'Viagens', to: '/area/viagens', secao: 'Minha conta' },
   { key: 'vouchers', label: 'Vouchers', to: '/area/vouchers', secao: 'Minha conta' },
-  { key: 'alertas', label: 'Alertas de preço', to: '/area/alertas', secao: 'Minha conta' },
   {
     key: 'explorar',
     label: 'Explorar',

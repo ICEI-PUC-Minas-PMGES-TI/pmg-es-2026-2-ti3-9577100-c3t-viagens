@@ -189,8 +189,10 @@
   padding: 5px 11px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-navy-900);
-  background: rgba(255, 255, 255, 0.92);
+  /* literais de propósito: pílula clara sobre a foto precisa de texto escuro em qualquer tema
+     (no tema escuro --color-navy-900 vira azul claro e some sobre o fundo branco) */
+  color: #071627;
+  background: rgba(255, 255, 255, 0.94);
   border-radius: 999px;
 }
 
