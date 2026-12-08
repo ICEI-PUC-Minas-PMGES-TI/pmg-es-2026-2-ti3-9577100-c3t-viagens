@@ -62,9 +62,9 @@ function Footer() {
           <h4>Contato</h4>
           <ul>
             <li>
-              <a href="mailto:contato@c3tviagens.com.br">contato@c3tviagens.com.br</a>
+              <a href="mailto:c3tviagens@hotmail.com">c3tviagens@hotmail.com</a>
             </li>
-            <li>(31) 0000-0000</li>
+            <li>(31) 99697-1727</li>
             <li>Atendimento em todo o Brasil</li>
           </ul>
         </div>
