@@ -1,0 +1,34 @@
+# Blueprint do Render: coloque este arquivo na RAIZ do repositório.
+services:
+  - type: web
+    name: c3t-backend
+    runtime: docker
+    rootDir: Codigo/backend/backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    autoDeploy: true
+    envVars:
+      # Supabase (Session pooler). Preencher no painel do Render.
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      # URL do frontend na Vercel, sem barra no final.
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      # Admin inicial: troque a senha padrão!
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_SENHA
+        sync: false
+      - key: ADMIN_NOME
+        value: Administrador
+      - key: JPA_SHOW_SQL
+        value: "false"
+      - key: JPA_DDL_AUTO
+        value: update
+      # Ligue para true depois que o frontend estiver no ar (veja o guia).
+      - key: AUTORIZACAO_ATIVA
+        value: "false"
